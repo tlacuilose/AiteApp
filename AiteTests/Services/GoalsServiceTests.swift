@@ -233,4 +233,39 @@ struct GoalsServiceTests {
         #expect(goals[3].id == goalFour.id)
 
     }
+    
+    @Test
+    func updateGoal_whenValid_updateGoal() {
+        let goal1 = Goal(name: "Exercise Goal", target: .timeframe(months: 3))
+        var goal2 = Goal(name: "Savings Goal", target: .money(2000.0))
+        try! goalsService.addGoal(goal1)
+        try! goalsService.addGoal(goal2)
+        
+        
+        let reference = GoalReference.money(from: 2000.0)
+        
+        try! goal2.updateRedeemed(reference: reference, redeem: true)
+
+        try! goalsService.updateGoal(goalId: goal2.id, newGoal: goal2)
+
+        let goals = goalsService.getAllGoals()
+        #expect(goals[1].isRedeemed)
+    }
+
+    @Test
+    func updateGoal_whenInconsitentId_throws() {
+        let goal1 = Goal(name: "Exercise Goal", target: .timeframe(months: 3))
+        var goal2 = Goal(name: "Savings Goal", target: .money(2000.0))
+        try! goalsService.addGoal(goal1)
+        try! goalsService.addGoal(goal2)
+        
+        
+        let reference = GoalReference.money(from: 2000.0)
+        
+        try! goal2.updateRedeemed(reference: reference, redeem: true)
+
+        #expect(throws: TimespaceError.inconsistentUpdate) {
+            try goalsService.updateGoal(goalId: goal1.id, newGoal: goal2)
+        }
+    }
 }

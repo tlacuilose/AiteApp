@@ -10,6 +10,7 @@ import Foundation
 enum TimespaceError: Error, LocalizedError {
     case futureActivity
     case negativeValue
+    case inconsistentUpdate
 
     var errorDescription: String? {
         switch self {
@@ -17,6 +18,8 @@ enum TimespaceError: Error, LocalizedError {
             return String(localized: "The activity date can't be in the future")
         case .negativeValue:
             return String(localized: "The cost cannot be negative")
+        case .inconsistentUpdate:
+            return String(localized: "The update is inconsistent")
         }
     }
 }
@@ -81,16 +84,7 @@ class GoalsService: GoalsServiceProtocol {
     }
 
     func addGoal(_ goal: Goal) throws {
-        switch goal.construction {
-        case .money(let amount):
-            if amount < 0 {
-                throw TimespaceError.negativeValue
-            }
-        case .timeframe(let days, let weeks, let months, let years):
-            if days < 0 || weeks < 0 || months < 0 || years < 0 {
-                throw TimespaceError.negativeValue
-            }
-        }
+        try validateGoal(goal)
 
         var goals = getAllGoals()
         goals.append(goal)
@@ -113,6 +107,19 @@ class GoalsService: GoalsServiceProtocol {
 
         try saveGoals(goals)
     }
+    
+    func updateGoal(goalId: UUID, newGoal: Goal) throws {
+        guard goalId == newGoal.id else {
+            throw TimespaceError.inconsistentUpdate
+        }
+        
+        try validateGoal(newGoal)
+
+        var goals = getAllGoals()
+        let index = goals.firstIndex(where: { $0.id == goalId })!
+        goals[index] = newGoal
+        try saveGoals(goals)
+    }
 
     private func saveGoals(_ goals: [Goal]) throws {
         do {
@@ -120,6 +127,19 @@ class GoalsService: GoalsServiceProtocol {
             defaults.set(encoded, forKey: DefaultsKeys.goals)
         } catch {
             throw CodableError.goalNotCodable
+        }
+    }
+    
+    private func validateGoal(_ goal: Goal) throws {
+        switch goal.construction {
+        case .money(let amount):
+            if amount < 0 {
+                throw TimespaceError.negativeValue
+            }
+        case .timeframe(let days, let weeks, let months, let years):
+            if days < 0 || weeks < 0 || months < 0 || years < 0 {
+                throw TimespaceError.negativeValue
+            }
         }
     }
 }

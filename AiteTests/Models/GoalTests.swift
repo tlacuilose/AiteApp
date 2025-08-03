@@ -24,6 +24,7 @@ struct GoalTests {
         } else {
             Issue.record("Goals target should be money type")
         }
+        #expect(!goal.isRedeemed)
     }
 
     @Test
@@ -313,5 +314,54 @@ struct GoalTests {
 
         // When current amount is negative, progress should be 0%
         #expect(progress == 0.0)
+    }
+    
+    @Test
+    func redeem_whenProgressIsComplete_returnsTrue() {
+        var goal = Goal(name: "Save money", target: .money(1000.0))
+        let reference = GoalReference.money(from: 1000.0)
+        
+        try! goal.updateRedeemed(reference: reference, redeem: true)
+        
+        #expect(goal.isRedeemed)
+    }
+    
+    @Test
+    func unredeem_whenProgressIsComplete_returnsTrue() {
+        var goal = Goal(name: "Save money", target: .money(1000.0))
+        let reference = GoalReference.money(from: 1000.0)
+        
+        try! goal.updateRedeemed(reference: reference, redeem: true)
+        
+        #expect(goal.isRedeemed)
+
+        try! goal.updateRedeemed(reference: reference, redeem: false)
+
+        #expect(!goal.isRedeemed)
+    }
+
+    @Test
+    func redeem_whenProgressIsIncomplete_throws() {
+        var goal = Goal(name: "Save money", target: .money(1000.0))
+        let reference = GoalReference.money(from: 500.0)
+        
+        #expect(throws: UnredeemableGoalError.incompleteGoal) {
+            try goal.updateRedeemed(reference: reference, redeem: true)
+        }
+    }
+    
+    @Test
+    func redeem_whenTargetIsIncorrect_throws() {
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+        let startDate = dateFormatter.date(from: "2025-01-01")!
+        let beforeDate = dateFormatter.date(from: "2024-12-25")!  // Before start date
+
+        var goal = Goal(name: "Complete project", target: .timeframe(days: 10))
+        let reference = GoalReference.timeframe(from: startDate, to: beforeDate)
+        
+        #expect(throws: UnredeemableGoalError.incorrectTarget) {
+            try goal.updateRedeemed(reference: reference, redeem: true)
+        }
     }
 }

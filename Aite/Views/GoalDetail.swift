@@ -7,6 +7,11 @@
 import SwiftUI
 
 struct GoalDetail: View {
+    @EnvironmentObject var vm: GoalsViewModel
+    
+    @State private var errorMessage: String? = nil
+    @State private var didErrored = false
+
     let goal: Goal
     let goalReference: GoalReference
 
@@ -56,12 +61,27 @@ struct GoalDetail: View {
 
                 switch (goal.construction, goalTarget) {
                 case (.money, .money(let amount)):
-                    Text(
-                        amount,
-                        format: .currency(
-                            code: Locale.current.currency?.identifier ?? "USD")
-                    )
-                    .font(.subheadline)
+                    HStack {
+                        Text(
+                            amount,
+                            format: .currency(
+                                code: Locale.current.currency?.identifier ?? "USD")
+                        )
+                        .font(.subheadline)
+                        Spacer()
+                        if let progress = goalProgress, goal.isRedeemed || progress == 1.0 {
+                            Toggle("", isOn: Binding(get: {
+                                goal.isRedeemed
+                            }, set: { redeemed in
+                                do {
+                                    try vm.setRedeemedGoal(goal: goal, reference: goalReference, redeemed: redeemed)
+                                } catch {
+                                    errorMessage = error.localizedDescription
+                                    didErrored = true
+                                }
+                            }))
+                        }
+                    }
                 case (.timeframe, .timeframe(let date)):
                     Text(date.formatted())
                         .font(.subheadline)
@@ -73,6 +93,14 @@ struct GoalDetail: View {
 
             }
         }
+        .alert(
+            "Error", isPresented: $didErrored,
+            actions: {
+                Button("Ok", role: .cancel) {}
+            },
+            message: {
+                Text(errorMessage ?? "Unknown error")
+            })
     }
 }
 

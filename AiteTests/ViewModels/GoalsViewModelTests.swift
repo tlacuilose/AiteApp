@@ -258,4 +258,23 @@ struct GoalsViewModelTests {
         fakeGoalsService.clearThrowables()
         fakeGoalsService.removeAllGoals()
     }
+    
+    @Test
+    func setRedeemedGoal_whenPossible_updateGivenGoal() {
+        fakeGoalsService.removeAllGoals()
+
+        let goalOne = Goal(name: "Goal One", target: .money(1))
+        let goalTwo = Goal(name: "Goal Two", target: .money(2))
+
+        try! viewModel.addGoal(goalOne)
+        try! viewModel.addGoal(goalTwo)
+        
+        let reference = GoalReference.money(from: 2)
+        
+        try! viewModel.setRedeemedGoal(goal: goalTwo, reference: reference, redeemed: true)
+        
+        #expect(viewModel.goals[1].isRedeemed)
+
+        fakeGoalsService.removeAllGoals()
+    }
 }

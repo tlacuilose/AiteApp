@@ -22,10 +22,25 @@ enum GoalReference {
     case money(from: Double)
 }
 
+enum UnredeemableGoalError: Error, LocalizedError {
+    case incorrectTarget
+    case incompleteGoal
+    
+    var errorDescription: String? {
+        switch self {
+        case .incorrectTarget:
+            return String(localized: "Can't redeem goal on incorrect target")
+        case .incompleteGoal:
+            return String(localized: "Can't redeem incomplete goal")
+        }
+    }
+}
+
 struct Goal: Identifiable, Codable, Equatable {
     let id: UUID
     let name: String
     let construction: GoalConstruction
+    private(set) var isRedeemed: Bool = false
 
     init(name: String, target: GoalConstruction) {
         self.id = UUID()
@@ -67,9 +82,29 @@ struct Goal: Identifiable, Codable, Equatable {
             }
             return nil
         case (.money(let goal), .money(let current)):
+            if (isRedeemed) {
+                return 1.0
+            }
             return min(1.0, max(0.0, (current / goal)))
         default:
             return nil
         }
+    }
+    
+    mutating func updateRedeemed(reference: GoalReference, redeem: Bool) throws {
+        guard case .money = construction else {
+            throw UnredeemableGoalError.incorrectTarget
+        }
+        
+        if (!redeem) {
+            self.isRedeemed = redeem
+            return
+        }
+        
+        guard let progress = getProgress(reference: reference), progress == 1.0 else {
+            throw UnredeemableGoalError.incompleteGoal
+        }
+        
+        self.isRedeemed = redeem
     }
 }

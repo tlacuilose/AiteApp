@@ -34,6 +34,7 @@ class GoalsViewModel: ObservableObject {
         lastActivityDate = goalsService.getLastActivityDate()
         costPerMonth = goalsService.getCostPerMonth() ?? 0.0
         goals = goalsService.getAllGoals()
+        updateSavedAmount()
     }
 
     func updateLastActivityDate(_ date: Date) throws {
@@ -72,6 +73,14 @@ class GoalsViewModel: ObservableObject {
         loadData()
     }
 
+    func setRedeemedGoal(goal: Goal, reference: GoalReference, redeemed: Bool) throws {
+        var newGoal = goal
+        try newGoal.updateRedeemed(reference: reference, redeem: redeemed)
+        try goalsService.updateGoal(goalId: goal.id, newGoal: newGoal)
+
+        loadData()
+    }
+
     private func updateProgress() {
         guard let lastActivity = lastActivityDate else {
             progress = String(localized: "No activity recorded")
@@ -87,8 +96,20 @@ class GoalsViewModel: ObservableObject {
             return
         }
 
-        savedAmount = Utils.calculateSavedAmount(
-            from: lastActivity, to: Date(), costPerMonth: costPerMonth)
+        savedAmount =
+            Utils.calculateSavedAmount(
+                from: lastActivity, to: Date(), costPerMonth: costPerMonth) - totalRedeemed()
+
+    }
+
+    private func totalRedeemed() -> Double {
+        return
+            goals
+            .filter(\.isRedeemed)
+            .compactMap {
+                if case .money(let amount) = $0.construction { amount } else { nil }
+            }
+            .reduce(0, +)
     }
 
 }

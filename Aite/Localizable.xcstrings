@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
+
+    },
     "%lld Day" : {
       "localizations" : {
         "en" : {
@@ -251,6 +254,12 @@
         }
       }
     },
+    "Can't redeem goal on incorrect target" : {
+
+    },
+    "Can't redeem incomplete goal" : {
+
+    },
     "Cost Per Month" : {
       "localizations" : {
         "es" : {
@@ -480,6 +489,9 @@
           }
         }
       }
+    },
+    "The update is inconsistent" : {
+
     },
     "Timeframe" : {
       "localizations" : {

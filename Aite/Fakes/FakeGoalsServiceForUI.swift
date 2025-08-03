@@ -79,4 +79,11 @@ class FakeGoalsServiceForUI: GoalsServiceProtocol {
     func moveGoals(from: IndexSet, to: Int) throws {
         goals.move(fromOffsets: from, toOffset: to)
     }
+    
+    func updateGoal(goalId: UUID, newGoal: Goal) throws {
+        guard let index = goals.firstIndex(of: goals.first(where: { $0.id == goalId })!) else {
+            throw FakeUIError.goalNotCodable
+        }
+        goals[index] = newGoal
+    }
 }
