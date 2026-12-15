@@ -23,6 +23,63 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testMoneyFields() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        for goal in [true, false] {
+            if !goal {
+                app.buttons["Settings"].tap()
+                XCTAssertTrue(app.buttons["Add Goal"].waitForNonExistence(timeout: 3))
+            }
+            app.buttons[goal ? "Add Goal" : "Add Saving Item"].tap()
+            let name = app.textFields[goal ? "Goal Name" : "Description"]
+            XCTAssertTrue(name.waitForExistence(timeout: 3))
+            name.tap()
+            name.typeText("Trip")
+            let field = app.textFields[goal ? "Target Amount" : "Monthly Amount"]
+            XCTAssertEqual(field.placeholderValue, "0.00")
+            XCTAssertFalse(app.buttons["Add"].isEnabled)
+            field.tap()
+            field.typeText("4")
+            XCTAssertEqual(field.value as? String, "4")
+            XCTAssertTrue(app.buttons["Add"].isEnabled)
+            field.typeText(".259")
+            XCTAssertEqual(field.value as? String, "4.25")
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
+            XCTAssertFalse(app.buttons["Add"].isEnabled)
+            field.typeText("12")
+            name.tap()
+            XCTAssertEqual(field.value as? String, "12.00")
+            field.tap()
+            XCTAssertEqual(field.value as? String, "12")
+            app.buttons["Clear text"].tap()
+            XCTAssertFalse(app.buttons["Add"].isEnabled)
+            app.buttons["Cancel"].tap()
+        }
+    }
+
+    @MainActor
+    func testEuroAmount() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.launch()
+        app.buttons["Añadir meta"].tap()
+        let field = app.textFields["Cantidad objetivo"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertEqual(field.placeholderValue, "0,00")
+        field.tap()
+        field.typeText("12,50")
+        XCTAssertEqual(field.value as? String, "12,50")
+        app.textFields["Nombre de la meta"].tap()
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        XCTAssertEqual(field.value as? String, "12,50")
+        app.buttons["Cancelar"].tap()
+    }
+
+    @MainActor
     func testSettingsRoundTrip() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

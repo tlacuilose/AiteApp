@@ -38,11 +38,7 @@ struct SavingItemEditorView: View {
                     .lineLimit(1)
                     .textInputAutocapitalization(.sentences)
 
-                    TextField(
-                        "Monthly Amount", value: $monthlyAmount,
-                        format: .currency(code: Locale.current.currency?.identifier ?? "USD")
-                    )
-                    .keyboardType(.decimalPad)
+                    MoneyField(label: "Monthly Amount", amount: $monthlyAmount)
                 } footer: {
                     Text("Up to 18 characters")
                 }

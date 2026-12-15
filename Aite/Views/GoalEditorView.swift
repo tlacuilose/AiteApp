@@ -83,11 +83,7 @@ struct GoalEditorView: View {
                 Section {
                     switch targetType {
                     case .money:
-                        TextField(
-                            "Target Amount", value: $amount,
-                            format: .currency(code: Locale.current.currency?.identifier ?? "USD")
-                        )
-                        .keyboardType(.decimalPad)
+                        MoneyField(label: "Target Amount", amount: $amount)
 
                         Toggle("Credit", isOn: $isCredit)
                     case .timeframe:
