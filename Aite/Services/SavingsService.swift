@@ -11,7 +11,7 @@ enum SavingsServiceError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .futureStartDate:
-            return String(localized: "The start date can't be in the future")
+            return String(localized: "The savings start date can't be in the future")
         case .negativeAmount:
             return String(localized: "The amount cannot be negative")
         case .descriptionTooLong:

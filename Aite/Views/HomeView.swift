@@ -43,7 +43,7 @@ struct HomeView: View {
             VStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                Text("Savings")
+                                Text("Available Savings")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -124,7 +124,7 @@ struct HomeView: View {
                     onEditItem: { editor = .editSavingItem($0) }
                 )
             }
-            GoalsCollection(
+            GoalsSection(
                 onAddGoal: { editor = .addGoal },
                 onEditGoal: { editor = .editGoal($0) }
             )

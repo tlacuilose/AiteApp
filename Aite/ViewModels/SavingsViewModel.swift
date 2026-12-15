@@ -31,12 +31,12 @@ final class SavingsViewModel: ObservableObject {
         let now = Date()
         elapsedTimeText = Utils.timeIntervalToString(from: savingsStartDate, to: now)
         let deductions = goalsService.getAllGoals().reduce(0.0) { total, goal in
-            guard case .money(let amount) = goal.target, goal.isRedeemed || goal.isCredit else {
+            guard case .money(let amount) = goal.target, goal.isClaimed || goal.isCredit else {
                 return total
             }
             return total + amount
         }
-        availableSavings = Utils.calculateSavings(
+        availableSavings = Utils.calculateAccruedSavings(
             from: savingsStartDate, to: now, monthlySavings: monthlySavings
         ) - deductions
     }

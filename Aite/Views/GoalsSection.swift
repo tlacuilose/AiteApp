@@ -1,13 +1,13 @@
 import SwiftUI
 
-struct GoalsCollection: View {
+struct GoalsSection: View {
     @EnvironmentObject private var vm: GoalsViewModel
     @EnvironmentObject private var savings: SavingsViewModel
 
     @Environment(\.scenePhase) private var scenePhase
 
     private var pendingCredits: [Goal] {
-        vm.goals.filter { $0.isCredit && !$0.isRedeemed }
+        vm.goals.filter { $0.isCredit && !$0.isClaimed }
     }
 
     let onAddGoal: () -> Void
@@ -24,7 +24,7 @@ struct GoalsCollection: View {
             }
 
             ForEach(vm.goals) { goal in
-                GoalDetail(
+                GoalRow(
                     goal: goal,
                     progressContext: progressContext(for: goal),
                     onEdit: { onEditGoal(goal) }
@@ -33,10 +33,10 @@ struct GoalsCollection: View {
                     Button("Delete", role: .destructive) {
                         perform { try vm.removeGoal(goal) }
                     }
-                    if goal.isRedeemed, let context = progressContext(for: goal) {
+                    if goal.isClaimed {
                         Button("Undo Claim") {
                             perform {
-                                try vm.setRedeemedGoal(goal: goal, context: context, redeemed: false)
+                                try vm.undoClaimGoal(goal)
                             }
                         }
                         .tint(.blue)
@@ -104,7 +104,7 @@ struct GoalsCollection: View {
 #Preview {
     let goalsService = FakeGoalsServiceForUI()
     List {
-        GoalsCollection(onAddGoal: {}, onEditGoal: { _ in })
+        GoalsSection(onAddGoal: {}, onEditGoal: { _ in })
             .environmentObject(GoalsViewModel(goalsService: goalsService))
             .environmentObject(SavingsViewModel(
                 savingsService: FakeSavingsServiceForUI(savingsStartDate: Date()),

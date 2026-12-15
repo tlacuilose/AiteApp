@@ -241,16 +241,6 @@
         }
       }
     },
-    "Add a description for the saving item" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade una descripción para el concepto de ahorro"
-          }
-        }
-      }
-    },
     "Add Goal" : {
       "localizations" : {
         "es" : {
@@ -271,33 +261,22 @@
         }
       }
     },
-    "Amount" : {
-      "extractionState" : "manual",
+    "Add a description for the saving item" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cantidad"
+            "value" : "Añade una descripción para el concepto de ahorro"
           }
         }
       }
     },
-    "Only money goals can be claimed" : {
+    "Available Savings" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se puede reclamar una meta que no es de dinero"
-          }
-        }
-      }
-    },
-    "Finish this goal before claiming it" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completa esta meta antes de reclamarla"
+            "value" : "Ahorros disponibles"
           }
         }
       }
@@ -308,6 +287,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Claim" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reclamar"
+          }
+        }
+      }
+    },
+    "Claimed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reclamada"
+          }
+        }
+      }
+    },
+    "Completed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completada"
           }
         }
       }
@@ -332,12 +341,12 @@
         }
       }
     },
-    "Credit goals cannot be claimed" : {
+    "Credit goals are claimed automatically" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las metas de crédito no se pueden reclamar"
+            "value" : "Las metas de crédito se reclaman automáticamente"
           }
         }
       }
@@ -352,23 +361,12 @@
         }
       }
     },
-    "Credit reduces available savings" : {
+    "Credit reduces available savings immediately. The goal is claimed automatically when available savings reach zero or more." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El crédito reduce los ahorros disponibles"
-          }
-        }
-      }
-    },
-    "Date" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fecha"
+            "value" : "El crédito reduce tus ahorros disponibles de inmediato. La meta se reclama automáticamente cuando tus ahorros disponibles llegan a cero o más."
           }
         }
       }
@@ -438,7 +436,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meta"
+            "value" : "Nombre de la meta"
           }
         }
       }
@@ -449,6 +447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metas"
+          }
+        }
+      }
+    },
+    "In Progress" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En curso"
           }
         }
       }
@@ -468,17 +476,27 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cantidad"
+            "value" : "Dinero"
           }
         }
       }
     },
-    "Monthly amount" : {
+    "Monthly Amount" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cantidad mensual"
+          }
+        }
+      }
+    },
+    "Monthly Savings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahorro mensual"
           }
         }
       }
@@ -513,42 +531,32 @@
         }
       }
     },
-    "Please add a start date" : {
+    "Only money goals can be claimed" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade una fecha de inicio"
+            "value" : "Solo se pueden reclamar metas de dinero"
           }
         }
       }
     },
-    "Claim" : {
+    "Reach the target amount before claiming this goal" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reclamar"
+            "value" : "Alcanza la cantidad objetivo antes de reclamar esta meta"
           }
         }
       }
     },
-    "Claimed" : {
+    "Ready" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reclamada"
-          }
-        }
-      }
-    },
-    "Undo Claim" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshacer reclamo"
+            "value" : "Lista"
           }
         }
       }
@@ -563,22 +571,22 @@
         }
       }
     },
-    "Saving item no longer exists" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El concepto de ahorro ya no existe"
-          }
-        }
-      }
-    },
     "Saving Items" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conceptos de ahorro"
+          }
+        }
+      }
+    },
+    "Saving item no longer exists" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El concepto de ahorro ya no existe"
           }
         }
       }
@@ -593,12 +601,12 @@
         }
       }
     },
-    "Savings" : {
+    "Savings Start Date" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ahorros"
+            "value" : "Fecha de inicio del ahorro"
           }
         }
       }
@@ -608,17 +616,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Establece una fecha de inicio para tus ahorros"
-          }
-        }
-      }
-    },
-    "Start Date" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fecha de inicio"
+            "value" : "Establece una fecha de inicio del ahorro"
           }
         }
       }
@@ -628,7 +626,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cantidad Esperada"
+            "value" : "Cantidad objetivo"
           }
         }
       }
@@ -638,7 +636,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tipo de Meta"
+            "value" : "Tipo de objetivo"
           }
         }
       }
@@ -663,12 +661,12 @@
         }
       }
     },
-    "The start date can't be in the future" : {
+    "The savings start date can't be in the future" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La fecha de inicio no puede ser futura"
+            "value" : "La fecha de inicio del ahorro no puede ser futura"
           }
         }
       }
@@ -688,17 +686,17 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiempo"
+            "value" : "Plazo"
           }
         }
       }
     },
-    "Total savings per month" : {
+    "Undo Claim" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ahorro mensual total"
+            "value" : "Deshacer reclamo"
           }
         }
       }

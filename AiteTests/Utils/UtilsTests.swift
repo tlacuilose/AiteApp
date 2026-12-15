@@ -13,18 +13,18 @@ import Testing
 @Suite
 struct UtilsTests {
     @Test
-    func calculateSavings_whenSameDate_returnsZero() {
+    func calculateAccruedSavings_whenSameDate_returnsZero() {
         let now = Date()
-        let result = Utils.calculateSavings(from: now, to: now, monthlySavings: 100.0)
+        let result = Utils.calculateAccruedSavings(from: now, to: now, monthlySavings: 100.0)
         #expect(result == 0.0)
     }
 
     @Test
-    func calculateSavings_whenOneMonthApart_returnsMonthlySavings() {
+    func calculateAccruedSavings_whenOneMonthApart_returnsMonthlySavings() {
         let now = Date()
         let oneMonthAgo = Calendar.current.date(byAdding: .month, value: -1, to: now)!
         let monthlySavings = 100.0
-        let result = Utils.calculateSavings(
+        let result = Utils.calculateAccruedSavings(
             from: oneMonthAgo, to: now, monthlySavings: monthlySavings)
         // Due to average month length calculation (30.44 days), we allow for small difference
         #expect(result / monthlySavings > 0.90)
@@ -32,11 +32,11 @@ struct UtilsTests {
     }
 
     @Test
-    func calculateSavings_whenTwoMonthsApart_returnsDoubleMonthlySavings() {
+    func calculateAccruedSavings_whenTwoMonthsApart_returnsDoubleMonthlySavings() {
         let now = Date()
         let twoMonthsAgo = Calendar.current.date(byAdding: .month, value: -2, to: now)!
         let monthlySavings = 100.0
-        let result = Utils.calculateSavings(
+        let result = Utils.calculateAccruedSavings(
             from: twoMonthsAgo, to: now, monthlySavings: monthlySavings)
         // Due to average month length calculation (30.44 days), we allow for small difference
         #expect(result / (monthlySavings * 2) > 0.90)

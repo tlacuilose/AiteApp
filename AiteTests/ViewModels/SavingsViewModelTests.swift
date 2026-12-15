@@ -54,7 +54,7 @@ struct SavingsViewModelTests {
         let initial = summary.availableSavings
         let goal = Goal(name: "Trip", target: .money(100))
         try vm.addGoal(goal)
-        try vm.setRedeemedGoal(goal: goal, context: .money(availableSavings: initial), redeemed: true)
+        try vm.claimGoal(goal, context: .money(availableSavings: initial))
         #expect(abs(summary.availableSavings - (initial - 100)) < 0.01)
 
         let claimed = try #require(vm.goals.first)
@@ -68,25 +68,25 @@ struct SavingsViewModelTests {
     func coveredCreditIsPersistedAndCanBeUndone(balance: Double) throws {
         let service = GoalsService(defaults: FakeUserDefaults())
         let vm = GoalsViewModel(goalsService: service)
-        let goal = Goal(name: "Trip", target: .money(500), isRedeemed: true)
+        let goal = Goal(name: "Trip", target: .money(500), isClaimed: true)
         try vm.addGoal(goal)
         try vm.updateGoal(Goal(id: goal.id, name: goal.name, target: goal.target, isCredit: true))
         try vm.autoClaimCredits(availableSavings: -0.01)
-        #expect(vm.goals.first?.isRedeemed == false)
+        #expect(vm.goals.first?.isClaimed == false)
         try vm.autoClaimCredits(availableSavings: balance)
         let claimed = try #require(service.getAllGoals().first)
-        #expect(claimed.isRedeemed && claimed.isCredit)
+        #expect(claimed.isClaimed && claimed.isCredit)
         #expect(claimed.progress(context: .money(availableSavings: balance)) == 1)
-        try vm.setRedeemedGoal(goal: claimed, context: .money(availableSavings: balance), redeemed: false)
+        try vm.undoClaimGoal(claimed)
         let restored = try #require(service.getAllGoals().first)
-        #expect(!restored.isCredit && !restored.isRedeemed)
+        #expect(!restored.isCredit && !restored.isClaimed)
     }
 
     @Test func overlappingCreditAndClaimFlagsOnlyDeductOnce() throws {
         let savings = FakeSavingsService()
         let goals = FakeGoalsService()
         try savings.setSavingsStartDate(Date())
-        try goals.addGoal(Goal(name: "Trip", target: .money(100), isRedeemed: true, isCredit: true))
+        try goals.addGoal(Goal(name: "Trip", target: .money(100), isClaimed: true, isCredit: true))
         let summary = SavingsViewModel(savingsService: savings, goalsService: goals)
         #expect(summary.availableSavings == -100)
     }

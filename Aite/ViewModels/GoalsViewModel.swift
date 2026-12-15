@@ -72,13 +72,15 @@ class GoalsViewModel: ObservableObject {
         }
     }
 
-    func setRedeemedGoal(goal: Goal, context: GoalProgressContext, redeemed: Bool) throws {
-        var newGoal = goal
-        try newGoal.updateRedeemed(context: context, redeem: redeemed)
-        try goalsService.updateGoal(goalId: goal.id, newGoal: newGoal)
-
-        loadData()
-        onGoalsChanged()
+    func claimGoal(_ goal: Goal, context: GoalProgressContext) throws {
+        var updatedGoal = goal
+        try updatedGoal.claim(context: context)
+        try updateGoal(updatedGoal)
     }
 
+    func undoClaimGoal(_ goal: Goal) throws {
+        var updatedGoal = goal
+        updatedGoal.undoClaim()
+        try updateGoal(updatedGoal)
+    }
 }

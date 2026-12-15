@@ -39,7 +39,7 @@ struct SavingItemEditorView: View {
                     .textInputAutocapitalization(.sentences)
 
                     TextField(
-                        "Monthly amount", value: $monthlyAmount,
+                        "Monthly Amount", value: $monthlyAmount,
                         format: .currency(code: Locale.current.currency?.identifier ?? "USD")
                     )
                     .keyboardType(.decimalPad)
