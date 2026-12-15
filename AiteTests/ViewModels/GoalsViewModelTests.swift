@@ -227,6 +227,22 @@ struct GoalsViewModelTests {
     }
 
     @Test
+    func undoClaimAfterSpendingAllAvailableSavings() throws {
+        let service = FakeGoalsService()
+        var changes = 0
+        let vm = GoalsViewModel(goalsService: service) { changes += 1 }
+        let goal = Goal(name: "Trip", target: .money(100))
+        try vm.addGoal(goal)
+        try vm.setRedeemedGoal(goal: goal, context: .money(availableSavings: 100), redeemed: true)
+        let claimed = try #require(vm.goals.first)
+        #expect(claimed.isRedeemed)
+        try vm.setRedeemedGoal(goal: claimed, context: .money(availableSavings: 0), redeemed: false)
+        #expect(vm.goals.first == goal)
+        #expect(service.getAllGoals().first == goal)
+        #expect(changes == 3)
+    }
+
+    @Test
     func normalGoalCanBeRedeemedWhileAnotherIsCredit() throws {
         let service = FakeGoalsService()
         let vm = GoalsViewModel(goalsService: service)

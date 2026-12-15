@@ -30,17 +30,14 @@ final class SavingsViewModel: ObservableObject {
 
         let now = Date()
         elapsedTimeText = Utils.timeIntervalToString(from: savingsStartDate, to: now)
-        let goals = goalsService.getAllGoals()
-        let redeemed = totalAmount(in: goals.filter(\.isRedeemed))
-        let credit = totalAmount(in: goals.filter(\.isCredit))
+        let deductions = goalsService.getAllGoals().reduce(0.0) { total, goal in
+            guard case .money(let amount) = goal.target, goal.isRedeemed || goal.isCredit else {
+                return total
+            }
+            return total + amount
+        }
         availableSavings = Utils.calculateSavings(
             from: savingsStartDate, to: now, monthlySavings: monthlySavings
-        ) - redeemed - credit
-    }
-
-    private func totalAmount(in goals: [Goal]) -> Double {
-        goals.compactMap {
-            if case .money(let amount) = $0.target { amount } else { nil }
-        }.reduce(0, +)
+        ) - deductions
     }
 }

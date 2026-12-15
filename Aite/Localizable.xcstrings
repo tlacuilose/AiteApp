@@ -282,22 +282,22 @@
         }
       }
     },
-    "Can't redeem goal on incorrect target" : {
+    "Only money goals can be claimed" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se puede canjear una meta que no es de dinero"
+            "value" : "No se puede reclamar una meta que no es de dinero"
           }
         }
       }
     },
-    "Can't redeem incomplete goal" : {
+    "Finish this goal before claiming it" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se puede canjear una meta incompleta"
+            "value" : "Completa esta meta antes de reclamarla"
           }
         }
       }
@@ -332,12 +332,12 @@
         }
       }
     },
-    "Credit goals cannot be redeemed" : {
+    "Credit goals cannot be claimed" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las metas de crédito no se pueden canjear"
+            "value" : "Las metas de crédito no se pueden reclamar"
           }
         }
       }
@@ -523,12 +523,32 @@
         }
       }
     },
-    "Redeemed" : {
+    "Claim" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Canjeada"
+            "value" : "Reclamar"
+          }
+        }
+      }
+    },
+    "Claimed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reclamada"
+          }
+        }
+      }
+    },
+    "Undo Claim" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer reclamo"
           }
         }
       }

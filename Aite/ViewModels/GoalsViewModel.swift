@@ -58,6 +58,20 @@ class GoalsViewModel: ObservableObject {
         onGoalsChanged()
     }
 
+    func autoClaimCredits(availableSavings: Double) throws {
+        guard availableSavings >= 0 else { return }
+        var changed = false
+        defer {
+            // Claiming an existing Credit does not change its deduction.
+            if changed { loadData() }
+        }
+        for var goal in goals {
+            guard goal.autoClaimIfCovered(availableSavings: availableSavings) else { continue }
+            try goalsService.updateGoal(goalId: goal.id, newGoal: goal)
+            changed = true
+        }
+    }
+
     func setRedeemedGoal(goal: Goal, context: GoalProgressContext, redeemed: Bool) throws {
         var newGoal = goal
         try newGoal.updateRedeemed(context: context, redeem: redeemed)

@@ -129,7 +129,8 @@ struct GoalEditorView: View {
             id: goal?.id ?? UUID(),
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             target: target,
-            isRedeemed: goal?.isRedeemed == true && goal?.target == target && !isCredit,
+            isRedeemed: goal?.isRedeemed == true && goal?.target == target
+                && goal?.isCredit == isCredit,
             isCredit: targetType == .money && isCredit
         )
         do {

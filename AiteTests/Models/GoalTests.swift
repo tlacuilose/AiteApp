@@ -14,6 +14,24 @@ import Testing
 struct GoalTests {
 
     @Test
+    func claimAvailabilityTracksSavingsAndClaimState() throws {
+        var goal = Goal(name: "Trip", target: .money(100))
+        let ready = GoalProgressContext.money(availableSavings: 100)
+        #expect(!goal.canClaim(context: .money(availableSavings: 99.99)))
+        #expect(goal.canClaim(context: ready))
+        #expect(goal.canClaim(context: .money(availableSavings: 101)))
+        try goal.updateRedeemed(context: ready, redeem: true)
+        #expect(!goal.canClaim(context: ready))
+        try goal.updateRedeemed(context: ready, redeem: false)
+        #expect(goal.canClaim(context: ready))
+
+        let credit = Goal(name: "Credit", target: .money(100), isCredit: true)
+        #expect(!credit.canClaim(context: ready))
+        let timed = Goal(name: "Time", target: .timeframe(days: 1))
+        #expect(!timed.canClaim(context: .timeframe(startDate: .distantPast, currentDate: .now)))
+    }
+
+    @Test
     func initializeGoal_whenMoneyType_setsCorrectProperties() throws {
         let targetAmount = 1000.0
         let goal = Goal(name: "Save money", target: .money(targetAmount))
@@ -366,7 +384,21 @@ struct GoalTests {
     }
 
     @Test
-    func creditGoalCannotBeRedeemed() {
+    func creditProgressIncludesItsOwnDeduction() {
+        var goal = Goal(name: "Trip", target: .money(500), isCredit: true)
+        #expect(goal.progress(context: .money(availableSavings: -600)) == 0)
+        #expect(goal.progress(context: .money(availableSavings: -100)) == 0.8)
+        let early = goal.autoClaimIfCovered(availableSavings: -0.01)
+        #expect(!early)
+        let covered = goal.autoClaimIfCovered(availableSavings: 0)
+        #expect(covered)
+        #expect(goal.progress(context: .money(availableSavings: -100)) == 1)
+        let duplicate = goal.autoClaimIfCovered(availableSavings: 50)
+        #expect(!duplicate)
+    }
+
+    @Test
+    func creditGoalCannotBeRedeemedManually() {
         var goal = Goal(name: "Credit", target: .money(100), isCredit: true)
         #expect(throws: UnredeemableGoalError.creditGoal) {
             try goal.updateRedeemed(context: .money(availableSavings: 100), redeem: true)

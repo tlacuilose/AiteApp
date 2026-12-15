@@ -118,6 +118,5 @@ class GoalsService: GoalsServiceProtocol {
                 throw GoalsServiceError.negativeValue
             }
         }
-        if goal.isCredit && goal.isRedeemed { throw UnredeemableGoalError.creditGoal }
     }
 }

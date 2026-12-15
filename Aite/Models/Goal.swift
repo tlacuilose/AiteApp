@@ -30,11 +30,11 @@ enum UnredeemableGoalError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .incorrectTarget:
-            return String(localized: "Can't redeem goal on incorrect target")
+            return String(localized: "Only money goals can be claimed")
         case .incompleteGoal:
-            return String(localized: "Can't redeem incomplete goal")
+            return String(localized: "Finish this goal before claiming it")
         case .creditGoal:
-            return String(localized: "Credit goals cannot be redeemed")
+            return String(localized: "Credit goals cannot be claimed")
         }
     }
 }
@@ -44,7 +44,7 @@ struct Goal: Identifiable, Codable, Equatable {
     let name: String
     let target: GoalTarget
     private(set) var isRedeemed: Bool
-    let isCredit: Bool
+    private(set) var isCredit: Bool
 
     init(
         id: UUID = UUID(), name: String, target: GoalTarget,
@@ -95,18 +95,33 @@ struct Goal: Identifiable, Codable, Equatable {
                 return 1.0
             }
             guard amount > 0 else { return nil }
-            return min(1.0, max(0.0, availableSavings / amount))
+            // Credit has already been deducted from the balance.
+            let funded = isCredit ? availableSavings + amount : availableSavings
+            return min(1.0, max(0.0, funded / amount))
         default:
             return nil
         }
     }
     
+    func canClaim(context: GoalProgressContext) -> Bool {
+        guard case .money = target, !isCredit, !isRedeemed else { return false }
+        return progress(context: context) == 1
+    }
+
+    mutating func autoClaimIfCovered(availableSavings: Double) -> Bool {
+        guard case .money(let amount) = target, amount > 0, isCredit, !isRedeemed,
+              availableSavings >= 0 else { return false }
+        isRedeemed = true
+        return true
+    }
+
     mutating func updateRedeemed(context: GoalProgressContext, redeem: Bool) throws {
         guard case .money = target else {
             throw UnredeemableGoalError.incorrectTarget
         }
         
         if !redeem {
+            if isRedeemed { isCredit = false }
             isRedeemed = false
             return
         }
