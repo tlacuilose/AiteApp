@@ -9,7 +9,6 @@ import SwiftUI
 struct GoalsForm: View {
     var body: some View {
         Form {
-            VariablesEditor()
             NewGoalEditor()
             GoalsEditor()
         }
@@ -19,4 +18,5 @@ struct GoalsForm: View {
 #Preview {
     GoalsForm()
         .environmentObject(GoalsViewModel())
+        .environmentObject(SavingsViewModel())
 }

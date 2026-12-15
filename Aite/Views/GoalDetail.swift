@@ -69,6 +69,25 @@ struct GoalDetail: View {
                         )
                         .font(.subheadline)
                         Spacer()
+                        if goal.isBorrowed {
+                            Button("Unborrow") {
+                                do {
+                                    try vm.setBorrowedGoal(goal: goal, borrow: false)
+                                } catch {
+                                    errorMessage = error.localizedDescription
+                                    didErrored = true
+                                }
+                            }
+                        } else {
+                            Button("Borrow") {
+                                do {
+                                    try vm.setBorrowedGoal(goal: goal, borrow: true)
+                                } catch {
+                                    errorMessage = error.localizedDescription
+                                    didErrored = true
+                                }
+                            }
+                        }
                         if let progress = goalProgress, goal.isRedeemed || progress == 1.0 {
                             Toggle("", isOn: Binding(get: {
                                 goal.isRedeemed
@@ -80,6 +99,7 @@ struct GoalDetail: View {
                                     didErrored = true
                                 }
                             }))
+                            .disabled(goal.isBorrowed)
                         }
                     }
                 case (.timeframe, .timeframe(let date)):

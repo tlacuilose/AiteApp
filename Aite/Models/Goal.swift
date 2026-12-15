@@ -25,6 +25,7 @@ enum GoalReference {
 enum UnredeemableGoalError: Error, LocalizedError {
     case incorrectTarget
     case incompleteGoal
+    case aGoalIsBorrowed
     
     var errorDescription: String? {
         switch self {
@@ -32,6 +33,25 @@ enum UnredeemableGoalError: Error, LocalizedError {
             return String(localized: "Can't redeem goal on incorrect target")
         case .incompleteGoal:
             return String(localized: "Can't redeem incomplete goal")
+        case .aGoalIsBorrowed:
+            return String(localized: "Can't redeem a goal while another is borrowed")
+        }
+    }
+}
+
+enum BorrowingError: Error, LocalizedError {
+    case incorrectTarget
+    case alreadyBorrowed
+    case redeemedGoal
+
+    var errorDescription: String? {
+        switch self {
+        case .incorrectTarget:
+            return String(localized: "Can't borrow from a non-money goal")
+        case .alreadyBorrowed:
+            return String(localized: "This goal has already been borrowed from")
+        case .redeemedGoal:
+            return String(localized: "Can't borrow from a redeemed goal")
         }
     }
 }
@@ -41,6 +61,7 @@ struct Goal: Identifiable, Codable, Equatable {
     let name: String
     let construction: GoalConstruction
     private(set) var isRedeemed: Bool = false
+    private(set) var isBorrowed: Bool = false
 
     init(name: String, target: GoalConstruction) {
         self.id = UUID()
@@ -106,5 +127,26 @@ struct Goal: Identifiable, Codable, Equatable {
         }
         
         self.isRedeemed = redeem
+    }
+
+    mutating func updateBorrowed(borrow: Bool) throws {
+        guard case .money = construction else {
+            throw BorrowingError.incorrectTarget
+        }
+
+        if !borrow {
+            self.isBorrowed = false
+            return
+        }
+
+        guard !isBorrowed else {
+            throw BorrowingError.alreadyBorrowed
+        }
+
+        guard !isRedeemed else {
+            throw BorrowingError.redeemedGoal
+        }
+
+        self.isBorrowed = true
     }
 }

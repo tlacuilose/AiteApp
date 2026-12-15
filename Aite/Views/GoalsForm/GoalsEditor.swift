@@ -9,6 +9,7 @@ import SwiftUI
 
 struct GoalsEditor: View {
     @EnvironmentObject private var vm: GoalsViewModel
+    @EnvironmentObject private var savings: SavingsViewModel
     @State private var errorMessage: String? = nil
     @State private var didErrored = false
     @State private var bounceTrigger: CGFloat = 0
@@ -38,12 +39,12 @@ struct GoalsEditor: View {
                     
                     switch goal.construction {
                     case .money:
-                        GoalDetail(goal: goal, goalReference: .money(from: vm.savedAmount))
+                        GoalDetail(goal: goal, goalReference: .money(from: savings.availableSavings))
                     case .timeframe:
                         GoalDetail(
                             goal: goal,
                             goalReference: .timeframe(
-                                from: vm.lastActivityDate ?? Date(),
+                                from: savings.savingsStartDate ?? Date(),
                                 to: Date()
                             ))
                     }
@@ -94,5 +95,8 @@ struct GoalsEditor: View {
     Form {
         GoalsEditor()
             .environmentObject(GoalsViewModel(goalsService: FakeGoalsServiceForUI()))
+            .environmentObject(SavingsViewModel(
+                savingsService: FakeSavingsServiceForUI(savingsStartDate: Date()),
+                goalsService: FakeGoalsServiceForUI()))
     }
 }

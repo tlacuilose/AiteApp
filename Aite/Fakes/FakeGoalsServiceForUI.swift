@@ -15,7 +15,7 @@ enum FakeUIError: Error, LocalizedError {
         case .goalNotCodable:
             return String(localized: "The goal is not codable")
         case .negativeValue:
-            return String(localized: "The cost cannot be negative")
+            return String(localized: "The amount cannot be negative")
         }
     }
 }
@@ -27,27 +27,11 @@ class FakeGoalsServiceForUI: GoalsServiceProtocol {
         Goal(name: "Error Goal", target: .money(100)),
     ]
 
-    private var lastActivityDate: Date?
-
-    init(lastActivityDate: Date? = nil, clearGoals: Bool = false) {
-        self.lastActivityDate = lastActivityDate
-
+    init(clearGoals: Bool = false) {
         if clearGoals {
             goals.removeAll()
         }
     }
-
-    func setLastActivityDate(_ date: Date) throws {}
-
-    func getLastActivityDate() -> Date? { return lastActivityDate }
-
-    func clearLastActivityDate() {}
-
-    func getCostPerMonth() -> Double? { return nil }
-
-    func setCostPerMonth(_ cost: Double) {}
-
-    func clearCostPerMonth() {}
 
     func getAllGoals() -> [Goal] {
         return goals

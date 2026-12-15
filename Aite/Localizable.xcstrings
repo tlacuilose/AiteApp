@@ -231,6 +231,26 @@
         }
       }
     },
+    "Add Saving Item" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir concepto de ahorro"
+          }
+        }
+      }
+    },
+    "Add a description for the saving item" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una descripción para el concepto de ahorro"
+          }
+        }
+      }
+    },
     "Add" : {
       "localizations" : {
         "es" : {
@@ -241,17 +261,8 @@
         }
       }
     },
-    "Am I There Ever?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí Intentando Tanto Éxito"
-          }
-        }
-      }
-    },
     "Amount" : {
+      "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -329,12 +340,22 @@
         }
       }
     },
-    "Cost Per Month" : {
+    "Cancel" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Costo Por Mes"
+            "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Configure Savings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar ahorros"
           }
         }
       }
@@ -350,11 +371,32 @@
       }
     },
     "Date" : {
+      "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fecha"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar"
+          }
+        }
+      }
+    },
+    "Description" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descripción"
           }
         }
       }
@@ -375,6 +417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editar"
+          }
+        }
+      }
+    },
+    "Edit Saving Item" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar concepto de ahorro"
           }
         }
       }
@@ -419,22 +471,32 @@
         }
       }
     },
-    "Last Activity" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última Actividad"
-          }
-        }
-      }
-    },
     "Money" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cantidad"
+          }
+        }
+      }
+    },
+    "Keep descriptions to 18 characters or fewer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limita las descripciones a 18 caracteres o menos"
+          }
+        }
+      }
+    },
+    "Monthly amount" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cantidad mensual"
           }
         }
       }
@@ -449,12 +511,12 @@
         }
       }
     },
-    "No activity recorded" : {
+    "No saving items yet" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se ha registrado actividad"
+            "value" : "Aún no hay conceptos de ahorro"
           }
         }
       }
@@ -489,12 +551,12 @@
         }
       }
     },
-    "Please add a last activity date" : {
+    "Please add a start date" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade una fecha desde la última actividad primero"
+            "value" : "Añade una fecha de inicio"
           }
         }
       }
@@ -505,6 +567,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Borrar Todo"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar"
+          }
+        }
+      }
+    },
+    "Saving Items" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conceptos de ahorro"
+          }
+        }
+      }
+    },
+    "Saving items could not be saved" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar los conceptos de ahorro"
+          }
+        }
+      }
+    },
+    "Saving item no longer exists" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El concepto de ahorro ya no existe"
+          }
+        }
+      }
+    },
+    "Savings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahorros"
+          }
+        }
+      }
+    },
+    "Set a savings start date" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establece una fecha de inicio para tus ahorros"
+          }
+        }
+      }
+    },
+    "Start Date" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha de inicio"
           }
         }
       }
@@ -529,22 +661,12 @@
         }
       }
     },
-    "The activity date can't be in the future" : {
+    "The amount cannot be negative" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La actividad no puede ser en el futuro"
-          }
-        }
-      }
-    },
-    "The cost cannot be negative" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El costo no puede ser negativo"
+            "value" : "La cantidad no puede ser negativa"
           }
         }
       }
@@ -555,6 +677,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La meta no se puede codificar"
+          }
+        }
+      }
+    },
+    "The start date can't be in the future" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fecha de inicio no puede ser futura"
           }
         }
       }
@@ -591,6 +723,26 @@
         }
       }
     },
+    "Untitled saving item" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concepto de ahorro sin título"
+          }
+        }
+      }
+    },
+    "Up to 18 characters" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta 18 caracteres"
+          }
+        }
+      }
+    },
     "Unborrow" : {
       "comment" : "A button that unborrows a goal.",
       "isCommentAutoGenerated" : true,
@@ -599,6 +751,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devolver lo prestado"
+          }
+        }
+      }
+    },
+    "Total savings per month" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahorro mensual total"
+          }
+        }
+      }
+    },
+    "Unknown error" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error desconocido"
           }
         }
       }
