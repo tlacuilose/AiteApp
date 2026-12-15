@@ -15,105 +15,35 @@ import Testing
 struct GoalsViewModelTests {
     let fakeGoalsService = FakeGoalsService()
     let viewModel: GoalsViewModel
-    let oneMonthAgo = Calendar.current.date(byAdding: .month, value: -1, to: Date())!
-
     init() {
         fakeGoalsService.clearThrowables()
-        fakeGoalsService.clearLastActivityDate()
-        fakeGoalsService.clearCostPerMonth()
-
-        try! fakeGoalsService.setLastActivityDate(oneMonthAgo)
         viewModel = GoalsViewModel(goalsService: fakeGoalsService)
     }
 
     @Test
-    func init_whenNoDefaultsProvided_returnsNils() {
+    func init_whenNoGoals_returnsEmptyArray() {
         let fakeGoalsService = FakeGoalsService()
-        fakeGoalsService.clearLastActivityDate()
-        fakeGoalsService.clearCostPerMonth()
-
         let viewModel = GoalsViewModel(goalsService: fakeGoalsService)
-        #expect(viewModel.lastActivityDate == nil)
-        #expect(viewModel.costPerMonth == 0.0)
         #expect(viewModel.goals.isEmpty)
-        #expect(viewModel.progress == String(localized: "No activity recorded"))
     }
 
     @Test
-    func init_whenDefaultsProvided_returnsDefaults() {
+    func init_whenGoalsProvided_returnsGoals() {
         let fakeGoalsService = FakeGoalsService()
         let fakeGoal = Goal(name: "Test Goal", target: .money(100))
-        let oneMonthAgo = Calendar.current.date(byAdding: .month, value: -1, to: Date())!
-        let costPerMonth = 100.0
-
-        try! fakeGoalsService.setLastActivityDate(oneMonthAgo)
-        try! fakeGoalsService.setCostPerMonth(costPerMonth)
         try! fakeGoalsService.addGoal(fakeGoal)
 
         let viewModel = GoalsViewModel(goalsService: fakeGoalsService)
-        #expect(viewModel.lastActivityDate == oneMonthAgo)
-        #expect(viewModel.costPerMonth == 100)
         #expect(viewModel.goals.count == 1)
         #expect(viewModel.goals.first == fakeGoal)
-        #expect(viewModel.progress == "1 Month")
-        // Each month will have a difference, worse is February at 10% diff
-        #expect(viewModel.savedAmount / costPerMonth > 0.90)
-        #expect(viewModel.savedAmount / costPerMonth < 1.10)
     }
 
     @Test
-    func loadData_whenDataChanges_refreshes() {
-        let pastLastActivityDate = fakeGoalsService.getLastActivityDate()
-
-        try! fakeGoalsService.setLastActivityDate(Date())
-
+    func loadData_whenGoalsChange_refreshes() throws {
+        let goal = Goal(name: "Test Goal", target: .money(100))
+        try fakeGoalsService.addGoal(goal)
         viewModel.loadData()
-
-        #expect(viewModel.lastActivityDate != pastLastActivityDate)
-
-        try! fakeGoalsService.setLastActivityDate(pastLastActivityDate!)
-    }
-
-    @Test
-    func updateLastActivityDate_whenInThePast_updatesActivityAndProgress() {
-        let twoDaysAgo = Calendar.current.date(byAdding: .day, value: -2, to: Date())!
-        try! viewModel.updateLastActivityDate(twoDaysAgo)
-
-        #expect(viewModel.lastActivityDate == twoDaysAgo)
-        #expect(viewModel.progress == "2 Days")
-    }
-
-    @Test
-    func updateLastActivityDate_whenUpdateThrows_throws() {
-        fakeGoalsService.enableThrowables()
-
-        let oneDayFromNow = Calendar.current.date(byAdding: .day, value: 1, to: Date())!
-        #expect(throws: (any Error).self) {
-            try viewModel.updateLastActivityDate(oneDayFromNow)
-        }
-
-        fakeGoalsService.clearThrowables()
-    }
-
-    @Test
-    func updateCostPerMonth_whenPositive_updatesCostAndSavedAmount() {
-        let amount = 100.0
-        try! viewModel.updateCostPerMonth(amount)
-
-        #expect(fakeGoalsService.getCostPerMonth() == amount)
-        #expect(viewModel.savedAmount / amount > 0.90)
-    }
-
-    @Test
-    func updateCostPerMonth_whenUpdateThros_throws() {
-        fakeGoalsService.enableThrowables()
-        let amount = -100.0
-
-        #expect(throws: (any Error).self) {
-            try viewModel.updateCostPerMonth(amount)
-        }
-
-        fakeGoalsService.clearThrowables()
+        #expect(viewModel.goals == [goal])
     }
 
     @Test
@@ -258,7 +188,7 @@ struct GoalsViewModelTests {
         fakeGoalsService.clearThrowables()
         fakeGoalsService.removeAllGoals()
     }
-    
+
     @Test
     func setRedeemedGoal_whenPossible_updateGivenGoal() {
         fakeGoalsService.removeAllGoals()
@@ -268,13 +198,105 @@ struct GoalsViewModelTests {
 
         try! viewModel.addGoal(goalOne)
         try! viewModel.addGoal(goalTwo)
-        
+
         let reference = GoalReference.money(from: 2)
-        
+
         try! viewModel.setRedeemedGoal(goal: goalTwo, reference: reference, redeemed: true)
-        
+
         #expect(viewModel.goals[1].isRedeemed)
 
         fakeGoalsService.removeAllGoals()
+    }
+
+    @Suite
+    struct BorrowingTests {
+        let fakeGoalsService = FakeGoalsService()
+        let viewModel: GoalsViewModel
+
+        init() {
+            fakeGoalsService.clearThrowables()
+            viewModel = GoalsViewModel(goalsService: fakeGoalsService)
+        }
+
+        @Test
+        func borrow_whenMoneyGoal_succeeds() throws {
+            fakeGoalsService.removeAllGoals()
+
+            let goal = Goal(name: "Borrow money", target: .money(1000.0))
+            try! viewModel.addGoal(goal)
+
+            try! viewModel.setBorrowedGoal(goal: goal, borrow: true)
+
+            #expect(viewModel.goals.first!.isBorrowed)
+
+            fakeGoalsService.removeAllGoals()
+        }
+
+        @Test
+        func unborrow_whenMoneyGoal_succeeds() throws {
+            fakeGoalsService.removeAllGoals()
+
+            let goal = Goal(name: "Borrow money", target: .money(1000.0))
+            try! viewModel.addGoal(goal)
+
+            try! viewModel.setBorrowedGoal(goal: goal, borrow: true)
+            #expect(viewModel.goals.first!.isBorrowed)
+
+            try! viewModel.setBorrowedGoal(goal: goal, borrow: false)
+            #expect(!viewModel.goals.first!.isBorrowed)
+
+            fakeGoalsService.removeAllGoals()
+        }
+
+        @Test
+        func borrow_whenCalled_notifiesSavings() throws {
+            fakeGoalsService.removeAllGoals()
+            var changeCount = 0
+            let notifyingViewModel = GoalsViewModel(goalsService: fakeGoalsService) {
+                changeCount += 1
+            }
+            let goal = Goal(name: "Borrow money", target: .money(1000.0))
+            try notifyingViewModel.addGoal(goal)
+            try notifyingViewModel.setBorrowedGoal(goal: goal, borrow: true)
+            #expect(changeCount == 2)
+            fakeGoalsService.removeAllGoals()
+        }
+
+        @Test
+        func borrow_whenAnotherGoalIsBorrowed_throws() {
+            fakeGoalsService.removeAllGoals()
+
+            let goal1 = Goal(name: "Borrow money 1", target: .money(1000.0))
+            let goal2 = Goal(name: "Borrow money 2", target: .money(1000.0))
+            try! viewModel.addGoal(goal1)
+            try! viewModel.addGoal(goal2)
+
+            try! viewModel.setBorrowedGoal(goal: goal1, borrow: true)
+
+            #expect(throws: BorrowingError.alreadyBorrowed) {
+                try viewModel.setBorrowedGoal(goal: goal2, borrow: true)
+            }
+
+            fakeGoalsService.removeAllGoals()
+        }
+
+        @Test
+        func redeem_whenAnotherGoalIsBorrowed_throws() {
+            fakeGoalsService.removeAllGoals()
+
+            let goal1 = Goal(name: "Borrow money 1", target: .money(1000.0))
+            let goal2 = Goal(name: "Redeem money 2", target: .money(1000.0))
+            try! viewModel.addGoal(goal1)
+            try! viewModel.addGoal(goal2)
+
+            try! viewModel.setBorrowedGoal(goal: goal1, borrow: true)
+
+            let reference = GoalReference.money(from: 1000.0)
+            #expect(throws: UnredeemableGoalError.aGoalIsBorrowed) {
+                try viewModel.setRedeemedGoal(goal: goal2, reference: reference, redeemed: true)
+            }
+
+            fakeGoalsService.removeAllGoals()
+        }
     }
 }

@@ -364,4 +364,57 @@ struct GoalTests {
             try goal.updateRedeemed(reference: reference, redeem: true)
         }
     }
+
+    @Suite
+    struct BorrowingTests {
+        @Test
+        func borrow_whenMoneyGoal_succeeds() throws {
+            var goal = Goal(name: "Borrow money", target: .money(1000.0))
+
+            try goal.updateBorrowed(borrow: true)
+
+            #expect(goal.isBorrowed)
+        }
+
+        @Test
+        func unborrow_whenMoneyGoal_succeeds() throws {
+            var goal = Goal(name: "Borrow money", target: .money(1000.0))
+
+            try goal.updateBorrowed(borrow: true)
+            #expect(goal.isBorrowed)
+
+            try goal.updateBorrowed(borrow: false)
+            #expect(!goal.isBorrowed)
+        }
+
+        @Test
+        func borrow_whenTimeframeGoal_throws() {
+            var goal = Goal(name: "Borrow time", target: .timeframe(days: 10))
+
+            #expect(throws: BorrowingError.incorrectTarget) {
+                try goal.updateBorrowed(borrow: true)
+            }
+        }
+
+        @Test
+        func borrow_whenRedeemedGoal_throws() {
+            var goal = Goal(name: "Borrow money", target: .money(1000.0))
+            let reference = GoalReference.money(from: 1000.0)
+            try! goal.updateRedeemed(reference: reference, redeem: true)
+
+            #expect(throws: BorrowingError.redeemedGoal) {
+                try goal.updateBorrowed(borrow: true)
+            }
+        }
+
+        @Test
+        func borrow_whenAlreadyBorrowed_throws() {
+            var goal = Goal(name: "Borrow money", target: .money(1000.0))
+            try! goal.updateBorrowed(borrow: true)
+
+            #expect(throws: BorrowingError.alreadyBorrowed) {
+                try goal.updateBorrowed(borrow: true)
+            }
+        }
+    }
 }

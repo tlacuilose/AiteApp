@@ -8,19 +8,20 @@ import SwiftUI
 
 struct GoalsCollection: View {
     @EnvironmentObject var vm: GoalsViewModel
+    @EnvironmentObject var savings: SavingsViewModel
 
     var body: some View {
-        if let lastActivity = vm.lastActivityDate {
-            Section("Goals") {
+        Section("Goals") {
+            if let savingsStartDate = savings.savingsStartDate {
                 if !vm.goals.isEmpty {
                     ForEach(vm.goals) { goal in
                         switch goal.construction {
                         case .money:
-                            GoalDetail(goal: goal, goalReference: .money(from: vm.savedAmount))
+                            GoalDetail(goal: goal, goalReference: .money(from: savings.availableSavings))
                         case .timeframe:
                             GoalDetail(
                                 goal: goal,
-                                goalReference: .timeframe(from: lastActivity, to: Date())
+                                goalReference: .timeframe(from: savingsStartDate, to: Date())
                             )
                         }
                     }
@@ -29,34 +30,34 @@ struct GoalsCollection: View {
                         .foregroundStyle(.secondary)
                         .italic()
                 }
+            } else {
+                Text("Please add a start date")
+                    .foregroundStyle(.secondary)
+                    .italic()
             }
-        } else {
-            Text("Please add a last activity date")
-                .foregroundStyle(.secondary)
-                .italic()
         }
     }
 }
 
 #Preview {
+    let goalsService = FakeGoalsServiceForUI()
     List {
         GoalsCollection()
-            .environmentObject(
-                GoalsViewModel(goalsService: FakeGoalsServiceForUI(lastActivityDate: Date())))
+            .environmentObject(GoalsViewModel(goalsService: goalsService))
+            .environmentObject(SavingsViewModel(
+                savingsService: FakeSavingsServiceForUI(savingsStartDate: Date()),
+                goalsService: goalsService))
     }
 }
 
 #Preview("No goals") {
+    let goalsService = FakeGoalsServiceForUI(clearGoals: true)
     List {
         GoalsCollection()
-            .environmentObject(
-                GoalsViewModel(
-                    goalsService: FakeGoalsServiceForUI(
-                        lastActivityDate: Date(),
-                        clearGoals: true
-                    )
-                )
-            )
+            .environmentObject(GoalsViewModel(goalsService: goalsService))
+            .environmentObject(SavingsViewModel(
+                savingsService: FakeSavingsServiceForUI(savingsStartDate: Date()),
+                goalsService: goalsService))
     }
 }
 
@@ -64,5 +65,8 @@ struct GoalsCollection: View {
     List {
         GoalsCollection()
             .environmentObject(GoalsViewModel(goalsService: FakeGoalsServiceForUI()))
+            .environmentObject(SavingsViewModel(
+                savingsService: FakeSavingsServiceForUI(),
+                goalsService: FakeGoalsServiceForUI()))
     }
 }

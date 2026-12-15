@@ -14,40 +14,8 @@ enum FakeGoalsServiceError: Error {
 }
 
 class FakeGoalsService: GoalsServiceProtocol {
-    private var lastActivityDate: Date?
-    private var costPerMonth: Double?
     private var shouldThrow: Bool = false
     private var goals: [Goal] = []
-
-    func setLastActivityDate(_ date: Date) throws {
-        if shouldThrow {
-            throw FakeGoalsServiceError.fake
-        }
-        lastActivityDate = date
-    }
-
-    func getLastActivityDate() -> Date? {
-        return lastActivityDate
-    }
-
-    func clearLastActivityDate() {
-        lastActivityDate = nil
-    }
-
-    func getCostPerMonth() -> Double? {
-        return costPerMonth
-    }
-
-    func setCostPerMonth(_ cost: Double) throws {
-        if shouldThrow {
-            throw FakeGoalsServiceError.fake
-        }
-        costPerMonth = cost
-    }
-
-    func clearCostPerMonth() {
-        costPerMonth = nil
-    }
 
     func enableThrowables() {
         shouldThrow = true
@@ -92,7 +60,7 @@ class FakeGoalsService: GoalsServiceProtocol {
     
     func updateGoal(goalId: UUID, newGoal: Goal) throws {
         guard let index = goals.firstIndex(of: goals.first(where: { $0.id == goalId })!) else {
-            throw FakeUIError.goalNotCodable
+            throw FakeGoalsServiceError.fake
         }
         goals[index] = newGoal
     }

@@ -20,75 +20,6 @@ struct GoalsServiceTests {
     }
 
     @Test
-    func getLastActivityDate_whenValueExists_returnsDate() {
-        let now = Date()
-        fakeDefaults.set(now, forKey: GoalsService.DefaultsKeys.lastActivityDate)
-
-        let result = goalsService.getLastActivityDate()
-        #expect(result == now)
-        fakeDefaults.clearStore()
-    }
-
-    @Test
-    func getLastActivityDate_whenNoValueExists_returnsNil() {
-        let result = goalsService.getLastActivityDate()
-        #expect(result == nil)
-    }
-
-    @Test
-    func setLastActivityDate_setsDateInDefaults() {
-        let now = Date()
-        try! goalsService.setLastActivityDate(now)
-
-        let stored =
-            fakeDefaults.object(forKey: GoalsService.DefaultsKeys.lastActivityDate) as? Date
-        #expect(stored == now)
-        fakeDefaults.clearStore()
-    }
-
-    @Test
-    func setLastActivityDate_whenSettingAFutureDate_throwsError() {
-        let oneHourFromNow = Calendar.current.date(byAdding: .hour, value: 1, to: Date())!
-
-        #expect(throws: TimespaceError.self) {
-            try goalsService.setLastActivityDate(oneHourFromNow)
-        }
-    }
-
-    @Test
-    func getCostPerMonth_whenNoValueExists_returnsNil() {
-        let result = goalsService.getCostPerMonth()
-        #expect(result == nil)
-    }
-
-    @Test
-    func getCostPerMonth_whenValueExists_returnsValue() {
-        let cost = 100.0
-        fakeDefaults.set(cost, forKey: GoalsService.DefaultsKeys.costPerMonth)
-
-        let result = goalsService.getCostPerMonth()
-        #expect(result == cost)
-        fakeDefaults.clearStore()
-    }
-
-    @Test
-    func setCostPerMonth_setsCostInDefaults() {
-        let cost = 150.0
-        try! goalsService.setCostPerMonth(cost)
-
-        let stored = fakeDefaults.object(forKey: GoalsService.DefaultsKeys.costPerMonth) as? Double
-        #expect(stored == cost)
-        fakeDefaults.clearStore()
-    }
-
-    @Test
-    func setCostPerMonth_whenIsNegative_throwsError() {
-        #expect(throws: TimespaceError.self) {
-            try goalsService.setCostPerMonth(-100.0)
-        }
-    }
-
-    @Test
     func getAllGoals_whenNoGoalsExist_returnsEmptyArray() {
         let goals = goalsService.getAllGoals()
         #expect(goals.isEmpty)
@@ -145,7 +76,7 @@ struct GoalsServiceTests {
         goalsService.removeAllGoals()
 
         let moneyGoal = Goal(name: "Money goal", target: .money(-100))
-        #expect(throws: TimespaceError.negativeValue) {
+        #expect(throws: GoalsServiceError.negativeValue) {
             try goalsService.addGoal(moneyGoal)
         }
 
@@ -153,7 +84,7 @@ struct GoalsServiceTests {
             name: "Time goal",
             target: .timeframe(days: -1, weeks: -2, months: -3, years: -4)
         )
-        #expect(throws: TimespaceError.negativeValue) {
+        #expect(throws: GoalsServiceError.negativeValue) {
             try goalsService.addGoal(timeframeGoal)
         }
 
@@ -264,7 +195,7 @@ struct GoalsServiceTests {
         
         try! goal2.updateRedeemed(reference: reference, redeem: true)
 
-        #expect(throws: TimespaceError.inconsistentUpdate) {
+        #expect(throws: GoalsServiceError.inconsistentUpdate) {
             try goalsService.updateGoal(goalId: goal1.id, newGoal: goal2)
         }
     }

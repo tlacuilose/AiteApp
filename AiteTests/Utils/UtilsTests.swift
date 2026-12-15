@@ -13,34 +13,34 @@ import Testing
 @Suite
 struct UtilsTests {
     @Test
-    func calculateSavedAmount_whenSameDate_returnsZero() {
+    func calculateSavings_whenSameDate_returnsZero() {
         let now = Date()
-        let result = Utils.calculateSavedAmount(from: now, to: now, costPerMonth: 100.0)
+        let result = Utils.calculateSavings(from: now, to: now, savingsPerMonth: 100.0)
         #expect(result == 0.0)
     }
 
     @Test
-    func calculateSavedAmount_whenOneMonthApart_returnsCostPerMonth() {
+    func calculateSavings_whenOneMonthApart_returnsSavingsPerMonth() {
         let now = Date()
         let oneMonthAgo = Calendar.current.date(byAdding: .month, value: -1, to: now)!
-        let costPerMonth = 100.0
-        let result = Utils.calculateSavedAmount(
-            from: oneMonthAgo, to: now, costPerMonth: costPerMonth)
+        let savingsPerMonth = 100.0
+        let result = Utils.calculateSavings(
+            from: oneMonthAgo, to: now, savingsPerMonth: savingsPerMonth)
         // Due to average month length calculation (30.44 days), we allow for small difference
-        #expect(result / costPerMonth > 0.90)
-        #expect(result / costPerMonth < 1.10)
+        #expect(result / savingsPerMonth > 0.90)
+        #expect(result / savingsPerMonth < 1.10)
     }
 
     @Test
-    func calculateSavedAmount_whenTwoMonthsApart_returnsDoubleCostPerMonth() {
+    func calculateSavings_whenTwoMonthsApart_returnsDoubleSavingsPerMonth() {
         let now = Date()
         let twoMonthsAgo = Calendar.current.date(byAdding: .month, value: -2, to: now)!
-        let costPerMonth = 100.0
-        let result = Utils.calculateSavedAmount(
-            from: twoMonthsAgo, to: now, costPerMonth: costPerMonth)
+        let savingsPerMonth = 100.0
+        let result = Utils.calculateSavings(
+            from: twoMonthsAgo, to: now, savingsPerMonth: savingsPerMonth)
         // Due to average month length calculation (30.44 days), we allow for small difference
-        #expect(result / (costPerMonth * 2) > 0.90)
-        #expect(result / (costPerMonth * 2) < 1.10)
+        #expect(result / (savingsPerMonth * 2) > 0.90)
+        #expect(result / (savingsPerMonth * 2) < 1.10)
     }
 
     @Test
