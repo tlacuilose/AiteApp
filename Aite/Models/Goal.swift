@@ -22,19 +22,26 @@ enum GoalProgressContext {
     case money(availableSavings: Double)
 }
 
-enum UnredeemableGoalError: Error, LocalizedError {
+enum GoalStatus {
+    case inProgress
+    case ready
+    case claimed
+    case completed
+}
+
+enum GoalClaimError: Error, LocalizedError {
     case incorrectTarget
-    case incompleteGoal
-    case creditGoal
+    case targetNotReached
+    case automaticClaimOnly
     
     var errorDescription: String? {
         switch self {
         case .incorrectTarget:
-            return String(localized: "Can't redeem goal on incorrect target")
-        case .incompleteGoal:
-            return String(localized: "Can't redeem incomplete goal")
-        case .creditGoal:
-            return String(localized: "Credit goals cannot be redeemed")
+            return String(localized: "Only money goals can be claimed")
+        case .targetNotReached:
+            return String(localized: "Reach the target amount before claiming this goal")
+        case .automaticClaimOnly:
+            return String(localized: "Credit goals are claimed automatically")
         }
     }
 }
@@ -43,17 +50,17 @@ struct Goal: Identifiable, Codable, Equatable {
     let id: UUID
     let name: String
     let target: GoalTarget
-    private(set) var isRedeemed: Bool
-    let isCredit: Bool
+    private(set) var isClaimed: Bool
+    private(set) var isCredit: Bool
 
     init(
         id: UUID = UUID(), name: String, target: GoalTarget,
-        isRedeemed: Bool = false, isCredit: Bool = false
+        isClaimed: Bool = false, isCredit: Bool = false
     ) {
         self.id = id
         self.name = name
         self.target = target
-        self.isRedeemed = isRedeemed
+        self.isClaimed = isClaimed
         self.isCredit = isCredit
     }
 
@@ -91,33 +98,49 @@ struct Goal: Identifiable, Codable, Equatable {
             }
             return nil
         case (.money(let amount), .money(let availableSavings)):
-            if isRedeemed {
+            if isClaimed {
                 return 1.0
             }
             guard amount > 0 else { return nil }
-            return min(1.0, max(0.0, availableSavings / amount))
+            // Credit has already been deducted from the balance.
+            let funded = isCredit ? availableSavings + amount : availableSavings
+            return min(1.0, max(0.0, funded / amount))
         default:
             return nil
         }
     }
     
-    mutating func updateRedeemed(context: GoalProgressContext, redeem: Bool) throws {
-        guard case .money = target else {
-            throw UnredeemableGoalError.incorrectTarget
+    func status(context: GoalProgressContext) -> GoalStatus {
+        if isClaimed { return .claimed }
+        guard progress(context: context) == 1 else { return .inProgress }
+        switch target {
+        case .timeframe: return .completed
+        case .money: return isCredit ? .inProgress : .ready
         }
-        
-        if !redeem {
-            isRedeemed = false
-            return
-        }
-
-        guard !isCredit else { throw UnredeemableGoalError.creditGoal }
-        
-        guard let progress = progress(context: context), progress == 1.0 else {
-            throw UnredeemableGoalError.incompleteGoal
-        }
-        
-        isRedeemed = true
     }
 
+    func canClaim(context: GoalProgressContext) -> Bool {
+        status(context: context) == .ready
+    }
+
+    mutating func autoClaimIfCovered(availableSavings: Double) -> Bool {
+        guard case .money(let amount) = target, amount > 0, isCredit, !isClaimed,
+              availableSavings >= 0 else { return false }
+        isClaimed = true
+        return true
+    }
+
+    mutating func claim(context: GoalProgressContext) throws {
+        guard case .money = target else { throw GoalClaimError.incorrectTarget }
+        guard !isCredit else { throw GoalClaimError.automaticClaimOnly }
+        guard !isClaimed else { return }
+        guard canClaim(context: context) else { throw GoalClaimError.targetNotReached }
+        isClaimed = true
+    }
+
+    mutating func undoClaim() {
+        guard isClaimed else { return }
+        isClaimed = false
+        isCredit = false
+    }
 }

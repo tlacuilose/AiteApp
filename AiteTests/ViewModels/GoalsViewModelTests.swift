@@ -190,7 +190,7 @@ struct GoalsViewModelTests {
     }
 
     @Test
-    func setRedeemedGoal_whenPossible_updateGivenGoal() {
+    func claimGoal_whenReady_marksGoalClaimed() {
         fakeGoalsService.removeAllGoals()
 
         let goalOne = Goal(name: "Goal One", target: .money(1))
@@ -201,9 +201,9 @@ struct GoalsViewModelTests {
 
         let context = GoalProgressContext.money(availableSavings: 2)
 
-        try! viewModel.setRedeemedGoal(goal: goalTwo, context: context, redeemed: true)
+        try! viewModel.claimGoal(goalTwo, context: context)
 
-        #expect(viewModel.goals[1].isRedeemed)
+        #expect(viewModel.goals[1].isClaimed)
 
         fakeGoalsService.removeAllGoals()
     }
@@ -227,13 +227,29 @@ struct GoalsViewModelTests {
     }
 
     @Test
-    func normalGoalCanBeRedeemedWhileAnotherIsCredit() throws {
+    func undoClaimAfterSpendingAllAvailableSavings() throws {
+        let service = FakeGoalsService()
+        var changes = 0
+        let vm = GoalsViewModel(goalsService: service) { changes += 1 }
+        let goal = Goal(name: "Trip", target: .money(100))
+        try vm.addGoal(goal)
+        try vm.claimGoal(goal, context: .money(availableSavings: 100))
+        let claimed = try #require(vm.goals.first)
+        #expect(claimed.isClaimed)
+        try vm.undoClaimGoal(claimed)
+        #expect(vm.goals.first == goal)
+        #expect(service.getAllGoals().first == goal)
+        #expect(changes == 3)
+    }
+
+    @Test
+    func moneyGoalCanBeClaimedWhileAnotherIsCredit() throws {
         let service = FakeGoalsService()
         let vm = GoalsViewModel(goalsService: service)
         try vm.addGoal(Goal(name: "Credit", target: .money(100), isCredit: true))
         let goal = Goal(name: "Regular", target: .money(100))
         try vm.addGoal(goal)
-        try vm.setRedeemedGoal(goal: goal, context: .money(availableSavings: 100), redeemed: true)
-        #expect(vm.goals.last?.isRedeemed == true)
+        try vm.claimGoal(goal, context: .money(availableSavings: 100))
+        #expect(vm.goals.last?.isClaimed == true)
     }
 }

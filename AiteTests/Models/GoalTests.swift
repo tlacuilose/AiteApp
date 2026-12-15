@@ -1,5 +1,5 @@
 //
-//  GoalsTests.swift
+//  GoalTests.swift
 //  Aite
 //
 //  Created by Jose Tlacuilo on 23/03/25.
@@ -14,6 +14,24 @@ import Testing
 struct GoalTests {
 
     @Test
+    func claimAvailabilityTracksSavingsAndClaimState() throws {
+        var goal = Goal(name: "Trip", target: .money(100))
+        let ready = GoalProgressContext.money(availableSavings: 100)
+        #expect(!goal.canClaim(context: .money(availableSavings: 99.99)))
+        #expect(goal.canClaim(context: ready))
+        #expect(goal.canClaim(context: .money(availableSavings: 101)))
+        try goal.claim(context: ready)
+        #expect(!goal.canClaim(context: ready))
+        goal.undoClaim()
+        #expect(goal.canClaim(context: ready))
+
+        let credit = Goal(name: "Credit", target: .money(100), isCredit: true)
+        #expect(!credit.canClaim(context: ready))
+        let timed = Goal(name: "Time", target: .timeframe(days: 1))
+        #expect(!timed.canClaim(context: .timeframe(startDate: .distantPast, currentDate: .now)))
+    }
+
+    @Test
     func initializeGoal_whenMoneyType_setsCorrectProperties() throws {
         let targetAmount = 1000.0
         let goal = Goal(name: "Save money", target: .money(targetAmount))
@@ -24,7 +42,7 @@ struct GoalTests {
         } else {
             Issue.record("Goals target should be money type")
         }
-        #expect(!goal.isRedeemed)
+        #expect(!goal.isClaimed)
     }
 
     @Test
@@ -68,6 +86,30 @@ struct GoalTests {
         let decodedGoal = try JSONDecoder().decode(Goal.self, from: encodedData)
 
         #expect(goal == decodedGoal)
+    }
+
+    @Test
+    func claimedCreditUsesClaimedStorageKey() throws {
+        let goal = Goal(name: "Trip", target: .money(500), isClaimed: true, isCredit: true)
+        let data = try JSONEncoder().encode(goal)
+        let fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(fields["isClaimed"] as? Bool == true)
+        #expect(try JSONDecoder().decode(Goal.self, from: data) == goal)
+    }
+
+    @Test
+    func statusDistinguishesReadyAndClaimedFromCompleted() throws {
+        let context = GoalProgressContext.money(availableSavings: 500)
+        var goal = Goal(name: "Trip", target: .money(500))
+        #expect(goal.status(context: .money(availableSavings: 499)) == .inProgress)
+        #expect(goal.status(context: context) == .ready)
+        try goal.claim(context: context)
+        #expect(goal.status(context: context) == .claimed)
+        goal.undoClaim()
+        #expect(goal.status(context: context) == .ready)
+        let timed = Goal(name: "Time", target: .timeframe(days: 1))
+        let dates = GoalProgressContext.timeframe(startDate: .distantPast, currentDate: .now)
+        #expect(timed.status(context: dates) == .completed)
     }
 
     @Test
@@ -317,41 +359,41 @@ struct GoalTests {
     }
     
     @Test
-    func redeem_whenProgressIsComplete_returnsTrue() {
+    func claim_whenReady_marksGoalClaimed() {
         var goal = Goal(name: "Save money", target: .money(1000.0))
         let context = GoalProgressContext.money(availableSavings: 1000.0)
         
-        try! goal.updateRedeemed(context: context, redeem: true)
+        try! goal.claim(context: context)
         
-        #expect(goal.isRedeemed)
+        #expect(goal.isClaimed)
     }
     
     @Test
-    func unredeem_whenProgressIsComplete_returnsTrue() {
+    func undoClaim_whenClaimed_clearsClaim() {
         var goal = Goal(name: "Save money", target: .money(1000.0))
         let context = GoalProgressContext.money(availableSavings: 1000.0)
         
-        try! goal.updateRedeemed(context: context, redeem: true)
+        try! goal.claim(context: context)
         
-        #expect(goal.isRedeemed)
+        #expect(goal.isClaimed)
 
-        try! goal.updateRedeemed(context: context, redeem: false)
+        goal.undoClaim()
 
-        #expect(!goal.isRedeemed)
+        #expect(!goal.isClaimed)
     }
 
     @Test
-    func redeem_whenProgressIsIncomplete_throws() {
+    func claim_whenInProgress_throws() {
         var goal = Goal(name: "Save money", target: .money(1000.0))
         let context = GoalProgressContext.money(availableSavings: 500.0)
         
-        #expect(throws: UnredeemableGoalError.incompleteGoal) {
-            try goal.updateRedeemed(context: context, redeem: true)
+        #expect(throws: GoalClaimError.targetNotReached) {
+            try goal.claim(context: context)
         }
     }
     
     @Test
-    func redeem_whenTargetIsIncorrect_throws() {
+    func claim_whenTimeframeGoal_throws() {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
@@ -360,18 +402,32 @@ struct GoalTests {
         var goal = Goal(name: "Complete project", target: .timeframe(days: 10))
         let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: beforeDate)
         
-        #expect(throws: UnredeemableGoalError.incorrectTarget) {
-            try goal.updateRedeemed(context: context, redeem: true)
+        #expect(throws: GoalClaimError.incorrectTarget) {
+            try goal.claim(context: context)
         }
     }
 
     @Test
-    func creditGoalCannotBeRedeemed() {
+    func creditProgressIncludesItsOwnDeduction() {
+        var goal = Goal(name: "Trip", target: .money(500), isCredit: true)
+        #expect(goal.progress(context: .money(availableSavings: -600)) == 0)
+        #expect(goal.progress(context: .money(availableSavings: -100)) == 0.8)
+        let early = goal.autoClaimIfCovered(availableSavings: -0.01)
+        #expect(!early)
+        let covered = goal.autoClaimIfCovered(availableSavings: 0)
+        #expect(covered)
+        #expect(goal.progress(context: .money(availableSavings: -100)) == 1)
+        let duplicate = goal.autoClaimIfCovered(availableSavings: 50)
+        #expect(!duplicate)
+    }
+
+    @Test
+    func creditGoalCannotBeClaimedManually() {
         var goal = Goal(name: "Credit", target: .money(100), isCredit: true)
-        #expect(throws: UnredeemableGoalError.creditGoal) {
-            try goal.updateRedeemed(context: .money(availableSavings: 100), redeem: true)
+        #expect(throws: GoalClaimError.automaticClaimOnly) {
+            try goal.claim(context: .money(availableSavings: 100))
         }
         #expect(goal.isCredit)
-        #expect(!goal.isRedeemed)
+        #expect(!goal.isClaimed)
     }
 }

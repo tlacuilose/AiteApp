@@ -6,7 +6,7 @@ struct GoalEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
-    @State private var targetType: TargetType
+    @State private var targetType: GoalTargetType
     @State private var amount: Double
     @State private var days: Int
     @State private var weeks: Int
@@ -16,7 +16,7 @@ struct GoalEditorView: View {
     @State private var errorMessage: String?
     @State private var showingError = false
 
-    private enum TargetType: Hashable {
+    private enum GoalTargetType: Hashable {
         case money
         case timeframe
     }
@@ -71,8 +71,8 @@ struct GoalEditorView: View {
             Form {
                 Section {
                     Picker("Target Type", selection: $targetType) {
-                        Text("Money").tag(TargetType.money)
-                        Text("Timeframe").tag(TargetType.timeframe)
+                        Text("Money").tag(GoalTargetType.money)
+                        Text("Timeframe").tag(GoalTargetType.timeframe)
                     }
                     .pickerStyle(.segmented)
 
@@ -98,7 +98,7 @@ struct GoalEditorView: View {
                     }
                 } footer: {
                     if targetType == .money {
-                        Text("Credit reduces available savings")
+                        Text("Credit reduces available savings immediately. The goal is claimed automatically when available savings reach zero or more.")
                     }
                 }
             }
@@ -129,7 +129,8 @@ struct GoalEditorView: View {
             id: goal?.id ?? UUID(),
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             target: target,
-            isRedeemed: goal?.isRedeemed == true && goal?.target == target && !isCredit,
+            isClaimed: goal?.isClaimed == true && goal?.target == target
+                && goal?.isCredit == isCredit,
             isCredit: targetType == .money && isCredit
         )
         do {

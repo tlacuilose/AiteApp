@@ -17,7 +17,7 @@ struct SavingsConfigurationView: View {
         Group {
             Section {
                 DatePicker(
-                    "Start Date",
+                    "Savings Start Date",
                     selection: Binding(
                         get: { vm.savingsStartDate ?? Date() },
                         set: { date in
@@ -70,7 +70,7 @@ struct SavingsConfigurationView: View {
                     addSavingItemButton
 
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Total savings per month")
+                        Text("Monthly Savings")
                         Spacer(minLength: 8)
                         Text(vm.monthlySavings, format: .currency(code: currencyCode))
                             .lineLimit(1)

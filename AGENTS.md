@@ -8,8 +8,11 @@
 
 ## Domain names
 
-- **SavingItem** is one named monthly contribution. `monthlySavings` is the sum of all Saving Items per month.
-- **Savings** starts at `savingsStartDate`. `availableSavings` is accrued monthly savings minus redeemed money goals and all Credit goals.
-- **Goal** has a stored `GoalTarget`: a money amount or a timeframe. `ResolvedGoalTarget` is the amount or calendar date derived for display. `GoalProgressContext` supplies the current savings amount or dates used to calculate progress.
-- **Credit** is a money Goal with `isCredit == true`. Multiple Credit goals are allowed. Each Credit amount reduces `availableSavings` immediately and Credit goals cannot be redeemed.
-- Use these names consistently in models, services, view models, views, tests, storage, and localized UI. Keep obsolete terminology out of the codebase.
+Use the same terms in models, services, view models, views, tests, stored keys, and localized copy. Keep obsolete terms out of the codebase.
+
+- **Saving Item** (concepto de ahorro) is one named monthly contribution. A `SavingItem` has a description and a Monthly Amount (`monthlyAmount`).
+- **Monthly Savings** (ahorro mensual) is the sum of all Saving Items’ monthly amounts. **Accrued Savings** is the amount accumulated since the **Savings Start Date** (`savingsStartDate`).
+- **Available Savings** (ahorros disponibles) is accrued savings minus the amount of each money goal that is claimed or marked Credit. Deduct each goal once, even when both flags are set.
+- A **Goal** (meta) has a **Target** (objetivo). `GoalTarget` stores Money (dinero) or a Timeframe (plazo). `ResolvedGoalTarget` supplies the amount or calendar date for display. `GoalProgressContext` supplies the balance or dates used to calculate progress.
+- Use **In Progress**, **Ready**, **Claimed**, and **Completed** for goal status. A regular money goal is Ready at 100%. **Claim** (reclamar) sets `isClaimed`. **Undo Claim** (deshacer reclamo) clears it. Only timeframe goals become Completed.
+- **Credit** (crédito) is a property of a money goal, independent of claim status. Multiple Credit goals are allowed. Deduct Credit immediately. Auto-claim pending Credit goals when available savings reach zero or more after deductions. They stay Claimed if savings later fall. Undo Claim also clears Credit.

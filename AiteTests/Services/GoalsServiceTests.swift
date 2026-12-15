@@ -175,12 +175,12 @@ struct GoalsServiceTests {
         
         let context = GoalProgressContext.money(availableSavings: 2000.0)
         
-        try! goal2.updateRedeemed(context: context, redeem: true)
+        try! goal2.claim(context: context)
 
         try! goalsService.updateGoal(goalId: goal2.id, newGoal: goal2)
 
         let goals = goalsService.getAllGoals()
-        #expect(goals[1].isRedeemed)
+        #expect(goals[1].isClaimed)
     }
 
     @Test
@@ -193,7 +193,7 @@ struct GoalsServiceTests {
         
         let context = GoalProgressContext.money(availableSavings: 2000.0)
         
-        try! goal2.updateRedeemed(context: context, redeem: true)
+        try! goal2.claim(context: context)
 
         #expect(throws: GoalsServiceError.inconsistentUpdate) {
             try goalsService.updateGoal(goalId: goal1.id, newGoal: goal2)

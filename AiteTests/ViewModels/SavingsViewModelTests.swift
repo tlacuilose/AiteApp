@@ -42,4 +42,52 @@ struct SavingsViewModelTests {
         vm.loadData()
         #expect(abs(vm.availableSavings - (before - 150)) < 0.01)
     }
+
+    @Test(arguments: [100.0, 250.50, 60.0])
+    func convertingClaimToCreditReplacesTheDeduction(amount: Double) throws {
+        let savings = FakeSavingsService()
+        let goals = FakeGoalsService()
+        try savings.setSavingsStartDate(Date().addingTimeInterval(-30 * 86400))
+        try savings.setSavingItems([SavingItem(description: "Transit", monthlyAmount: 1000)])
+        let summary = SavingsViewModel(savingsService: savings, goalsService: goals)
+        let vm = GoalsViewModel(goalsService: goals) { summary.loadData() }
+        let initial = summary.availableSavings
+        let goal = Goal(name: "Trip", target: .money(100))
+        try vm.addGoal(goal)
+        try vm.claimGoal(goal, context: .money(availableSavings: initial))
+        #expect(abs(summary.availableSavings - (initial - 100)) < 0.01)
+
+        let claimed = try #require(vm.goals.first)
+        let credit = Goal(id: claimed.id, name: claimed.name, target: .money(amount), isCredit: true)
+        try vm.updateGoal(credit)
+        #expect(vm.goals == [credit])
+        #expect(abs(summary.availableSavings - (initial - amount)) < 0.01)
+    }
+
+    @Test(arguments: [0.0, 50.0])
+    func coveredCreditIsPersistedAndCanBeUndone(balance: Double) throws {
+        let service = GoalsService(defaults: FakeUserDefaults())
+        let vm = GoalsViewModel(goalsService: service)
+        let goal = Goal(name: "Trip", target: .money(500), isClaimed: true)
+        try vm.addGoal(goal)
+        try vm.updateGoal(Goal(id: goal.id, name: goal.name, target: goal.target, isCredit: true))
+        try vm.autoClaimCredits(availableSavings: -0.01)
+        #expect(vm.goals.first?.isClaimed == false)
+        try vm.autoClaimCredits(availableSavings: balance)
+        let claimed = try #require(service.getAllGoals().first)
+        #expect(claimed.isClaimed && claimed.isCredit)
+        #expect(claimed.progress(context: .money(availableSavings: balance)) == 1)
+        try vm.undoClaimGoal(claimed)
+        let restored = try #require(service.getAllGoals().first)
+        #expect(!restored.isCredit && !restored.isClaimed)
+    }
+
+    @Test func overlappingCreditAndClaimFlagsOnlyDeductOnce() throws {
+        let savings = FakeSavingsService()
+        let goals = FakeGoalsService()
+        try savings.setSavingsStartDate(Date())
+        try goals.addGoal(Goal(name: "Trip", target: .money(100), isClaimed: true, isCredit: true))
+        let summary = SavingsViewModel(savingsService: savings, goalsService: goals)
+        #expect(summary.availableSavings == -100)
+    }
 }
