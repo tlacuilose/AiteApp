@@ -1,0 +1,143 @@
+import SwiftUI
+
+struct GoalEditorView: View {
+    let goal: Goal?
+    let onSave: (Goal) throws -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var targetType: TargetType
+    @State private var amount: Double
+    @State private var days: Int
+    @State private var weeks: Int
+    @State private var months: Int
+    @State private var years: Int
+    @State private var isCredit: Bool
+    @State private var errorMessage: String?
+    @State private var showingError = false
+
+    private enum TargetType: Hashable {
+        case money
+        case timeframe
+    }
+
+    init(goal: Goal?, onSave: @escaping (Goal) throws -> Void) {
+        self.goal = goal
+        self.onSave = onSave
+        _name = State(initialValue: goal?.name ?? "")
+        _isCredit = State(initialValue: goal?.isCredit ?? false)
+        switch goal?.target {
+        case .money(let value):
+            _targetType = State(initialValue: .money)
+            _amount = State(initialValue: value)
+            _days = State(initialValue: 0)
+            _weeks = State(initialValue: 0)
+            _months = State(initialValue: 0)
+            _years = State(initialValue: 0)
+        case .timeframe(let d, let w, let m, let y):
+            _targetType = State(initialValue: .timeframe)
+            _amount = State(initialValue: 0)
+            _days = State(initialValue: d)
+            _weeks = State(initialValue: w)
+            _months = State(initialValue: m)
+            _years = State(initialValue: y)
+        case nil:
+            _targetType = State(initialValue: .money)
+            _amount = State(initialValue: 0)
+            _days = State(initialValue: 0)
+            _weeks = State(initialValue: 0)
+            _months = State(initialValue: 0)
+            _years = State(initialValue: 0)
+        }
+    }
+
+    private var target: GoalTarget {
+        switch targetType {
+        case .money: .money(amount)
+        case .timeframe: .timeframe(days: days, weeks: weeks, months: months, years: years)
+        }
+    }
+
+    private var canSave: Bool {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        switch targetType {
+        case .money: return amount.isFinite && amount > 0
+        case .timeframe: return days + weeks + months + years > 0
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Target Type", selection: $targetType) {
+                        Text("Money").tag(TargetType.money)
+                        Text("Timeframe").tag(TargetType.timeframe)
+                    }
+                    .pickerStyle(.segmented)
+
+                    TextField("Goal Name", text: $name)
+                        .textInputAutocapitalization(.sentences)
+                }
+
+                Section {
+                    switch targetType {
+                    case .money:
+                        TextField(
+                            "Target Amount", value: $amount,
+                            format: .currency(code: Locale.current.currency?.identifier ?? "USD")
+                        )
+                        .keyboardType(.decimalPad)
+
+                        Toggle("Credit", isOn: $isCredit)
+                    case .timeframe:
+                        Stepper("\(days) Day", value: $days, in: 0...9000)
+                        Stepper("\(weeks) Week", value: $weeks, in: 0...9000)
+                        Stepper("\(months) Month", value: $months, in: 0...9000)
+                        Stepper("\(years) Year", value: $years, in: 0...9000)
+                    }
+                } footer: {
+                    if targetType == .money {
+                        Text("Credit reduces available savings")
+                    }
+                }
+            }
+            .navigationTitle(goal == nil ? String(localized: "Add Goal") : String(localized: "Edit Goal"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(goal == nil ? String(localized: "Add") : String(localized: "Save"), action: save)
+                        .disabled(!canSave)
+                }
+            }
+            .onChange(of: targetType) { _, newType in
+                if newType == .timeframe { isCredit = false }
+            }
+            .alert("Error", isPresented: $showingError) {
+                Button("Ok", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? String(localized: "Unknown error"))
+            }
+        }
+    }
+
+    private func save() {
+        let updatedGoal = Goal(
+            id: goal?.id ?? UUID(),
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            target: target,
+            isRedeemed: goal?.isRedeemed == true && goal?.target == target && !isCredit,
+            isCredit: targetType == .money && isCredit
+        )
+        do {
+            try onSave(updatedGoal)
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
+            showingError = true
+        }
+    }
+}

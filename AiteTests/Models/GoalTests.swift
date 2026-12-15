@@ -19,7 +19,7 @@ struct GoalTests {
         let goal = Goal(name: "Save money", target: .money(targetAmount))
 
         #expect(goal.name == "Save money")
-        if case .money(let amount) = goal.construction {
+        if case .money(let amount) = goal.target {
             #expect(amount == targetAmount)
         } else {
             Issue.record("Goals target should be money type")
@@ -32,7 +32,7 @@ struct GoalTests {
         let goal = Goal(name: "Exercise daily", target: .timeframe(days: 30, weeks: 2))
 
         #expect(goal.name == "Exercise daily")
-        if case .timeframe(let days, let weeks, let months, let years) = goal.construction {
+        if case .timeframe(let days, let weeks, let months, let years) = goal.target {
             #expect(days == 30)
             #expect(weeks == 2)
             #expect(months == 0)
@@ -71,15 +71,15 @@ struct GoalTests {
     }
 
     @Test
-    func getTarget_whenTimeframeDays_returnsCorrectDate() throws {
+    func resolvedTarget_whenTimeframeDays_returnsCorrectDate() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
 
         let goal = Goal(name: "Complete project", target: .timeframe(days: 10))
-        let reference = GoalReference.timeframe(from: startDate, to: startDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: startDate)
 
-        guard let target = goal.getTarget(reference: reference) else {
+        guard let target = goal.resolvedTarget(context: context) else {
             Issue.record("Target should not be nil")
             return
         }
@@ -93,15 +93,15 @@ struct GoalTests {
     }
 
     @Test
-    func getTarget_whenTimeframeWeeks_returnsCorrectDate() throws {
+    func resolvedTarget_whenTimeframeWeeks_returnsCorrectDate() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
 
         let goal = Goal(name: "Complete project", target: .timeframe(weeks: 2))
-        let reference = GoalReference.timeframe(from: startDate, to: startDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: startDate)
 
-        guard let target = goal.getTarget(reference: reference) else {
+        guard let target = goal.resolvedTarget(context: context) else {
             Issue.record("Target should not be nil")
             return
         }
@@ -115,15 +115,15 @@ struct GoalTests {
     }
 
     @Test
-    func getTarget_whenTimeframeMonths_returnsCorrectDate() throws {
+    func resolvedTarget_whenTimeframeMonths_returnsCorrectDate() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
 
         let goal = Goal(name: "Complete project", target: .timeframe(months: 1))
-        let reference = GoalReference.timeframe(from: startDate, to: startDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: startDate)
 
-        guard let target = goal.getTarget(reference: reference) else {
+        guard let target = goal.resolvedTarget(context: context) else {
             Issue.record("Target should not be nil")
             return
         }
@@ -137,15 +137,15 @@ struct GoalTests {
     }
 
     @Test
-    func getTarget_whenTimeframeYears_returnsCorrectDate() throws {
+    func resolvedTarget_whenTimeframeYears_returnsCorrectDate() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
 
         let goal = Goal(name: "Complete project", target: .timeframe(years: 1))
-        let reference = GoalReference.timeframe(from: startDate, to: startDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: startDate)
 
-        guard let target = goal.getTarget(reference: reference) else {
+        guard let target = goal.resolvedTarget(context: context) else {
             Issue.record("Target should not be nil")
             return
         }
@@ -159,16 +159,16 @@ struct GoalTests {
     }
 
     @Test
-    func getTarget_whenTimeframeCombined_returnsCorrectDate() throws {
+    func resolvedTarget_whenTimeframeCombined_returnsCorrectDate() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
 
         let goal = Goal(
             name: "Complete project", target: .timeframe(days: 10, weeks: 2, months: 1, years: 1))
-        let reference = GoalReference.timeframe(from: startDate, to: startDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: startDate)
 
-        guard let target = goal.getTarget(reference: reference) else {
+        guard let target = goal.resolvedTarget(context: context) else {
             Issue.record("Target should not be nil")
             return
         }
@@ -183,12 +183,12 @@ struct GoalTests {
     }
 
     @Test
-    func getTarget_whenMoneyType_returnsCorrectAmount() throws {
+    func resolvedTarget_whenMoneyType_returnsCorrectAmount() throws {
         let targetAmount = 5000.0
         let goal = Goal(name: "Save money", target: .money(targetAmount))
-        let reference = GoalReference.money(from: 1000.0)
+        let context = GoalProgressContext.money(availableSavings: 1000.0)
 
-        guard let target = goal.getTarget(reference: reference) else {
+        guard let target = goal.resolvedTarget(context: context) else {
             Issue.record("Target should not be nil")
             return
         }
@@ -201,25 +201,25 @@ struct GoalTests {
     }
 
     @Test
-    func getTarget_whenTypeMismatch_returnsNil() throws {
+    func resolvedTarget_whenTypeMismatch_returnsNil() throws {
         let goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.timeframe(from: Date(), to: Date())
+        let context = GoalProgressContext.timeframe(startDate: Date(), currentDate: Date())
 
-        let target = goal.getTarget(reference: reference)
+        let target = goal.resolvedTarget(context: context)
         #expect(target == nil)
     }
 
     @Test
-    func getProgress_whenTimeframeHalfway_returnsCorrectPercentage() throws {
+    func progress_whenTimeframeHalfway_returnsCorrectPercentage() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
         let middleDate = dateFormatter.date(from: "2025-01-06")!
 
         let goal = Goal(name: "Complete project", target: .timeframe(days: 10))
-        let reference = GoalReference.timeframe(from: startDate, to: middleDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: middleDate)
 
-        guard let progress = goal.getProgress(reference: reference) else {
+        guard let progress = goal.progress(context: context) else {
             Issue.record("Progress should not be nil")
             return
         }
@@ -229,11 +229,11 @@ struct GoalTests {
     }
 
     @Test
-    func getProgress_whenMoneyHalfway_returnsCorrectPercentage() throws {
+    func progress_whenMoneyHalfway_returnsCorrectPercentage() throws {
         let goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.money(from: 500.0)
+        let context = GoalProgressContext.money(availableSavings: 500.0)
 
-        guard let progress = goal.getProgress(reference: reference) else {
+        guard let progress = goal.progress(context: context) else {
             Issue.record("Progress should not be nil")
             return
         }
@@ -242,25 +242,25 @@ struct GoalTests {
     }
 
     @Test
-    func getProgress_whenTypeMismatch_returnsNil() throws {
+    func progress_whenTypeMismatch_returnsNil() throws {
         let goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.timeframe(from: Date(), to: Date())
+        let context = GoalProgressContext.timeframe(startDate: Date(), currentDate: Date())
 
-        let progress = goal.getProgress(reference: reference)
+        let progress = goal.progress(context: context)
         #expect(progress == nil)
     }
 
     @Test
-    func getProgress_whenTimeframeExceeded_returnsMaxProgress() throws {
+    func progress_whenTimeframeExceeded_returnsMaxProgress() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
         let overDate = dateFormatter.date(from: "2025-01-15")!  // 15 days
 
         let goal = Goal(name: "Complete project", target: .timeframe(days: 10))
-        let reference = GoalReference.timeframe(from: startDate, to: overDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: overDate)
 
-        guard let progress = goal.getProgress(reference: reference) else {
+        guard let progress = goal.progress(context: context) else {
             Issue.record("Progress should not be nil")
             return
         }
@@ -270,11 +270,11 @@ struct GoalTests {
     }
 
     @Test
-    func getProgress_whenMoneyExceeded_returnsMaxProgress() throws {
+    func progress_whenMoneyExceeded_returnsMaxProgress() throws {
         let goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.money(from: 1500.0)  // Exceeded target by 500
+        let context = GoalProgressContext.money(availableSavings: 1500.0)  // Exceeded target by 500
 
-        guard let progress = goal.getProgress(reference: reference) else {
+        guard let progress = goal.progress(context: context) else {
             Issue.record("Progress should not be nil")
             return
         }
@@ -284,16 +284,16 @@ struct GoalTests {
     }
 
     @Test
-    func getProgress_whenTimeframeBeforeStart_returnsZeroProgress() throws {
+    func progress_whenTimeframeBeforeStart_returnsZeroProgress() throws {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         let startDate = dateFormatter.date(from: "2025-01-01")!
         let beforeDate = dateFormatter.date(from: "2024-12-25")!  // Before start date
 
         let goal = Goal(name: "Complete project", target: .timeframe(days: 10))
-        let reference = GoalReference.timeframe(from: startDate, to: beforeDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: beforeDate)
 
-        guard let progress = goal.getProgress(reference: reference) else {
+        guard let progress = goal.progress(context: context) else {
             Issue.record("Progress should not be nil")
             return
         }
@@ -303,11 +303,11 @@ struct GoalTests {
     }
 
     @Test
-    func getProgress_whenMoneyNegative_returnsZeroProgress() throws {
+    func progress_whenMoneyNegative_returnsZeroProgress() throws {
         let goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.money(from: -500.0)  // Negative amount
+        let context = GoalProgressContext.money(availableSavings: -500.0)  // Negative amount
 
-        guard let progress = goal.getProgress(reference: reference) else {
+        guard let progress = goal.progress(context: context) else {
             Issue.record("Progress should not be nil")
             return
         }
@@ -319,9 +319,9 @@ struct GoalTests {
     @Test
     func redeem_whenProgressIsComplete_returnsTrue() {
         var goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.money(from: 1000.0)
+        let context = GoalProgressContext.money(availableSavings: 1000.0)
         
-        try! goal.updateRedeemed(reference: reference, redeem: true)
+        try! goal.updateRedeemed(context: context, redeem: true)
         
         #expect(goal.isRedeemed)
     }
@@ -329,13 +329,13 @@ struct GoalTests {
     @Test
     func unredeem_whenProgressIsComplete_returnsTrue() {
         var goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.money(from: 1000.0)
+        let context = GoalProgressContext.money(availableSavings: 1000.0)
         
-        try! goal.updateRedeemed(reference: reference, redeem: true)
+        try! goal.updateRedeemed(context: context, redeem: true)
         
         #expect(goal.isRedeemed)
 
-        try! goal.updateRedeemed(reference: reference, redeem: false)
+        try! goal.updateRedeemed(context: context, redeem: false)
 
         #expect(!goal.isRedeemed)
     }
@@ -343,10 +343,10 @@ struct GoalTests {
     @Test
     func redeem_whenProgressIsIncomplete_throws() {
         var goal = Goal(name: "Save money", target: .money(1000.0))
-        let reference = GoalReference.money(from: 500.0)
+        let context = GoalProgressContext.money(availableSavings: 500.0)
         
         #expect(throws: UnredeemableGoalError.incompleteGoal) {
-            try goal.updateRedeemed(reference: reference, redeem: true)
+            try goal.updateRedeemed(context: context, redeem: true)
         }
     }
     
@@ -358,63 +358,20 @@ struct GoalTests {
         let beforeDate = dateFormatter.date(from: "2024-12-25")!  // Before start date
 
         var goal = Goal(name: "Complete project", target: .timeframe(days: 10))
-        let reference = GoalReference.timeframe(from: startDate, to: beforeDate)
+        let context = GoalProgressContext.timeframe(startDate: startDate, currentDate: beforeDate)
         
         #expect(throws: UnredeemableGoalError.incorrectTarget) {
-            try goal.updateRedeemed(reference: reference, redeem: true)
+            try goal.updateRedeemed(context: context, redeem: true)
         }
     }
 
-    @Suite
-    struct BorrowingTests {
-        @Test
-        func borrow_whenMoneyGoal_succeeds() throws {
-            var goal = Goal(name: "Borrow money", target: .money(1000.0))
-
-            try goal.updateBorrowed(borrow: true)
-
-            #expect(goal.isBorrowed)
+    @Test
+    func creditGoalCannotBeRedeemed() {
+        var goal = Goal(name: "Credit", target: .money(100), isCredit: true)
+        #expect(throws: UnredeemableGoalError.creditGoal) {
+            try goal.updateRedeemed(context: .money(availableSavings: 100), redeem: true)
         }
-
-        @Test
-        func unborrow_whenMoneyGoal_succeeds() throws {
-            var goal = Goal(name: "Borrow money", target: .money(1000.0))
-
-            try goal.updateBorrowed(borrow: true)
-            #expect(goal.isBorrowed)
-
-            try goal.updateBorrowed(borrow: false)
-            #expect(!goal.isBorrowed)
-        }
-
-        @Test
-        func borrow_whenTimeframeGoal_throws() {
-            var goal = Goal(name: "Borrow time", target: .timeframe(days: 10))
-
-            #expect(throws: BorrowingError.incorrectTarget) {
-                try goal.updateBorrowed(borrow: true)
-            }
-        }
-
-        @Test
-        func borrow_whenRedeemedGoal_throws() {
-            var goal = Goal(name: "Borrow money", target: .money(1000.0))
-            let reference = GoalReference.money(from: 1000.0)
-            try! goal.updateRedeemed(reference: reference, redeem: true)
-
-            #expect(throws: BorrowingError.redeemedGoal) {
-                try goal.updateBorrowed(borrow: true)
-            }
-        }
-
-        @Test
-        func borrow_whenAlreadyBorrowed_throws() {
-            var goal = Goal(name: "Borrow money", target: .money(1000.0))
-            try! goal.updateBorrowed(borrow: true)
-
-            #expect(throws: BorrowingError.alreadyBorrowed) {
-                try goal.updateBorrowed(borrow: true)
-            }
-        }
+        #expect(goal.isCredit)
+        #expect(!goal.isRedeemed)
     }
 }

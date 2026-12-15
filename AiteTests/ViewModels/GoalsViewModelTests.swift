@@ -199,104 +199,41 @@ struct GoalsViewModelTests {
         try! viewModel.addGoal(goalOne)
         try! viewModel.addGoal(goalTwo)
 
-        let reference = GoalReference.money(from: 2)
+        let context = GoalProgressContext.money(availableSavings: 2)
 
-        try! viewModel.setRedeemedGoal(goal: goalTwo, reference: reference, redeemed: true)
+        try! viewModel.setRedeemedGoal(goal: goalTwo, context: context, redeemed: true)
 
         #expect(viewModel.goals[1].isRedeemed)
 
         fakeGoalsService.removeAllGoals()
     }
 
-    @Suite
-    struct BorrowingTests {
-        let fakeGoalsService = FakeGoalsService()
-        let viewModel: GoalsViewModel
+    @Test
+    func multipleCreditGoalsAreAllowedAndEditingNotifiesSavings() throws {
+        let service = FakeGoalsService()
+        var changeCount = 0
+        let vm = GoalsViewModel(goalsService: service) { changeCount += 1 }
+        let first = Goal(name: "First", target: .money(100), isCredit: true)
+        let second = Goal(name: "Second", target: .money(200), isCredit: true)
+        try vm.addGoal(first)
+        try vm.addGoal(second)
+        #expect(vm.goals.filter(\.isCredit).count == 2)
 
-        init() {
-            fakeGoalsService.clearThrowables()
-            viewModel = GoalsViewModel(goalsService: fakeGoalsService)
-        }
+        let edited = Goal(id: first.id, name: "Updated", target: .money(150), isCredit: true)
+        try vm.updateGoal(edited)
+        #expect(vm.goals.first?.id == first.id)
+        #expect(vm.goals.first?.name == "Updated")
+        #expect(changeCount == 3)
+    }
 
-        @Test
-        func borrow_whenMoneyGoal_succeeds() throws {
-            fakeGoalsService.removeAllGoals()
-
-            let goal = Goal(name: "Borrow money", target: .money(1000.0))
-            try! viewModel.addGoal(goal)
-
-            try! viewModel.setBorrowedGoal(goal: goal, borrow: true)
-
-            #expect(viewModel.goals.first!.isBorrowed)
-
-            fakeGoalsService.removeAllGoals()
-        }
-
-        @Test
-        func unborrow_whenMoneyGoal_succeeds() throws {
-            fakeGoalsService.removeAllGoals()
-
-            let goal = Goal(name: "Borrow money", target: .money(1000.0))
-            try! viewModel.addGoal(goal)
-
-            try! viewModel.setBorrowedGoal(goal: goal, borrow: true)
-            #expect(viewModel.goals.first!.isBorrowed)
-
-            try! viewModel.setBorrowedGoal(goal: goal, borrow: false)
-            #expect(!viewModel.goals.first!.isBorrowed)
-
-            fakeGoalsService.removeAllGoals()
-        }
-
-        @Test
-        func borrow_whenCalled_notifiesSavings() throws {
-            fakeGoalsService.removeAllGoals()
-            var changeCount = 0
-            let notifyingViewModel = GoalsViewModel(goalsService: fakeGoalsService) {
-                changeCount += 1
-            }
-            let goal = Goal(name: "Borrow money", target: .money(1000.0))
-            try notifyingViewModel.addGoal(goal)
-            try notifyingViewModel.setBorrowedGoal(goal: goal, borrow: true)
-            #expect(changeCount == 2)
-            fakeGoalsService.removeAllGoals()
-        }
-
-        @Test
-        func borrow_whenAnotherGoalIsBorrowed_throws() {
-            fakeGoalsService.removeAllGoals()
-
-            let goal1 = Goal(name: "Borrow money 1", target: .money(1000.0))
-            let goal2 = Goal(name: "Borrow money 2", target: .money(1000.0))
-            try! viewModel.addGoal(goal1)
-            try! viewModel.addGoal(goal2)
-
-            try! viewModel.setBorrowedGoal(goal: goal1, borrow: true)
-
-            #expect(throws: BorrowingError.alreadyBorrowed) {
-                try viewModel.setBorrowedGoal(goal: goal2, borrow: true)
-            }
-
-            fakeGoalsService.removeAllGoals()
-        }
-
-        @Test
-        func redeem_whenAnotherGoalIsBorrowed_throws() {
-            fakeGoalsService.removeAllGoals()
-
-            let goal1 = Goal(name: "Borrow money 1", target: .money(1000.0))
-            let goal2 = Goal(name: "Redeem money 2", target: .money(1000.0))
-            try! viewModel.addGoal(goal1)
-            try! viewModel.addGoal(goal2)
-
-            try! viewModel.setBorrowedGoal(goal: goal1, borrow: true)
-
-            let reference = GoalReference.money(from: 1000.0)
-            #expect(throws: UnredeemableGoalError.aGoalIsBorrowed) {
-                try viewModel.setRedeemedGoal(goal: goal2, reference: reference, redeemed: true)
-            }
-
-            fakeGoalsService.removeAllGoals()
-        }
+    @Test
+    func normalGoalCanBeRedeemedWhileAnotherIsCredit() throws {
+        let service = FakeGoalsService()
+        let vm = GoalsViewModel(goalsService: service)
+        try vm.addGoal(Goal(name: "Credit", target: .money(100), isCredit: true))
+        let goal = Goal(name: "Regular", target: .money(100))
+        try vm.addGoal(goal)
+        try vm.setRedeemedGoal(goal: goal, context: .money(availableSavings: 100), redeemed: true)
+        #expect(vm.goals.last?.isRedeemed == true)
     }
 }

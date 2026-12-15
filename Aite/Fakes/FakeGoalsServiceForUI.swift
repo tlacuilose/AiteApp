@@ -42,7 +42,7 @@ class FakeGoalsServiceForUI: GoalsServiceProtocol {
             throw FakeUIError.goalNotCodable
         }
 
-        if goal.construction == .money(-100) {
+        if goal.target == .money(-100) {
             throw FakeUIError.negativeValue
         }
 
@@ -65,7 +65,8 @@ class FakeGoalsServiceForUI: GoalsServiceProtocol {
     }
     
     func updateGoal(goalId: UUID, newGoal: Goal) throws {
-        guard let index = goals.firstIndex(of: goals.first(where: { $0.id == goalId })!) else {
+        guard goalId == newGoal.id,
+              let index = goals.firstIndex(where: { $0.id == goalId }) else {
             throw FakeUIError.goalNotCodable
         }
         goals[index] = newGoal

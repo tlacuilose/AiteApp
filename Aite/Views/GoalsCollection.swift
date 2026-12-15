@@ -1,40 +1,70 @@
-//
-//  GoalsCollection.swift
-//  Aite
-//
-//  Created by Jose Tlacuilo on 27/03/25.
-//
 import SwiftUI
 
 struct GoalsCollection: View {
-    @EnvironmentObject var vm: GoalsViewModel
-    @EnvironmentObject var savings: SavingsViewModel
+    @EnvironmentObject private var vm: GoalsViewModel
+    @EnvironmentObject private var savings: SavingsViewModel
+
+    let onAddGoal: () -> Void
+    let onEditGoal: (Goal) -> Void
+
+    @State private var errorMessage: String?
+    @State private var showingError = false
 
     var body: some View {
-        Section("Goals") {
-            if let savingsStartDate = savings.savingsStartDate {
-                if !vm.goals.isEmpty {
-                    ForEach(vm.goals) { goal in
-                        switch goal.construction {
-                        case .money:
-                            GoalDetail(goal: goal, goalReference: .money(from: savings.availableSavings))
-                        case .timeframe:
-                            GoalDetail(
-                                goal: goal,
-                                goalReference: .timeframe(from: savingsStartDate, to: Date())
-                            )
-                        }
-                    }
-                } else {
-                    Text("No goals yet")
-                        .foregroundStyle(.secondary)
-                        .italic()
-                }
-            } else {
-                Text("Please add a start date")
+        Section {
+            if vm.goals.isEmpty {
+                Text("No goals yet")
                     .foregroundStyle(.secondary)
-                    .italic()
             }
+
+            ForEach(vm.goals) { goal in
+                GoalDetail(
+                    goal: goal,
+                    progressContext: progressContext(for: goal),
+                    onEdit: { onEditGoal(goal) }
+                )
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button("Delete", role: .destructive) {
+                        perform { try vm.removeGoal(goal) }
+                    }
+                }
+            }
+            .onMove { from, to in
+                perform { try vm.moveGoals(from: from, to: to) }
+            }
+        } header: {
+            HStack {
+                Text("Goals")
+                Spacer()
+                Button(action: onAddGoal) {
+                    Image(systemName: "plus.circle.fill")
+                }
+                .accessibilityLabel("Add Goal")
+                .textCase(nil)
+            }
+        }
+        .alert("Error", isPresented: $showingError) {
+            Button("Ok", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? String(localized: "Unknown error"))
+        }
+    }
+
+    private func progressContext(for goal: Goal) -> GoalProgressContext? {
+        switch goal.target {
+        case .money:
+            .money(availableSavings: savings.availableSavings)
+        case .timeframe:
+            savings.savingsStartDate.map { .timeframe(startDate: $0, currentDate: Date()) }
+        }
+    }
+
+    private func perform(_ action: () throws -> Void) {
+        do {
+            try action()
+        } catch {
+            errorMessage = error.localizedDescription
+            showingError = true
         }
     }
 }
@@ -42,31 +72,10 @@ struct GoalsCollection: View {
 #Preview {
     let goalsService = FakeGoalsServiceForUI()
     List {
-        GoalsCollection()
+        GoalsCollection(onAddGoal: {}, onEditGoal: { _ in })
             .environmentObject(GoalsViewModel(goalsService: goalsService))
             .environmentObject(SavingsViewModel(
                 savingsService: FakeSavingsServiceForUI(savingsStartDate: Date()),
                 goalsService: goalsService))
-    }
-}
-
-#Preview("No goals") {
-    let goalsService = FakeGoalsServiceForUI(clearGoals: true)
-    List {
-        GoalsCollection()
-            .environmentObject(GoalsViewModel(goalsService: goalsService))
-            .environmentObject(SavingsViewModel(
-                savingsService: FakeSavingsServiceForUI(savingsStartDate: Date()),
-                goalsService: goalsService))
-    }
-}
-
-#Preview("Not configured") {
-    List {
-        GoalsCollection()
-            .environmentObject(GoalsViewModel(goalsService: FakeGoalsServiceForUI()))
-            .environmentObject(SavingsViewModel(
-                savingsService: FakeSavingsServiceForUI(),
-                goalsService: FakeGoalsServiceForUI()))
     }
 }

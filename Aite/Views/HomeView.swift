@@ -1,19 +1,18 @@
 import SwiftUI
 
-private enum SavingsEditorDestination: Identifiable {
-    case add
-    case edit(SavingItem)
+private enum EditorDestination: Identifiable {
+    case addSavingItem
+    case editSavingItem(SavingItem)
+    case addGoal
+    case editGoal(Goal)
 
     var id: String {
         switch self {
-        case .add: "add"
-        case .edit(let item): item.id.uuidString
+        case .addSavingItem: "add-saving-item"
+        case .editSavingItem(let item): "saving-item-\(item.id)"
+        case .addGoal: "add-goal"
+        case .editGoal(let goal): "goal-\(goal.id)"
         }
-    }
-
-    var item: SavingItem? {
-        if case .edit(let item) = self { return item }
-        return nil
     }
 }
 
@@ -21,9 +20,8 @@ struct HomeView: View {
     @StateObject private var goals: GoalsViewModel
     @StateObject private var savings: SavingsViewModel
     @StateObject private var savingsConfiguration: SavingsConfigurationViewModel
-    @State private var editingGoals = false
     @State private var configuringSavings = false
-    @State private var savingsEditor: SavingsEditorDestination?
+    @State private var editor: EditorDestination?
 
     init(
         goalsService: GoalsServiceProtocol = GoalsService.shared,
@@ -42,11 +40,7 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if editingGoals {
-                    GoalsForm()
-                } else {
-                    VStack(spacing: 0) {
+            VStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
                                 Text("Savings")
@@ -88,34 +82,32 @@ struct HomeView: View {
                                 savingsConfiguration.loadData()
                             }
                         }
-                    }
-                    .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-                }
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(editingGoals ? "Done" : "Edit") {
-                        if !editingGoals {
-                            configuringSavings = false
-                        } else {
-                            savings.loadData()
-                        }
-                        editingGoals.toggle()
-                    }
-                }
-            }
+            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
         }
-        .sheet(item: $savingsEditor) { destination in
-            SavingItemEditorView(item: destination.item) { description, amount in
-                switch destination {
-                case .add:
-                    try savingsConfiguration.addSavingItem(
-                        description: description, monthlyAmount: amount)
-                case .edit(let item):
-                    try savingsConfiguration.updateSavingItem(
-                        id: item.id, description: description, monthlyAmount: amount)
+        .sheet(item: $editor) { destination in
+            switch destination {
+            case .addSavingItem, .editSavingItem:
+                SavingItemEditorView(item: destination.savingItem) { description, amount in
+                    switch destination {
+                    case .addSavingItem:
+                        try savingsConfiguration.addSavingItem(
+                            description: description, monthlyAmount: amount)
+                    case .editSavingItem(let item):
+                        try savingsConfiguration.updateSavingItem(
+                            id: item.id, description: description, monthlyAmount: amount)
+                    default: break
+                    }
+                    savings.loadData()
                 }
-                savings.loadData()
+            case .addGoal, .editGoal:
+                GoalEditorView(goal: destination.goal) { goal in
+                    switch destination {
+                    case .addGoal: try goals.addGoal(goal)
+                    case .editGoal: try goals.updateGoal(goal)
+                    default: break
+                    }
+                }
             }
         }
         .environmentObject(goals)
@@ -128,14 +120,29 @@ struct HomeView: View {
                 SavingsConfigurationView(
                     vm: savingsConfiguration,
                     onUpdate: { savings.loadData() },
-                    onAddItem: { savingsEditor = .add },
-                    onEditItem: { savingsEditor = .edit($0) }
+                    onAddItem: { editor = .addSavingItem },
+                    onEditItem: { editor = .editSavingItem($0) }
                 )
             }
-            GoalsCollection()
+            GoalsCollection(
+                onAddGoal: { editor = .addGoal },
+                onEditGoal: { editor = .editGoal($0) }
+            )
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+    }
+}
+
+private extension EditorDestination {
+    var savingItem: SavingItem? {
+        if case .editSavingItem(let item) = self { return item }
+        return nil
+    }
+
+    var goal: Goal? {
+        if case .editGoal(let goal) = self { return goal }
+        return nil
     }
 }
 

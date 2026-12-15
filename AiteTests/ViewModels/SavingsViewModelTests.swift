@@ -9,7 +9,7 @@ struct SavingsViewModelTests {
         let vm = SavingsViewModel(
             savingsService: FakeSavingsService(), goalsService: FakeGoalsService())
         #expect(vm.savingsStartDate == nil)
-        #expect(vm.savingsPerMonth == 0)
+        #expect(vm.monthlySavings == 0)
         #expect(vm.availableSavings == 0)
         #expect(vm.elapsedTimeText == String(localized: "Set a savings start date"))
     }
@@ -24,23 +24,22 @@ struct SavingsViewModelTests {
         ])
         let vm = SavingsViewModel(savingsService: savings, goalsService: FakeGoalsService())
         #expect(vm.savingsStartDate == startDate)
-        #expect(vm.savingsPerMonth == 100)
+        #expect(vm.monthlySavings == 100)
         #expect(vm.availableSavings > 90 && vm.availableSavings < 110)
     }
 
-    @Test func borrowedGoalReducesAvailableSavingsAfterRefresh() throws {
+    @Test func multipleCreditGoalsReduceAvailableSavingsAfterRefresh() throws {
         let savings = FakeSavingsService()
         let goals = FakeGoalsService()
         try savings.setSavingsStartDate(Date().addingTimeInterval(-30 * 24 * 3600))
         try savings.setSavingItems([SavingItem(description: "Coffee", monthlyAmount: 1000)])
-        let goal = Goal(name: "Borrow", target: .money(100))
-        try goals.addGoal(goal)
+        let first = Goal(name: "First credit", target: .money(100), isCredit: true)
+        let second = Goal(name: "Second credit", target: .money(50), isCredit: true)
         let vm = SavingsViewModel(savingsService: savings, goalsService: goals)
         let before = vm.availableSavings
-        var borrowedGoal = goal
-        try borrowedGoal.updateBorrowed(borrow: true)
-        try goals.updateGoal(goalId: goal.id, newGoal: borrowedGoal)
+        try goals.addGoal(first)
+        try goals.addGoal(second)
         vm.loadData()
-        #expect(abs(vm.availableSavings - (before - 100)) < 0.01)
+        #expect(abs(vm.availableSavings - (before - 150)) < 0.01)
     }
 }

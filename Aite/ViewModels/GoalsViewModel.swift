@@ -45,6 +45,12 @@ class GoalsViewModel: ObservableObject {
         onGoalsChanged()
     }
 
+    func updateGoal(_ goal: Goal) throws {
+        try goalsService.updateGoal(goalId: goal.id, newGoal: goal)
+        loadData()
+        onGoalsChanged()
+    }
+
     func moveGoals(from: IndexSet, to: Int) throws {
         try goalsService.moveGoals(from: from, to: to)
 
@@ -52,29 +58,13 @@ class GoalsViewModel: ObservableObject {
         onGoalsChanged()
     }
 
-    func setRedeemedGoal(goal: Goal, reference: GoalReference, redeemed: Bool) throws {
-        if goals.contains(where: { $0.isBorrowed && $0.id != goal.id }) {
-            throw UnredeemableGoalError.aGoalIsBorrowed
-        }
-
+    func setRedeemedGoal(goal: Goal, context: GoalProgressContext, redeemed: Bool) throws {
         var newGoal = goal
-        try newGoal.updateRedeemed(reference: reference, redeem: redeemed)
+        try newGoal.updateRedeemed(context: context, redeem: redeemed)
         try goalsService.updateGoal(goalId: goal.id, newGoal: newGoal)
 
         loadData()
         onGoalsChanged()
     }
 
-    func setBorrowedGoal(goal: Goal, borrow: Bool) throws {
-        if goals.contains(where: { $0.isBorrowed && $0.id != goal.id }) {
-            throw BorrowingError.alreadyBorrowed
-        }
-
-        var newGoal = goal
-        try newGoal.updateBorrowed(borrow: borrow)
-        try goalsService.updateGoal(goalId: goal.id, newGoal: newGoal)
-
-        loadData()
-        onGoalsChanged()
-    }
 }

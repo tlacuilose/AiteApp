@@ -15,32 +15,32 @@ struct UtilsTests {
     @Test
     func calculateSavings_whenSameDate_returnsZero() {
         let now = Date()
-        let result = Utils.calculateSavings(from: now, to: now, savingsPerMonth: 100.0)
+        let result = Utils.calculateSavings(from: now, to: now, monthlySavings: 100.0)
         #expect(result == 0.0)
     }
 
     @Test
-    func calculateSavings_whenOneMonthApart_returnsSavingsPerMonth() {
+    func calculateSavings_whenOneMonthApart_returnsMonthlySavings() {
         let now = Date()
         let oneMonthAgo = Calendar.current.date(byAdding: .month, value: -1, to: now)!
-        let savingsPerMonth = 100.0
+        let monthlySavings = 100.0
         let result = Utils.calculateSavings(
-            from: oneMonthAgo, to: now, savingsPerMonth: savingsPerMonth)
+            from: oneMonthAgo, to: now, monthlySavings: monthlySavings)
         // Due to average month length calculation (30.44 days), we allow for small difference
-        #expect(result / savingsPerMonth > 0.90)
-        #expect(result / savingsPerMonth < 1.10)
+        #expect(result / monthlySavings > 0.90)
+        #expect(result / monthlySavings < 1.10)
     }
 
     @Test
-    func calculateSavings_whenTwoMonthsApart_returnsDoubleSavingsPerMonth() {
+    func calculateSavings_whenTwoMonthsApart_returnsDoubleMonthlySavings() {
         let now = Date()
         let twoMonthsAgo = Calendar.current.date(byAdding: .month, value: -2, to: now)!
-        let savingsPerMonth = 100.0
+        let monthlySavings = 100.0
         let result = Utils.calculateSavings(
-            from: twoMonthsAgo, to: now, savingsPerMonth: savingsPerMonth)
+            from: twoMonthsAgo, to: now, monthlySavings: monthlySavings)
         // Due to average month length calculation (30.44 days), we allow for small difference
-        #expect(result / (savingsPerMonth * 2) > 0.90)
-        #expect(result / (savingsPerMonth * 2) < 1.10)
+        #expect(result / (monthlySavings * 2) > 0.90)
+        #expect(result / (monthlySavings * 2) < 1.10)
     }
 
     @Test

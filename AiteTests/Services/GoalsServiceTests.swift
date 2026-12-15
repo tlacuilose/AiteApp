@@ -36,7 +36,7 @@ struct GoalsServiceTests {
         #expect(result.count == 1)
         #expect(result[0].id == goal.id)
         #expect(result[0].name == goal.name)
-        if case .timeframe(let days, _, _, _) = result[0].construction {
+        if case .timeframe(let days, _, _, _) = result[0].target {
             #expect(days == 30)
         }
         fakeDefaults.clearStore()
@@ -51,7 +51,7 @@ struct GoalsServiceTests {
         #expect(goals.count == 1)
         #expect(goals[0].id == goal.id)
         #expect(goals[0].name == goal.name)
-        if case .timeframe(let days, _, _, _) = goals[0].construction {
+        if case .timeframe(let days, _, _, _) = goals[0].target {
             #expect(days == 30)
         }
         fakeDefaults.clearStore()
@@ -66,7 +66,7 @@ struct GoalsServiceTests {
         #expect(goals.count == 1)
         #expect(goals[0].id == goal.id)
         #expect(goals[0].name == goal.name)
-        if case .money(let amount) = goals[0].construction {
+        if case .money(let amount) = goals[0].target {
             #expect(amount == 1000.0)
         }
         fakeDefaults.clearStore()
@@ -115,7 +115,7 @@ struct GoalsServiceTests {
         #expect(goals.count == 1)
         #expect(goals[0].id == goal2.id)
         #expect(goals[0].name == "Savings Goal")
-        if case .money(let amount) = goals[0].construction {
+        if case .money(let amount) = goals[0].target {
             #expect(amount == 500.0)
         }
         fakeDefaults.clearStore()
@@ -173,9 +173,9 @@ struct GoalsServiceTests {
         try! goalsService.addGoal(goal2)
         
         
-        let reference = GoalReference.money(from: 2000.0)
+        let context = GoalProgressContext.money(availableSavings: 2000.0)
         
-        try! goal2.updateRedeemed(reference: reference, redeem: true)
+        try! goal2.updateRedeemed(context: context, redeem: true)
 
         try! goalsService.updateGoal(goalId: goal2.id, newGoal: goal2)
 
@@ -184,19 +184,35 @@ struct GoalsServiceTests {
     }
 
     @Test
-    func updateGoal_whenInconsitentId_throws() {
+    func updateGoal_whenInconsistentId_throws() {
         let goal1 = Goal(name: "Exercise Goal", target: .timeframe(months: 3))
         var goal2 = Goal(name: "Savings Goal", target: .money(2000.0))
         try! goalsService.addGoal(goal1)
         try! goalsService.addGoal(goal2)
         
         
-        let reference = GoalReference.money(from: 2000.0)
+        let context = GoalProgressContext.money(availableSavings: 2000.0)
         
-        try! goal2.updateRedeemed(reference: reference, redeem: true)
+        try! goal2.updateRedeemed(context: context, redeem: true)
 
         #expect(throws: GoalsServiceError.inconsistentUpdate) {
             try goalsService.updateGoal(goalId: goal1.id, newGoal: goal2)
+        }
+    }
+
+    @Test
+    func creditRequiresMoneyGoal() {
+        let goal = Goal(name: "Credit", target: .timeframe(days: 1), isCredit: true)
+        #expect(throws: GoalsServiceError.invalidCreditTarget) {
+            try goalsService.addGoal(goal)
+        }
+    }
+
+    @Test
+    func updatingMissingGoalReportsError() {
+        let goal = Goal(name: "Missing", target: .money(100))
+        #expect(throws: GoalsServiceError.inconsistentUpdate) {
+            try goalsService.updateGoal(goalId: goal.id, newGoal: goal)
         }
     }
 }
