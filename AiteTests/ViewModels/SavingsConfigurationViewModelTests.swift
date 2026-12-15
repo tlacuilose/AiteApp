@@ -14,7 +14,7 @@ struct SavingsConfigurationViewModelTests {
 
         let vm = SavingsConfigurationViewModel(savingsService: service)
         #expect(vm.savingsStartDate == date)
-        #expect(vm.totalSavingsPerMonth == 500)
+        #expect(vm.monthlySavings == 500)
         #expect(vm.savingItems.map(\.description) == ["Coffee"])
     }
 
@@ -31,7 +31,7 @@ struct SavingsConfigurationViewModelTests {
         #expect(service.getSavingsStartDate() == date)
         #expect(service.getSavingItems().map(\.description) == ["Coffee", "Transit"])
         #expect(vm.savingsStartDate == date)
-        #expect(vm.totalSavingsPerMonth == 750)
+        #expect(vm.monthlySavings == 750)
     }
 
     @Test
@@ -53,10 +53,10 @@ struct SavingsConfigurationViewModelTests {
         try vm.addSavingItem(description: "Coffee", monthlyAmount: 100)
         let id = try #require(vm.savingItems.first?.id)
         try vm.updateSavingItem(id: id, description: "Tea", monthlyAmount: 75)
-        #expect(vm.totalSavingsPerMonth == 75)
+        #expect(vm.monthlySavings == 75)
         #expect(service.getSavingItems().first?.description == "Tea")
         try vm.removeSavingItem(id: id)
-        #expect(vm.totalSavingsPerMonth == 0)
+        #expect(vm.monthlySavings == 0)
         #expect(service.getSavingItems().isEmpty)
     }
 

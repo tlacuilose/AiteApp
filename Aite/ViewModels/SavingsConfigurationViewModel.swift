@@ -6,7 +6,7 @@ final class SavingsConfigurationViewModel: ObservableObject {
     @Published private(set) var savingsStartDate: Date?
     @Published private(set) var savingItems: [SavingItem] = []
 
-    var totalSavingsPerMonth: Double {
+    var monthlySavings: Double {
         savingItems.reduce(0) { $0 + $1.monthlyAmount }
     }
 

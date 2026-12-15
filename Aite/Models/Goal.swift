@@ -7,25 +7,25 @@
 
 import Foundation
 
-enum GoalConstruction: Codable, Equatable {
+enum GoalTarget: Codable, Equatable {
     case timeframe(days: Int = 0, weeks: Int = 0, months: Int = 0, years: Int = 0)
     case money(Double)
 }
 
-enum GoalTarget {
+enum ResolvedGoalTarget {
     case timeframe(Date)
     case money(Double)
 }
 
-enum GoalReference {
-    case timeframe(from: Date, to: Date)
-    case money(from: Double)
+enum GoalProgressContext {
+    case timeframe(startDate: Date, currentDate: Date)
+    case money(availableSavings: Double)
 }
 
 enum UnredeemableGoalError: Error, LocalizedError {
     case incorrectTarget
     case incompleteGoal
-    case aGoalIsBorrowed
+    case creditGoal
     
     var errorDescription: String? {
         switch self {
@@ -33,25 +33,8 @@ enum UnredeemableGoalError: Error, LocalizedError {
             return String(localized: "Can't redeem goal on incorrect target")
         case .incompleteGoal:
             return String(localized: "Can't redeem incomplete goal")
-        case .aGoalIsBorrowed:
-            return String(localized: "Can't redeem a goal while another is borrowed")
-        }
-    }
-}
-
-enum BorrowingError: Error, LocalizedError {
-    case incorrectTarget
-    case alreadyBorrowed
-    case redeemedGoal
-
-    var errorDescription: String? {
-        switch self {
-        case .incorrectTarget:
-            return String(localized: "Can't borrow from a non-money goal")
-        case .alreadyBorrowed:
-            return String(localized: "This goal has already been borrowed from")
-        case .redeemedGoal:
-            return String(localized: "Can't borrow from a redeemed goal")
+        case .creditGoal:
+            return String(localized: "Credit goals cannot be redeemed")
         }
     }
 }
@@ -59,19 +42,24 @@ enum BorrowingError: Error, LocalizedError {
 struct Goal: Identifiable, Codable, Equatable {
     let id: UUID
     let name: String
-    let construction: GoalConstruction
-    private(set) var isRedeemed: Bool = false
-    private(set) var isBorrowed: Bool = false
+    let target: GoalTarget
+    private(set) var isRedeemed: Bool
+    let isCredit: Bool
 
-    init(name: String, target: GoalConstruction) {
-        self.id = UUID()
+    init(
+        id: UUID = UUID(), name: String, target: GoalTarget,
+        isRedeemed: Bool = false, isCredit: Bool = false
+    ) {
+        self.id = id
         self.name = name
-        self.construction = target
+        self.target = target
+        self.isRedeemed = isRedeemed
+        self.isCredit = isCredit
     }
 
-    func getTarget(reference: GoalReference) -> GoalTarget? {
-        switch (construction, reference) {
-        case (.timeframe(let days, let weeks, let months, let years), .timeframe(let from, _)):
+    func resolvedTarget(context: GoalProgressContext) -> ResolvedGoalTarget? {
+        switch (target, context) {
+        case (.timeframe(let days, let weeks, let months, let years), .timeframe(let startDate, _)):
             var dateComponents = DateComponents()
             dateComponents.day = days
             dateComponents.weekOfMonth = weeks
@@ -79,74 +67,57 @@ struct Goal: Identifiable, Codable, Equatable {
             dateComponents.year = years
 
             let calendar = Calendar.current
-            if let targetDate = calendar.date(byAdding: dateComponents, to: from) {
+            if let targetDate = calendar.date(byAdding: dateComponents, to: startDate) {
                 return .timeframe(targetDate)
             }
             return nil
-        case (.money(let goal), .money):
-            return .money(goal)
+        case (.money(let amount), .money):
+            return .money(amount)
         default:
             return nil
         }
     }
 
-    func getProgress(reference: GoalReference) -> Double? {
-        switch (construction, reference) {
-        case (.timeframe, .timeframe(let from, let to)):
-            guard let target = getTarget(reference: reference) else { return nil }
+    func progress(context: GoalProgressContext) -> Double? {
+        switch (target, context) {
+        case (.timeframe, .timeframe(let startDate, let currentDate)):
+            guard let target = resolvedTarget(context: context) else { return nil }
 
             if case .timeframe(let targetDate) = target {
-                let totalTimeInterval = targetDate.timeIntervalSince(from)
-                let currentTimeInterval = to.timeIntervalSince(from)
-
+                let totalTimeInterval = targetDate.timeIntervalSince(startDate)
+                let currentTimeInterval = currentDate.timeIntervalSince(startDate)
+                guard totalTimeInterval > 0 else { return nil }
                 return min(1.0, max(0.0, (currentTimeInterval / totalTimeInterval)))
             }
             return nil
-        case (.money(let goal), .money(let current)):
-            if (isRedeemed) {
+        case (.money(let amount), .money(let availableSavings)):
+            if isRedeemed {
                 return 1.0
             }
-            return min(1.0, max(0.0, (current / goal)))
+            guard amount > 0 else { return nil }
+            return min(1.0, max(0.0, availableSavings / amount))
         default:
             return nil
         }
     }
     
-    mutating func updateRedeemed(reference: GoalReference, redeem: Bool) throws {
-        guard case .money = construction else {
+    mutating func updateRedeemed(context: GoalProgressContext, redeem: Bool) throws {
+        guard case .money = target else {
             throw UnredeemableGoalError.incorrectTarget
         }
         
-        if (!redeem) {
-            self.isRedeemed = redeem
+        if !redeem {
+            isRedeemed = false
             return
         }
+
+        guard !isCredit else { throw UnredeemableGoalError.creditGoal }
         
-        guard let progress = getProgress(reference: reference), progress == 1.0 else {
+        guard let progress = progress(context: context), progress == 1.0 else {
             throw UnredeemableGoalError.incompleteGoal
         }
         
-        self.isRedeemed = redeem
+        isRedeemed = true
     }
 
-    mutating func updateBorrowed(borrow: Bool) throws {
-        guard case .money = construction else {
-            throw BorrowingError.incorrectTarget
-        }
-
-        if !borrow {
-            self.isBorrowed = false
-            return
-        }
-
-        guard !isBorrowed else {
-            throw BorrowingError.alreadyBorrowed
-        }
-
-        guard !isRedeemed else {
-            throw BorrowingError.redeemedGoal
-        }
-
-        self.isBorrowed = true
-    }
 }

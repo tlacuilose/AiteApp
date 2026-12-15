@@ -72,7 +72,7 @@ struct SavingsConfigurationView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Total savings per month")
                         Spacer(minLength: 8)
-                        Text(vm.totalSavingsPerMonth, format: .currency(code: currencyCode))
+                        Text(vm.monthlySavings, format: .currency(code: currencyCode))
                             .lineLimit(1)
                     }
                     .font(.body.weight(.semibold))

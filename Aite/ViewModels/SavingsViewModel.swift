@@ -5,7 +5,7 @@ final class SavingsViewModel: ObservableObject {
     private let goalsService: GoalsServiceProtocol
 
     @Published private(set) var savingsStartDate: Date?
-    @Published private(set) var savingsPerMonth: Double = 0
+    @Published private(set) var monthlySavings: Double = 0
     @Published private(set) var elapsedTimeText = ""
     @Published private(set) var availableSavings: Double = 0
 
@@ -20,7 +20,7 @@ final class SavingsViewModel: ObservableObject {
 
     func loadData() {
         savingsStartDate = savingsService.getSavingsStartDate()
-        savingsPerMonth = savingsService.getSavingItems().reduce(0) { $0 + $1.monthlyAmount }
+        monthlySavings = savingsService.getSavingItems().reduce(0) { $0 + $1.monthlyAmount }
 
         guard let savingsStartDate else {
             elapsedTimeText = String(localized: "Set a savings start date")
@@ -32,15 +32,15 @@ final class SavingsViewModel: ObservableObject {
         elapsedTimeText = Utils.timeIntervalToString(from: savingsStartDate, to: now)
         let goals = goalsService.getAllGoals()
         let redeemed = totalAmount(in: goals.filter(\.isRedeemed))
-        let borrowed = totalAmount(in: goals.filter(\.isBorrowed))
+        let credit = totalAmount(in: goals.filter(\.isCredit))
         availableSavings = Utils.calculateSavings(
-            from: savingsStartDate, to: now, savingsPerMonth: savingsPerMonth
-        ) - redeemed - borrowed
+            from: savingsStartDate, to: now, monthlySavings: monthlySavings
+        ) - redeemed - credit
     }
 
     private func totalAmount(in goals: [Goal]) -> Double {
         goals.compactMap {
-            if case .money(let amount) = $0.construction { amount } else { nil }
+            if case .money(let amount) = $0.target { amount } else { nil }
         }.reduce(0, +)
     }
 }

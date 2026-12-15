@@ -10,6 +10,7 @@ import Foundation
 enum GoalsServiceError: Error, LocalizedError {
     case negativeValue
     case inconsistentUpdate
+    case invalidCreditTarget
 
     var errorDescription: String? {
         switch self {
@@ -17,6 +18,8 @@ enum GoalsServiceError: Error, LocalizedError {
             return String(localized: "The amount cannot be negative")
         case .inconsistentUpdate:
             return String(localized: "The update is inconsistent")
+        case .invalidCreditTarget:
+            return String(localized: "Credit is only available for money goals")
         }
     }
 }
@@ -87,7 +90,9 @@ class GoalsService: GoalsServiceProtocol {
         try validateGoal(newGoal)
 
         var goals = getAllGoals()
-        let index = goals.firstIndex(where: { $0.id == goalId })!
+        guard let index = goals.firstIndex(where: { $0.id == goalId }) else {
+            throw GoalsServiceError.inconsistentUpdate
+        }
         goals[index] = newGoal
         try saveGoals(goals)
     }
@@ -102,15 +107,17 @@ class GoalsService: GoalsServiceProtocol {
     }
     
     private func validateGoal(_ goal: Goal) throws {
-        switch goal.construction {
+        switch goal.target {
         case .money(let amount):
-            if amount < 0 {
+            if !amount.isFinite || amount < 0 {
                 throw GoalsServiceError.negativeValue
             }
         case .timeframe(let days, let weeks, let months, let years):
+            if goal.isCredit { throw GoalsServiceError.invalidCreditTarget }
             if days < 0 || weeks < 0 || months < 0 || years < 0 {
                 throw GoalsServiceError.negativeValue
             }
         }
+        if goal.isCredit && goal.isRedeemed { throw UnredeemableGoalError.creditGoal }
     }
 }
