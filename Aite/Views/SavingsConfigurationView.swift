@@ -13,21 +13,24 @@ struct SavingsConfigurationView: View {
         Locale.current.currency?.identifier ?? "USD"
     }
 
+    private var startDate: Binding<Date> {
+        Binding(
+            get: { vm.savingsStartDate ?? Date() },
+            set: { date in
+                perform { try vm.updateSavingsStartDate(date) }
+            }
+        )
+    }
+
     var body: some View {
         Group {
             Section {
-                DatePicker(
-                    "Savings Start Date",
-                    selection: Binding(
-                        get: { vm.savingsStartDate ?? Date() },
-                        set: { date in
-                            perform { try vm.updateSavingsStartDate(date) }
-                        }
-                    ),
-                    in: ...Date(),
-                    displayedComponents: [.date, .hourAndMinute]
-                )
-                .datePickerStyle(.compact)
+                DatePicker("Date", selection: startDate, in: ...Date(), displayedComponents: .date)
+                    .datePickerStyle(.compact)
+                DatePicker("Time", selection: startDate, in: ...Date(), displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.compact)
+            } header: {
+                Text("Savings Start Date")
             }
 
             Section {

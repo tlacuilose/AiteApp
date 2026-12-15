@@ -23,12 +23,31 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testSettingsRoundTrip() {
         let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        XCTAssertTrue(app.staticTexts["Savings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add Goal"].exists)
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Add Goal"].waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Available Savings"].exists)
+        let date = app.staticTexts["Date"]
+        let time = app.staticTexts["Time"]
+        XCTAssertTrue(date.exists, app.debugDescription)
+        XCTAssertTrue(time.exists)
+        XCTAssertLessThan(date.frame.maxY, time.frame.minY)
+        app.buttons["Add Saving Item"].tap()
+        XCTAssertTrue(app.textFields["Description"].waitForExistence(timeout: 3))
+        app.buttons["Cancel"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Add Goal"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Add Saving Item"].waitForNonExistence(timeout: 3))
+        app.buttons["Add Goal"].tap()
+        XCTAssertTrue(app.textFields["Goal Name"].waitForExistence(timeout: 3))
+        app.buttons["Cancel"].tap()
     }
 
     @MainActor
