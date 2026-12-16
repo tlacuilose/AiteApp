@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		CA107001D4E54229AAB01001 /* CanopyKit in Frameworks */ = {isa = PBXBuildFile; productRef = CA107001D4E54229AAB01002 /* CanopyKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		0280BA002D8F816A0023E473 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -53,6 +57,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA107001D4E54229AAB01001 /* CanopyKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -114,6 +119,7 @@
 			);
 			name = Aite;
 			packageProductDependencies = (
+				CA107001D4E54229AAB01002 /* CanopyKit */,
 			);
 			productName = Aite;
 			productReference = 0280B9EF2D8F81690023E473 /* Aite.app */;
@@ -198,6 +204,9 @@
 			);
 			mainGroup = 0280B9E62D8F81690023E473;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				CA107001D4E54229AAB01003 /* XCLocalSwiftPackageReference "Packages/CanopyKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 0280B9F02D8F81690023E473 /* Products */;
 			projectDirPath = "";
@@ -563,6 +572,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CA107001D4E54229AAB01003 /* XCLocalSwiftPackageReference "Packages/CanopyKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CanopyKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CA107001D4E54229AAB01002 /* CanopyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CanopyKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 0280B9E72D8F81690023E473 /* Project object */;
 }
