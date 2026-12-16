@@ -1,0 +1,62 @@
+//
+//  SettingsView.swift
+//  Aite
+//
+//  Created by Jose Tlacuilo on 15/12/26.
+//
+
+import SwiftUI
+
+struct SettingsView: View {
+    @StateObject private var configuration: SavingsConfigurationViewModel
+    @State private var editor: EditorDestination<SavingItem>?
+    let onUpdate: () -> Void
+    let onDone: () -> Void
+
+    init(
+        savingsService: SavingsServiceProtocol,
+        onUpdate: @escaping () -> Void,
+        onDone: @escaping () -> Void
+    ) {
+        _configuration = StateObject(
+            wrappedValue: SavingsConfigurationViewModel(savingsService: savingsService))
+        self.onUpdate = onUpdate
+        self.onDone = onDone
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScreenHeader(Text("Settings")) {
+                Button("Done", action: onDone)
+                    .fontWeight(.semibold)
+                    .frame(minHeight: 44)
+            }
+
+            List {
+                SavingsConfigurationView(
+                    vm: configuration,
+                    onUpdate: onUpdate,
+                    onAddItem: { editor = .add },
+                    onEditItem: { editor = .edit($0) }
+                )
+            }
+            .listStyle(.insetGrouped)
+        }
+        .sheet(item: $editor) { destination in
+            SavingItemEditorView(item: destination.item) { description, amount in
+                switch destination {
+                case .add:
+                    try configuration.addSavingItem(description: description, monthlyAmount: amount)
+                case .edit(let item):
+                    try configuration.updateSavingItem(
+                        id: item.id, description: description, monthlyAmount: amount)
+                }
+                onUpdate()
+            }
+        }
+    }
+}
+
+#Preview {
+    SettingsView(savingsService: FakeSavingsServiceForUI(), onUpdate: {}, onDone: {})
+}
