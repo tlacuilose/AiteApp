@@ -12,6 +12,10 @@ import Testing
 
 @Suite
 struct UtilsTests {
+    private var usesSpanish: Bool {
+        Bundle.main.preferredLocalizations.first?.hasPrefix("es") == true
+    }
+
     @Test
     func calculateAccruedSavings_whenSameDate_returnsZero() {
         let now = Date()
@@ -47,7 +51,7 @@ struct UtilsTests {
     func timeIntervalToString_whenCurrentDate_returnsZeroHours() {
         let now = Date()
         let result = Utils.timeIntervalToString(from: now, to: now)
-        #expect(result == "0 Hours")
+        #expect(result == (usesSpanish ? "0 Horas" : "0 Hours"))
     }
 
     @Test
@@ -55,7 +59,7 @@ struct UtilsTests {
         let now = Date()
         let oneHourAgo = Calendar.current.date(byAdding: .hour, value: -1, to: now)!
         let result = Utils.timeIntervalToString(from: oneHourAgo, to: now)
-        #expect(result == "1 Hour")
+        #expect(result == (usesSpanish ? "1 Hora" : "1 Hour"))
     }
 
     @Test
@@ -63,35 +67,35 @@ struct UtilsTests {
         let now = Date()
         let twoHoursAgo = Calendar.current.date(byAdding: .hour, value: -2, to: now)!
         let result = Utils.timeIntervalToString(from: twoHoursAgo, to: now)
-        #expect(result == "2 Hours")
+        #expect(result == (usesSpanish ? "2 Horas" : "2 Hours"))
     }
 
     @Test func timeIntervalToString_when2DaysAgo_returnsDays() {
         let now = Date()
         let twoDaysAgo = Calendar.current.date(byAdding: .day, value: -2, to: now)!
         let result = Utils.timeIntervalToString(from: twoDaysAgo, to: now)
-        #expect(result == "2 Days")
+        #expect(result == (usesSpanish ? "2 Días" : "2 Days"))
     }
 
     @Test func timeIntervalToString_when2WeeksAgo_returnsWeeks() {
         let now = Date()
         let twoWeeksAgo = Calendar.current.date(byAdding: .weekOfMonth, value: -2, to: now)!
         let result = Utils.timeIntervalToString(from: twoWeeksAgo, to: now)
-        #expect(result == "2 Weeks")
+        #expect(result == (usesSpanish ? "2 Semanas" : "2 Weeks"))
     }
 
     @Test func timeIntervalToString_when2MonthsAgo_returnsMonths() {
         let now = Date()
         let twoMonthsAgo = Calendar.current.date(byAdding: .month, value: -2, to: now)!
         let result = Utils.timeIntervalToString(from: twoMonthsAgo, to: now)
-        #expect(result == "2 Months")
+        #expect(result == (usesSpanish ? "2 Meses" : "2 Months"))
     }
 
     @Test func timeIntervalToString_when2YearsAgo_returnsYears() {
         let now = Date()
         let twoYearsAgo = Calendar.current.date(byAdding: .year, value: -2, to: now)!
         let result = Utils.timeIntervalToString(from: twoYearsAgo, to: now)
-        #expect(result == "2 Years")
+        #expect(result == (usesSpanish ? "2 Años" : "2 Years"))
     }
 
     @Test func timeIntervalToString_whenComplexDate_returnsMultipleUnits() {
@@ -103,6 +107,6 @@ struct UtilsTests {
 
         let complexDate = Calendar.current.date(byAdding: dateComponents, to: now)!
         let result = Utils.timeIntervalToString(from: complexDate, to: now)
-        #expect(result == "1 Year 2 Months 3 Days")
+        #expect(result == (usesSpanish ? "1 Año 2 Meses 3 Días" : "1 Year 2 Months 3 Days"))
     }
 }

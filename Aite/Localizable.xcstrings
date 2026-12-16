@@ -321,16 +321,6 @@
         }
       }
     },
-    "Configure Savings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurar ahorros"
-          }
-        }
-      }
-    },
     "Credit" : {
       "localizations" : {
         "es" : {
@@ -367,6 +357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El crédito reduce tus ahorros disponibles de inmediato. La meta se reclama automáticamente cuando tus ahorros disponibles llegan a cero o más."
+          }
+        }
+      }
+    },
+    "Date" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha"
           }
         }
       }
@@ -601,6 +601,16 @@
         }
       }
     },
+    "Savings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahorros"
+          }
+        }
+      }
+    },
     "Savings Start Date" : {
       "localizations" : {
         "es" : {
@@ -617,6 +627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Establece una fecha de inicio del ahorro"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuración"
           }
         }
       }
@@ -677,6 +697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La actualización es inconsistente"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora"
           }
         }
       }

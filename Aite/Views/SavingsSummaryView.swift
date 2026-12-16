@@ -6,9 +6,12 @@ struct SavingsSummaryView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var amountFontSize = 44
 
     var body: some View {
+        let amount = availableSavings.formatted(
+            .currency(code: Locale.current.currency?.identifier ?? "USD"))
         VStack(spacing: 8) {
-            Text(availableSavings.formatted(
-                .currency(code: Locale.current.currency?.identifier ?? "USD")))
+            Text(amount)
+                .accessibilityLabel("Available Savings")
+                .accessibilityValue(Text(amount))
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
