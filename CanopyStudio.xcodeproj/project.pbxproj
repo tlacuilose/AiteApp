@@ -1,0 +1,26 @@
+// !$*UTF8*$!
+{
+archiveVersion = 1;
+classes = {};
+objectVersion = 77;
+objects = {
+
+000000000000000000000014 = { isa = XCLocalSwiftPackageReference; relativePath = "."; };
+000000000000000000000015 = { isa = XCSwiftPackageProductDependency; productName = CanopyKit; };
+000000000000000000000016 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000017,); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000017 = { isa = PBXBuildFile; productRef = 000000000000000000000015; };
+
+000000000000000000000001 = {isa = PBXProject; packageReferences = (000000000000000000000014,); buildConfigurationList = 000000000000000000000002; mainGroup = 000000000000000000000003; productRefGroup = 000000000000000000000004; targets = (000000000000000000000005,); developmentRegion = en; knownRegions = (en,Base,); preferredProjectObjectVersion = 77; };
+000000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000006,000000000000000000000007,); defaultConfigurationName = Release; };
+000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000008,000000000000000000000004,); sourceTree = "<group>"; };
+000000000000000000000004 = {isa = PBXGroup; children = (000000000000000000000009,); name = Products; sourceTree = "<group>"; };
+000000000000000000000005 = {isa = PBXNativeTarget; packageProductDependencies = (000000000000000000000015,); buildConfigurationList = 000000000000000000000010; buildPhases = (000000000000000000000011,000000000000000000000016,); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (000000000000000000000008,); name = CanopyStudio; productName = CanopyStudio; productReference = 000000000000000000000009; productType = "com.apple.product-type.application"; };
+000000000000000000000006 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; };
+000000000000000000000007 = {isa = XCBuildConfiguration; name = Release; buildSettings = {SWIFT_OPTIMIZATION_LEVEL = "-O";}; };
+000000000000000000000008 = {isa = PBXFileSystemSynchronizedRootGroup; path = Studio; sourceTree = "<group>"; };
+000000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CanopyStudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+000000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000012,000000000000000000000013,); defaultConfigurationName = Release; };
+000000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000012 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_VERSION = 5.0; GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = CanopyStudio; PRODUCT_BUNDLE_IDENTIFIER = local.canopy.studio; SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator"; SDKROOT = auto; IPHONEOS_DEPLOYMENT_TARGET = 18.2; MACOSX_DEPLOYMENT_TARGET = 14.0; TARGETED_DEVICE_FAMILY = "1,2"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; }; };
+000000000000000000000013 = {isa = XCBuildConfiguration; name = Release; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_VERSION = 5.0; GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = CanopyStudio; PRODUCT_BUNDLE_IDENTIFIER = local.canopy.studio; SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator"; SDKROOT = auto; IPHONEOS_DEPLOYMENT_TARGET = 18.2; MACOSX_DEPLOYMENT_TARGET = 14.0; TARGETED_DEVICE_FAMILY = "1,2"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; }; };
+}; rootObject = 000000000000000000000001; }
