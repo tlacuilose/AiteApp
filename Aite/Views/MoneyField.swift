@@ -13,14 +13,7 @@ struct MoneyField: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let format = MoneyInputFormat(locale: locale)
-        HStack(spacing: 0) {
-            Text(verbatim: format.prefix)
-                .accessibilityHidden(true)
-            AmountField(label: label, amount: $amount, format: format)
-            Text(verbatim: format.suffix)
-                .accessibilityHidden(true)
-        }
+        AmountField(label: label, amount: $amount, format: MoneyInputFormat(locale: locale))
     }
 }
 
@@ -42,12 +35,8 @@ struct MoneyInputFormat {
         self.decimal = decimal
     }
 
-    var prefix: String { currency.positivePrefix }
-    var suffix: String { currency.positiveSuffix }
-
     func display(_ amount: Double) -> String {
-        let text = currency.string(from: NSNumber(value: amount)) ?? ""
-        return String(text.dropFirst(prefix.count).dropLast(suffix.count))
+        currency.string(from: NSNumber(value: amount)) ?? ""
     }
 
     func editing(_ amount: Double) -> String {
@@ -91,12 +80,14 @@ private struct AmountField: UIViewRepresentable {
     func updateUIView(_ field: UITextField, context: Context) {
         context.coordinator.parent = self
         field.accessibilityLabel = String(localized: label)
-        // Keep the digits next to the currency symbol on either side of the field.
-        field.textAlignment = format.suffix.isEmpty ? .natural : .right
-        field.placeholder = format.display(0)
         if !field.isEditing {
-            field.text = amount > 0 ? format.display(amount) : ""
+            showCurrency(in: field)
         }
+    }
+
+    private func showCurrency(in field: UITextField) {
+        field.placeholder = format.display(0)
+        field.text = amount > 0 ? format.display(amount) : ""
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {
@@ -105,11 +96,12 @@ private struct AmountField: UIViewRepresentable {
         init(_ parent: AmountField) { self.parent = parent }
 
         func textFieldDidBeginEditing(_ field: UITextField) {
+            field.placeholder = nil
             field.text = parent.format.editing(parent.amount)
         }
 
         func textFieldDidEndEditing(_ field: UITextField) {
-            field.text = parent.amount > 0 ? parent.format.display(parent.amount) : ""
+            parent.showCurrency(in: field)
         }
 
         func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange,

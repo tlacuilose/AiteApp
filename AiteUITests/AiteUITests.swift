@@ -38,9 +38,10 @@ final class AiteUITests: XCTestCase {
             name.tap()
             name.typeText("Trip")
             let field = app.textFields[goal ? "Target Amount" : "Monthly Amount"]
-            XCTAssertEqual(field.placeholderValue, "0.00")
+            XCTAssertEqual(field.placeholderValue, "$0.00")
             XCTAssertFalse(app.buttons["Add"].isEnabled)
             field.tap()
+            XCTAssertTrue((field.placeholderValue ?? "").isEmpty)
             field.typeText("4")
             XCTAssertEqual(field.value as? String, "4")
             XCTAssertTrue(app.buttons["Add"].isEnabled)
@@ -50,11 +51,13 @@ final class AiteUITests: XCTestCase {
             XCTAssertFalse(app.buttons["Add"].isEnabled)
             field.typeText("12")
             name.tap()
-            XCTAssertEqual(field.value as? String, "12.00")
+            XCTAssertEqual(field.value as? String, "$12.00")
             field.tap()
             XCTAssertEqual(field.value as? String, "12")
             app.buttons["Clear text"].tap()
             XCTAssertFalse(app.buttons["Add"].isEnabled)
+            name.tap()
+            XCTAssertEqual(field.placeholderValue, "$0.00")
             app.buttons["Cancel"].tap()
         }
     }
@@ -67,7 +70,7 @@ final class AiteUITests: XCTestCase {
         app.buttons["Añadir meta"].tap()
         let field = app.textFields["Cantidad objetivo"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        XCTAssertEqual(field.placeholderValue, "0,00")
+        XCTAssertEqual(field.placeholderValue, "0,00\u{00A0}€")
         field.tap()
         field.typeText("12,50")
         XCTAssertEqual(field.value as? String, "12,50")
@@ -75,7 +78,9 @@ final class AiteUITests: XCTestCase {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        XCTAssertEqual(field.value as? String, "12,50")
+        XCTAssertEqual(field.value as? String, "12,50\u{00A0}€")
+        field.tap()
+        XCTAssertEqual(field.value as? String, "12,5")
         app.buttons["Cancelar"].tap()
     }
 
