@@ -12,6 +12,7 @@ struct GoalPlant: Identifiable {
     let goal: Goal
     let context: GoalProgressContext?
     let plant: Plant
+    let estimatedCompletionDate: Date?
     var id: UUID { goal.id }
 
     var belongsInGarden: Bool {
@@ -23,13 +24,16 @@ struct GoalPlant: Identifiable {
     }
 
     var pendingCompletion: Date? {
+        if let estimatedCompletionDate { return estimatedCompletionDate }
         guard let context, case .timeframe(_, let now) = context,
               case .timeframe(let date) = goal.resolvedTarget(context: context),
               date > now else { return nil }
         return date
     }
 
-    init(goal: Goal, availableSavings: Double, startDate: Date?, now: Date) {
+    init(goal: Goal, availableSavings: Double, startDate: Date?, now: Date,
+         estimatedCompletionDate: Date? = nil) {
+        self.estimatedCompletionDate = estimatedCompletionDate
         self.goal = goal
         let context: GoalProgressContext? = switch goal.target {
         case .money: .money(availableSavings: availableSavings)

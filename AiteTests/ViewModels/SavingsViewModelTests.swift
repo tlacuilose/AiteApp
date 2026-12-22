@@ -5,6 +5,51 @@ import Testing
 
 @Suite
 struct SavingsViewModelTests {
+    @Test func estimatedDatesUseNetSavingsAndCurrentRate() throws {
+        let savings = FakeSavingsService()
+        let goals = FakeGoalsService()
+        let start = Date().addingTimeInterval(-Utils.secondsInMonth / 2)
+        try savings.setSavingsStartDate(start)
+        try savings.setSavingItems([SavingItem(description: "Work", monthlyAmount: 100)])
+        let trip = Goal(name: "Trip", target: .money(200), showsEstimatedCompletionDate: true)
+        let credit = Goal(name: "Bike", target: .money(150), isCredit: true,
+                          showsEstimatedCompletionDate: true)
+        try goals.addGoal(credit)
+        let vm = SavingsViewModel(savingsService: savings, goalsService: goals)
+        let balance = vm.availableSavings
+        let tripDate = try #require(vm.estimatedCompletionDate(for: trip))
+        let creditDate = try #require(vm.estimatedCompletionDate(for: credit))
+        #expect(abs(tripDate.timeIntervalSince(start) - 3.5 * Utils.secondsInMonth) < 0.01)
+        #expect(abs(creditDate.timeIntervalSince(start) - 1.5 * Utils.secondsInMonth) < 0.01)
+        #expect(vm.availableSavings == balance)
+
+        try savings.setSavingItems([SavingItem(description: "Work", monthlyAmount: 200)])
+        vm.loadData()
+        let earlier = try #require(vm.estimatedCompletionDate(for: trip))
+        #expect(abs(earlier.timeIntervalSince(start) - 1.75 * Utils.secondsInMonth) < 0.01)
+    }
+
+    @Test func estimatesRequireActiveOptedInMoneyGoalAndSavings() throws {
+        let savings = FakeSavingsService()
+        let vm = SavingsViewModel(savingsService: savings, goalsService: FakeGoalsService())
+        let trip = Goal(name: "Trip", target: .money(200), showsEstimatedCompletionDate: true)
+        #expect(vm.estimatedCompletionDate(for: trip) == nil)
+        try savings.setSavingsStartDate(Date().addingTimeInterval(-Utils.secondsInMonth))
+        vm.loadData()
+        #expect(vm.estimatedCompletionDate(for: trip) == nil)
+        try savings.setSavingItems([SavingItem(description: "Work", monthlyAmount: 100)])
+        vm.loadData()
+        #expect(vm.estimatedCompletionDate(for: trip) != nil)
+        for goal in [
+            Goal(name: "Default", target: .money(200)),
+            Goal(name: "Ready", target: .money(50), showsEstimatedCompletionDate: true),
+            Goal(name: "Claimed", target: .money(200), isClaimed: true, showsEstimatedCompletionDate: true),
+            Goal(name: "Time", target: .timeframe(days: 5), showsEstimatedCompletionDate: true)
+        ] {
+            #expect(vm.estimatedCompletionDate(for: goal) == nil)
+        }
+    }
+
     @Test func startsUnconfigured() {
         let vm = SavingsViewModel(
             savingsService: FakeSavingsService(), goalsService: FakeGoalsService())

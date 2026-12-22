@@ -23,6 +23,15 @@ struct GoalRow: View {
         }
     }
 
+    @ViewBuilder
+    private var completionEstimate: some View {
+        if let date = item.estimatedCompletionDate {
+            Text("Estimated \(date.formatted(date: .abbreviated, time: .omitted))")
+        } else {
+            Text("Estimate unavailable")
+        }
+    }
+
     private func statusLabel(_ status: GoalStatus) -> Text {
         switch status {
         case .inProgress: Text("In Progress")
@@ -56,6 +65,12 @@ struct GoalRow: View {
                             }
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            if goal.showsEstimatedCompletionDate, let progressContext,
+                               goal.status(context: progressContext) == .inProgress {
+                                completionEstimate
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         case (.timeframe, .timeframe(let date)):
                             Text(date.formatted())
                                 .font(.subheadline)

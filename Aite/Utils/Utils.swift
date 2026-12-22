@@ -37,11 +37,10 @@ struct Utils {
         return progressParts.joined(separator: " ")
     }
 
+    static let secondsInMonth: TimeInterval = 30.44 * 24 * 60 * 60
+
     static func calculateAccruedSavings(from: Date, to: Date, monthlySavings: Double) -> Double {
         let timeInterval = to.timeIntervalSince(from)
-        let daysInMonth = 30.44  // Average days in a month
-        let secondsInMonth = daysInMonth * 24 * 60 * 60
-
         let monthsPassed = timeInterval / secondsInMonth
         return monthlySavings * monthsPassed
     }

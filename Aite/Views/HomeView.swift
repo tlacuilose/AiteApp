@@ -12,7 +12,8 @@ struct HomeView: View {
         let now = Date()
         let plants = goals.goals.map {
             GoalPlant(goal: $0, availableSavings: savings.availableSavings,
-                      startDate: savings.savingsStartDate, now: now)
+                      startDate: savings.savingsStartDate, now: now,
+                      estimatedCompletionDate: savings.estimatedCompletionDate(for: $0))
         }
         let nextCompletion = plants.compactMap(\.pendingCompletion).min()
         VStack(spacing: 0) {
