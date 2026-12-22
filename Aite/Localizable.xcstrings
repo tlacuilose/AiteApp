@@ -810,6 +810,106 @@
           }
         }
       }
+    },
+    "Only money goals can follow another money goal." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo las metas de dinero pueden seguir a otra meta de dinero."
+          }
+        }
+      }
+    },
+    "A claimed or Credit goal can only follow a claimed goal. Remove the link first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una meta reclamada o a crédito solo puede seguir a una meta reclamada. Primero quita el vínculo."
+          }
+        }
+      }
+    },
+    "Waiting" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En espera"
+          }
+        }
+      }
+    },
+    "Waiting for %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En espera de %@"
+          }
+        }
+      }
+    },
+    "Follows %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de %@"
+          }
+        }
+      }
+    },
+    "Claim after" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reclamar después de"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        }
+      }
+    },
+    "In a sequence, you save for and claim goals in order. In the list, touch and hold a money goal, then drag it onto the goal you want to claim first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. En la lista, mantén presionada una meta de dinero y arrástrala sobre la que quieras reclamar primero."
+          }
+        }
+      }
+    },
+    "Remove from sequence" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de la secuencia"
+          }
+        }
+      }
+    },
+    "Keep in sequence" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener en la secuencia"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

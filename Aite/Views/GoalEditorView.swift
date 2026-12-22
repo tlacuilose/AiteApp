@@ -2,7 +2,11 @@ import SwiftUI
 
 struct GoalEditorView: View {
     let goal: Goal?
-    let onSave: (Goal) throws -> Void
+    let goals: [Goal]
+    let onSave: (Goal, Bool) throws -> Void
+    @State private var follows: UUID?
+    @State private var detachHead = false
+    @State private var newID = UUID()
 
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
@@ -22,7 +26,9 @@ struct GoalEditorView: View {
         case timeframe
     }
 
-    init(goal: Goal?, onSave: @escaping (Goal) throws -> Void) {
+    init(goal: Goal?, goals: [Goal], onSave: @escaping (Goal, Bool) throws -> Void) {
+        self.goals = goals
+        _follows = State(initialValue: goal?.follows)
         self.goal = goal
         self.onSave = onSave
         _name = State(initialValue: goal?.name ?? "")
@@ -101,6 +107,7 @@ struct GoalEditorView: View {
                 }
 
                 if targetType == .money {
+                    sequenceSection
                     Section {
                         Toggle("Show estimated completion date", isOn: $showsEstimatedCompletionDate)
                     } footer: {
@@ -130,18 +137,62 @@ struct GoalEditorView: View {
         }
     }
 
-    private func save() {
-        let updatedGoal = Goal(
-            id: goal?.id ?? UUID(),
+    private var draft: Goal {
+        Goal(
+            id: goal?.id ?? newID,
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             target: target,
             isClaimed: goal?.isClaimed == true && goal?.target == target
                 && goal?.isCredit == isCredit,
             isCredit: targetType == .money && isCredit,
-            showsEstimatedCompletionDate: targetType == .money && showsEstimatedCompletionDate
+            showsEstimatedCompletionDate: targetType == .money && showsEstimatedCompletionDate,
+            follows: targetType == .money ? follows : nil
         )
+    }
+
+    private var sequenceSection: some View {
+        let edited = draft
+        let hasNext = goals.contains { $0.follows == edited.id }
+        let candidates = goals.filter { other in
+            other.isMoney && other.id != edited.id &&
+                (other.id == follows || (try? goals.placing(edited, at: .follows(other.id))) != nil)
+        }
+        return Section {
+            Picker("Claim after", selection: $follows) {
+                Text("None").tag(UUID?.none)
+                ForEach(candidates) { other in
+                    Text(other.name).tag(Optional(other.id))
+                }
+            }
+            .onChange(of: follows) { _, id in
+                if id != nil { detachHead = false }
+            }
+
+            if hasNext && follows == nil && goal?.follows == nil {
+                Button(detachHead ? String(localized: "Keep in sequence") : String(localized: "Remove from sequence")) {
+                    detachHead.toggle()
+                }
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("In a sequence, you save for and claim goals in order. In the list, touch and hold a money goal, then drag it onto the goal you want to claim first.")
+                if let result = try? goals.editing(edited, detachHead: detachHead),
+                   let index = result.firstIndex(where: { $0.id == edited.id }) {
+                    let group = result[result.groupRange(at: index)]
+                    if group.count > 1 {
+                        Text(verbatim: group.map { $0.name.isEmpty ? "…" : $0.name }.joined(separator: " → "))
+                            .fontWeight(.medium)
+                    }
+                } else {
+                    Text("A claimed or Credit goal can only follow a claimed goal. Remove the link first.")
+                }
+            }
+        }
+    }
+
+    private func save() {
         do {
-            try onSave(updatedGoal)
+            try onSave(draft, detachHead)
             dismiss()
         } catch {
             errorMessage = error.localizedDescription

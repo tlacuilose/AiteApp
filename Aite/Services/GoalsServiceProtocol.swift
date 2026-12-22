@@ -8,6 +8,7 @@
 import Foundation
 
 protocol GoalsServiceProtocol {
+    func saveGoals(_ goals: [Goal]) throws
     func getAllGoals() -> [Goal]
     func addGoal(_ goal: Goal) throws
     func removeGoal(_ goal: Goal) throws

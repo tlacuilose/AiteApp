@@ -85,6 +85,25 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testClaimAfterOnlyForMoney() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        app.buttons["Add Goal"].tap()
+        let follows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Claim after")).firstMatch
+        XCTAssertTrue(follows.waitForExistence(timeout: 4))
+        let help = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "drag it onto")).firstMatch
+        XCTAssertTrue(help.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Sequence"].exists)
+        app.segmentedControls.buttons["Timeframe"].tap()
+        XCTAssertTrue(follows.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(help.exists)
+        app.segmentedControls.buttons["Money"].tap()
+        XCTAssertTrue(follows.waitForExistence(timeout: 3))
+        app.buttons["Cancel"].tap()
+    }
+
+    @MainActor
     func testGardenLayout() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

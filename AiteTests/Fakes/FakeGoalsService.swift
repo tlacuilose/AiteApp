@@ -25,6 +25,11 @@ class FakeGoalsService: GoalsServiceProtocol {
         shouldThrow = false
     }
 
+    func saveGoals(_ goals: [Goal]) throws {
+        try goals.validateSequences()
+        self.goals = goals
+    }
+
     func getAllGoals() -> [Goal] {
         return goals
     }
