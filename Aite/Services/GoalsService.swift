@@ -58,16 +58,15 @@ class GoalsService: GoalsServiceProtocol {
     }
 
     func addGoal(_ goal: Goal) throws {
-        try validateGoal(goal)
-
-        var goals = getAllGoals()
-        goals.append(goal)
-        try saveGoals(goals)
+        let goals = getAllGoals()
+        guard !goals.contains(where: { $0.id == goal.id }) else { throw GoalsServiceError.inconsistentUpdate }
+        try saveGoals(goals.editing(goal))
     }
 
     func removeGoal(_ goal: Goal) throws {
         var goals = getAllGoals()
-        goals.removeAll { $0.id == goal.id }
+        guard let index = goals.firstIndex(where: { $0.id == goal.id }) else { return }
+        goals.detach(at: index)
         try saveGoals(goals)
     }
 
@@ -87,17 +86,16 @@ class GoalsService: GoalsServiceProtocol {
             throw GoalsServiceError.inconsistentUpdate
         }
         
-        try validateGoal(newGoal)
-
-        var goals = getAllGoals()
-        guard let index = goals.firstIndex(where: { $0.id == goalId }) else {
+        let goals = getAllGoals()
+        guard goals.contains(where: { $0.id == goalId }) else {
             throw GoalsServiceError.inconsistentUpdate
         }
-        goals[index] = newGoal
-        try saveGoals(goals)
+        try saveGoals(goals.editing(newGoal))
     }
 
-    private func saveGoals(_ goals: [Goal]) throws {
+    func saveGoals(_ goals: [Goal]) throws {
+        try goals.validateSequences()
+        try goals.forEach(validateGoal)
         do {
             let encoded = try JSONEncoder().encode(goals)
             defaults.set(encoded, forKey: DefaultsKeys.goals)

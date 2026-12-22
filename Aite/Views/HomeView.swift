@@ -4,17 +4,13 @@ struct HomeView: View {
     @EnvironmentObject private var goals: GoalsViewModel
     @EnvironmentObject private var savings: SavingsViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
 
     let openSettings: () -> Void
 
     var body: some View {
-        let now = Date()
-        let plants = goals.goals.map {
-            GoalPlant(goal: $0, availableSavings: savings.availableSavings,
-                      startDate: savings.savingsStartDate, now: now,
-                      estimatedCompletionDate: savings.estimatedCompletionDate(for: $0))
-        }
+        let plants = GoalPlant.rows(goals.goals, savings: savings, now: Date())
         let nextCompletion = plants.compactMap(\.pendingCompletion).min()
         VStack(spacing: 0) {
             ScreenHeader(Text("Savings")) {
@@ -43,10 +39,12 @@ struct HomeView: View {
                     GoalsSection(
                         plants: plants,
                         onAddGoal: { editor = .add },
-                        onEditGoal: { editor = .edit($0) }
+                        onEditGoal: { editor = .edit($0) },
+                        lift: $lift
                     )
                 }
                 .listStyle(.insetGrouped)
+                .scrollDisabled(lift != nil)
                 .contentMargins(.top, 8, for: .scrollContent)
                 .refreshable {
                     goals.loadData()
@@ -54,8 +52,27 @@ struct HomeView: View {
                 }
             }
         }
+        .overlay {
+            if let lift {
+                GeometryReader { proxy in
+                    let frame = proxy.frame(in: .global)
+                    GoalRow(item: lift.item, onEdit: {})
+                        .padding(.leading, lift.item.goal.follows == nil ? 0 : 24)
+                        .padding(.horizontal, 16)
+                        .frame(width: lift.bounds.width, height: lift.bounds.height)
+                        .background(lift.item.rowBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .shadow(color: .black.opacity(0.24), radius: 13, y: 5)
+                        .opacity(0.82)
+                        .position(x: lift.center.x - frame.minX, y: lift.center.y - frame.minY)
+                        .transaction { $0.animation = nil }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { savings.loadData() }
+            if phase == .active { savings.loadData() } else { lift = nil }
         }
         .task(id: nextCompletion) {
             guard let nextCompletion else { return }
@@ -65,10 +82,10 @@ struct HomeView: View {
             savings.loadData()
         }
         .sheet(item: $editor) { destination in
-            GoalEditorView(goal: destination.item) { goal in
+            GoalEditorView(goal: destination.item, goals: goals.goals) { goal, detachHead in
                 switch destination {
                 case .add: try goals.addGoal(goal)
-                case .edit: try goals.updateGoal(goal)
+                case .edit: try goals.updateGoal(goal, detachHead: detachHead)
                 }
             }
         }

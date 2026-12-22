@@ -45,7 +45,17 @@ class GoalsViewModel: ObservableObject {
         onGoalsChanged()
     }
 
-    func updateGoal(_ goal: Goal) throws {
+    func replaceGoals(_ updated: [Goal]) throws {
+        try goalsService.saveGoals(updated)
+        loadData()
+        onGoalsChanged()
+    }
+
+    func updateGoal(_ goal: Goal, detachHead: Bool = false) throws {
+        if detachHead {
+            try replaceGoals(goals.editing(goal, detachHead: true))
+            return
+        }
         try goalsService.updateGoal(goalId: goal.id, newGoal: goal)
         loadData()
         onGoalsChanged()

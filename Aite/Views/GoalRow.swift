@@ -1,6 +1,24 @@
 import CanopyKit
 import SwiftUI
 
+extension GoalPlant {
+    private var progressFill: Color {
+        switch goal.target {
+        case .money: .green.opacity(0.17)
+        case .timeframe: Color(red: 0.94, green: 0.64, blue: 0.22).opacity(0.24)
+        }
+    }
+
+    var rowBackground: some View {
+        GeometryReader { proxy in
+            Color(uiColor: .secondarySystemGroupedBackground)
+                .overlay(alignment: .leading) {
+                    progressFill.frame(width: proxy.size.width * plant.growth)
+                }
+        }
+    }
+}
+
 struct GoalRow: View {
     @EnvironmentObject private var vm: GoalsViewModel
 
@@ -16,13 +34,6 @@ struct GoalRow: View {
         progressContext.flatMap { goal.resolvedTarget(context: $0) }
     }
 
-    private var progressFill: Color {
-        switch goal.target {
-        case .money: .green.opacity(0.17)
-        case .timeframe: Color(red: 0.94, green: 0.64, blue: 0.22).opacity(0.24)
-        }
-    }
-
     @ViewBuilder
     private var completionEstimate: some View {
         if let date = item.estimatedCompletionDate {
@@ -35,6 +46,7 @@ struct GoalRow: View {
     private func statusLabel(_ status: GoalStatus) -> Text {
         switch status {
         case .inProgress: Text("In Progress")
+        case .waiting: Text("Waiting")
         case .ready: Text("Ready")
         case .claimed: Text("Claimed")
         case .completed: Text("Completed")
@@ -65,6 +77,11 @@ struct GoalRow: View {
                             }
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            if let name = item.waitingFor, let progressContext,
+                               goal.status(context: progressContext) == .waiting {
+                                Label("Waiting for \(name)", systemImage: "lock.fill")
+                                    .font(.caption)
+                            }
                             if goal.showsEstimatedCompletionDate, let progressContext,
                                goal.status(context: progressContext) == .inProgress {
                                 completionEstimate
@@ -91,9 +108,9 @@ struct GoalRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(progressContext.map {
-                statusLabel(goal.status(context: $0)) + Text(" ") + Text("\(Int(item.plant.growth * 100))%")
+                statusLabel(goal.status(context: $0)) + Text(verbatim: " ") + Text("\(Int(item.plant.growth * 100))%")
             } ?? Text(""))
-            .accessibilityHint("Edit Goal")
+            .accessibilityHint(item.waitingFor.map { Text("Follows \($0)") } ?? Text("Edit Goal"))
 
             if let progressContext, goal.isClaimed || goal.canClaim(context: progressContext) {
                 GoalClaimControl(isClaimed: goal.isClaimed) {
@@ -110,15 +127,6 @@ struct GoalRow: View {
                 }
             }
         }
-        .listRowBackground(
-            GeometryReader { proxy in
-                Color(uiColor: .secondarySystemGroupedBackground)
-                    .overlay(alignment: .leading) {
-                        progressFill
-                            .frame(width: proxy.size.width * item.plant.growth)
-                    }
-            }
-        )
         .alert("Error", isPresented: $showingError) {
             Button("Ok", role: .cancel) {}
         } message: {

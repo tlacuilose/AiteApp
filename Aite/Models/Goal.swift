@@ -19,11 +19,12 @@ enum ResolvedGoalTarget {
 
 enum GoalProgressContext {
     case timeframe(startDate: Date, currentDate: Date)
-    case money(availableSavings: Double)
+    case money(availableSavings: Double, waiting: Bool = false)
 }
 
 enum GoalStatus {
     case inProgress
+    case waiting
     case ready
     case claimed
     case completed
@@ -53,12 +54,14 @@ struct Goal: Identifiable, Codable, Equatable {
     private(set) var isClaimed: Bool
     private(set) var isCredit: Bool
     let showsEstimatedCompletionDate: Bool
+    var follows: UUID?
 
     init(
         id: UUID = UUID(), name: String, target: GoalTarget,
         isClaimed: Bool = false, isCredit: Bool = false,
-        showsEstimatedCompletionDate: Bool = false
+        showsEstimatedCompletionDate: Bool = false, follows: UUID? = nil
     ) {
+        self.follows = follows
         self.id = id
         self.name = name
         self.target = target
@@ -76,7 +79,8 @@ struct Goal: Identifiable, Codable, Equatable {
             isClaimed: try values.decode(Bool.self, forKey: .isClaimed),
             isCredit: try values.decode(Bool.self, forKey: .isCredit),
             showsEstimatedCompletionDate: try values.decodeIfPresent(
-                Bool.self, forKey: .showsEstimatedCompletionDate) ?? false
+                Bool.self, forKey: .showsEstimatedCompletionDate) ?? false,
+            follows: try values.decodeIfPresent(UUID.self, forKey: .follows)
         )
     }
 
@@ -113,7 +117,7 @@ struct Goal: Identifiable, Codable, Equatable {
                 return min(1.0, max(0.0, (currentTimeInterval / totalTimeInterval)))
             }
             return nil
-        case (.money(let amount), .money(let availableSavings)):
+        case (.money(let amount), .money(let availableSavings, _)):
             if isClaimed {
                 return 1.0
             }
@@ -131,7 +135,9 @@ struct Goal: Identifiable, Codable, Equatable {
         guard progress(context: context) == 1 else { return .inProgress }
         switch target {
         case .timeframe: return .completed
-        case .money: return isCredit ? .inProgress : .ready
+        case .money:
+            if case .money(_, true) = context { return .waiting }
+            return isCredit ? .inProgress : .ready
         }
     }
 

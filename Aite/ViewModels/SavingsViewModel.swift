@@ -20,13 +20,13 @@ final class SavingsViewModel: ObservableObject {
 
     private var balanceDate = Date()
 
-    func estimatedCompletionDate(for goal: Goal) -> Date? {
+    func estimatedCompletionDate(for goal: Goal, reserved: Double = 0) -> Date? {
         guard goal.showsEstimatedCompletionDate, !goal.isClaimed,
               case .money(let amount) = goal.target, savingsStartDate != nil,
               monthlySavings.isFinite, monthlySavings > 0 else { return nil }
 
         // Credit is already deducted. It becomes covered when the net balance reaches zero.
-        let remaining = (goal.isCredit ? 0 : amount) - availableSavings
+        let remaining = (goal.isCredit ? 0 : amount + reserved) - availableSavings
         guard remaining > 0 else { return nil }
         let seconds = remaining / monthlySavings * Utils.secondsInMonth
         let date = balanceDate.addingTimeInterval(seconds)
