@@ -85,6 +85,19 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testGardenLayout() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let garden = app.descendants(matching: .any)["goalGarden"].firstMatch
+        XCTAssertTrue(garden.waitForExistence(timeout: 5))
+        XCTAssertEqual(garden.frame.width, garden.frame.height, accuracy: 1)
+        XCTAssertLessThanOrEqual(garden.frame.height, app.frame.height / 2)
+        XCTAssertLessThan(garden.frame.maxY, app.staticTexts["Available Savings"].frame.minY)
+        XCTAssertTrue(app.buttons["Add Goal"].isHittable)
+    }
+
+    @MainActor
     func testSettingsRoundTrip() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

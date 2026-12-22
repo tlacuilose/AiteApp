@@ -10,6 +10,7 @@ struct GoalsSection: View {
         vm.goals.filter { $0.isCredit && !$0.isClaimed }
     }
 
+    let plants: [GoalPlant]
     let onAddGoal: () -> Void
     let onEditGoal: (Goal) -> Void
 
@@ -18,15 +19,15 @@ struct GoalsSection: View {
 
     var body: some View {
         Section {
-            if vm.goals.isEmpty {
+            if plants.isEmpty {
                 Text("No goals yet")
                     .foregroundStyle(.secondary)
             }
 
-            ForEach(vm.goals) { goal in
+            ForEach(plants) { item in
+                let goal = item.goal
                 GoalRow(
-                    goal: goal,
-                    progressContext: progressContext(for: goal),
+                    item: item,
                     onEdit: { onEditGoal(goal) }
                 )
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -82,15 +83,6 @@ struct GoalsSection: View {
         perform { try vm.autoClaimCredits(availableSavings: savings.availableSavings) }
     }
 
-    private func progressContext(for goal: Goal) -> GoalProgressContext? {
-        switch goal.target {
-        case .money:
-            .money(availableSavings: savings.availableSavings)
-        case .timeframe:
-            savings.savingsStartDate.map { .timeframe(startDate: $0, currentDate: Date()) }
-        }
-    }
-
     private func perform(_ action: () throws -> Void) {
         do {
             try action()
@@ -102,12 +94,5 @@ struct GoalsSection: View {
 }
 
 #Preview {
-    let goalsService = FakeGoalsServiceForUI()
-    List {
-        GoalsSection(onAddGoal: {}, onEditGoal: { _ in })
-            .environmentObject(GoalsViewModel(goalsService: goalsService))
-            .environmentObject(SavingsViewModel(
-                savingsService: FakeSavingsServiceForUI(savingsStartDate: Date()),
-                goalsService: goalsService))
-    }
+    AiteView()
 }

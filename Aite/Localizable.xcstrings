@@ -441,6 +441,16 @@
         }
       }
     },
+    "Garden" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jardín"
+          }
+        }
+      }
+    },
     "Goals" : {
       "localizations" : {
         "es" : {

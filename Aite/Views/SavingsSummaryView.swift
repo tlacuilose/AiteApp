@@ -22,7 +22,6 @@ struct SavingsSummaryView: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
     }
 }
 
