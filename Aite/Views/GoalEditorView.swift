@@ -13,6 +13,7 @@ struct GoalEditorView: View {
     @State private var months: Int
     @State private var years: Int
     @State private var isCredit: Bool
+    @State private var showsEstimatedCompletionDate: Bool
     @State private var errorMessage: String?
     @State private var showingError = false
 
@@ -26,6 +27,7 @@ struct GoalEditorView: View {
         self.onSave = onSave
         _name = State(initialValue: goal?.name ?? "")
         _isCredit = State(initialValue: goal?.isCredit ?? false)
+        _showsEstimatedCompletionDate = State(initialValue: goal?.showsEstimatedCompletionDate ?? false)
         switch goal?.target {
         case .money(let value):
             _targetType = State(initialValue: .money)
@@ -97,6 +99,14 @@ struct GoalEditorView: View {
                         Text("Credit reduces available savings immediately. The goal is claimed automatically when available savings reach zero or more.")
                     }
                 }
+
+                if targetType == .money {
+                    Section {
+                        Toggle("Show estimated completion date", isOn: $showsEstimatedCompletionDate)
+                    } footer: {
+                        Text("Uses available savings and monthly savings to estimate when you’ll reach this goal.")
+                    }
+                }
             }
             .navigationTitle(goal == nil ? String(localized: "Add Goal") : String(localized: "Edit Goal"))
             .navigationBarTitleDisplayMode(.inline)
@@ -127,7 +137,8 @@ struct GoalEditorView: View {
             target: target,
             isClaimed: goal?.isClaimed == true && goal?.target == target
                 && goal?.isCredit == isCredit,
-            isCredit: targetType == .money && isCredit
+            isCredit: targetType == .money && isCredit,
+            showsEstimatedCompletionDate: targetType == .money && showsEstimatedCompletionDate
         )
         do {
             try onSave(updatedGoal)

@@ -12,6 +12,20 @@ import Testing
 
 @Suite
 struct GoalTests {
+    @Test func estimatePreferencePersistsAndDefaultsOffForExistingGoals() throws {
+        let goal = Goal(name: "Trip", target: .money(500), isClaimed: true,
+                        showsEstimatedCompletionDate: true)
+        let data = try JSONEncoder().encode(goal)
+        let saved = try JSONDecoder().decode(Goal.self, from: data)
+        #expect(saved == goal)
+        var fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        fields.removeValue(forKey: "showsEstimatedCompletionDate")
+        let existing = try JSONDecoder().decode(Goal.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(!existing.showsEstimatedCompletionDate)
+        #expect(existing.isClaimed)
+        #expect(existing.id == goal.id)
+    }
+
 
     @Test
     func claimAvailabilityTracksSavingsAndClaimState() throws {

@@ -18,6 +18,22 @@ final class SavingsViewModel: ObservableObject {
         loadData()
     }
 
+    private var balanceDate = Date()
+
+    func estimatedCompletionDate(for goal: Goal) -> Date? {
+        guard goal.showsEstimatedCompletionDate, !goal.isClaimed,
+              case .money(let amount) = goal.target, savingsStartDate != nil,
+              monthlySavings.isFinite, monthlySavings > 0 else { return nil }
+
+        // Credit is already deducted. It becomes covered when the net balance reaches zero.
+        let remaining = (goal.isCredit ? 0 : amount) - availableSavings
+        guard remaining > 0 else { return nil }
+        let seconds = remaining / monthlySavings * Utils.secondsInMonth
+        let date = balanceDate.addingTimeInterval(seconds)
+        guard date > balanceDate, date < .distantFuture else { return nil }
+        return date
+    }
+
     func loadData() {
         savingsStartDate = savingsService.getSavingsStartDate()
         monthlySavings = savingsService.getSavingItems().reduce(0) { $0 + $1.monthlyAmount }
@@ -29,6 +45,7 @@ final class SavingsViewModel: ObservableObject {
         }
 
         let now = Date()
+        balanceDate = now
         elapsedTimeText = Utils.timeIntervalToString(from: savingsStartDate, to: now)
         let deductions = goalsService.getAllGoals().reduce(0.0) { total, goal in
             guard case .money(let amount) = goal.target, goal.isClaimed || goal.isCredit else {

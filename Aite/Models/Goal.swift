@@ -52,16 +52,32 @@ struct Goal: Identifiable, Codable, Equatable {
     let target: GoalTarget
     private(set) var isClaimed: Bool
     private(set) var isCredit: Bool
+    let showsEstimatedCompletionDate: Bool
 
     init(
         id: UUID = UUID(), name: String, target: GoalTarget,
-        isClaimed: Bool = false, isCredit: Bool = false
+        isClaimed: Bool = false, isCredit: Bool = false,
+        showsEstimatedCompletionDate: Bool = false
     ) {
         self.id = id
         self.name = name
         self.target = target
         self.isClaimed = isClaimed
         self.isCredit = isCredit
+        self.showsEstimatedCompletionDate = showsEstimatedCompletionDate
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try values.decode(UUID.self, forKey: .id),
+            name: try values.decode(String.self, forKey: .name),
+            target: try values.decode(GoalTarget.self, forKey: .target),
+            isClaimed: try values.decode(Bool.self, forKey: .isClaimed),
+            isCredit: try values.decode(Bool.self, forKey: .isCredit),
+            showsEstimatedCompletionDate: try values.decodeIfPresent(
+                Bool.self, forKey: .showsEstimatedCompletionDate) ?? false
+        )
     }
 
     func resolvedTarget(context: GoalProgressContext) -> ResolvedGoalTarget? {

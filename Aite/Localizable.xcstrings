@@ -431,6 +431,26 @@
         }
       }
     },
+    "Estimate unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimación no disponible"
+          }
+        }
+      }
+    },
+    "Estimated %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha estimada: %@"
+          }
+        }
+      }
+    },
     "Goal Name" : {
       "localizations" : {
         "es" : {
@@ -651,6 +671,16 @@
         }
       }
     },
+    "Show estimated completion date" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar fecha estimada de cumplimiento"
+          }
+        }
+      }
+    },
     "Target Amount" : {
       "localizations" : {
         "es" : {
@@ -747,6 +777,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Error desconocido"
+          }
+        }
+      }
+    },
+    "Uses available savings and monthly savings to estimate when you’ll reach this goal." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa los ahorros disponibles y el ahorro mensual para estimar cuándo alcanzarás esta meta."
           }
         }
       }
