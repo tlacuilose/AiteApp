@@ -7,51 +7,38 @@ struct HomeView: View {
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
 
+    // CanopyKit's woodland foreground (#477C54).
+    private static let ground = Color(red: 71 / 255, green: 124 / 255, blue: 84 / 255)
+
     let openSettings: () -> Void
 
     var body: some View {
         let plants = GoalPlant.rows(goals.goals, savings: savings, now: Date())
         let nextCompletion = plants.compactMap(\.pendingCompletion).min()
-        VStack(spacing: 0) {
-            ScreenHeader(Text("Savings")) {
-                Button(action: openSettings) {
-                    Image(systemName: "gearshape")
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Settings")
-            }
-
-            GeometryReader { proxy in
-                let side = max(0, min(proxy.size.width - 40, proxy.size.height * 0.48))
-                List {
-                    VStack(spacing: 12) {
-                        GoalGarden(plants)
-                            .frame(width: side, height: side)
-                        SavingsSummaryView(
-                            elapsedTimeText: savings.elapsedTimeText,
-                            availableSavings: savings.availableSavings
-                        )
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            let half = (proxy.size.height + insets.top + insets.bottom) / 2
+            VStack(spacing: 0) {
+                garden(plants)
+                    .frame(height: half)
+                    .overlay(alignment: .topTrailing) {
+                        settingsButton
+                            .padding(.top, insets.top + 6)
+                            .padding(.trailing, 20)
                     }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
 
-                    GoalsSection(
-                        plants: plants,
-                        onAddGoal: { editor = .add },
-                        onEditGoal: { editor = .edit($0) },
-                        lift: $lift
-                    )
-                }
-                .listStyle(.insetGrouped)
-                .scrollDisabled(lift != nil)
-                .contentMargins(.top, 8, for: .scrollContent)
-                .refreshable {
-                    goals.loadData()
-                    savings.loadData()
-                }
+                goalsPanel(plants)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, max(12, insets.bottom))
+                    .frame(height: half)
             }
+            .offset(y: -insets.top)
         }
+        .background(
+            LinearGradient(colors: [Self.ground, Self.ground, Color(red: 0.16, green: 0.33, blue: 0.24)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+        )
         .overlay {
             if let lift {
                 GeometryReader { proxy in
@@ -61,6 +48,7 @@ struct HomeView: View {
                         .padding(.horizontal, 16)
                         .frame(width: lift.bounds.width, height: lift.bounds.height)
                         .background(lift.item.rowBackground)
+                        .background(.regularMaterial)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .shadow(color: .black.opacity(0.24), radius: 13, y: 5)
                         .opacity(0.82)
@@ -89,6 +77,91 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private func garden(_ plants: [GoalPlant]) -> some View {
+        GoalGarden(plants)
+            .overlay {
+                ZStack {
+                    LinearGradient(
+                        stops: [.init(color: .clear, location: 0.88), .init(color: Self.ground, location: 1)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    EllipticalGradient(
+                        colors: [Color(red: 0.03, green: 0.16, blue: 0.14).opacity(0.34), .clear],
+                        startRadiusFraction: 0.16, endRadiusFraction: 0.55
+                    )
+                    SavingsSummaryView(
+                        elapsedTimeText: savings.elapsedTimeText,
+                        availableSavings: savings.availableSavings
+                    )
+                    .padding(.horizontal, 24)
+                }
+                .allowsHitTesting(false)
+            }
+    }
+
+    @ViewBuilder
+    private var settingsButton: some View {
+        if #available(iOS 26, *) {
+            Button("Settings", systemImage: "gearshape", action: openSettings)
+                .labelStyle(.iconOnly)
+                .font(.title2)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+        } else {
+            Button(action: openSettings) {
+                Image(systemName: "gearshape")
+                    .font(.title2)
+                    .frame(width: 44, height: 44)
+                    .gardenGlass(in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+        }
+    }
+
+    private func goalsPanel(_ plants: [GoalPlant]) -> some View {
+        VStack(spacing: 0) {
+            ScreenHeader(Text("Goals")) {
+                Button { editor = .add } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add Goal")
+            }
+            List {
+                GoalsSection(
+                    plants: plants,
+                    onEditGoal: { editor = .edit($0) },
+                    lift: $lift
+                )
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .scrollDisabled(lift != nil)
+            .refreshable {
+                goals.loadData()
+                savings.loadData()
+            }
+        }
+        .gardenGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+    }
+}
+
+private extension View {
+    func gardenGlass(in shape: some InsettableShape) -> some View {
+        clipShape(shape)
+            .background {
+                if #available(iOS 26, *) {
+                    Color.clear.glassEffect(.regular, in: shape)
+                } else {
+                    shape.fill(.ultraThinMaterial)
+                        .overlay(shape.strokeBorder(.white.opacity(0.3), lineWidth: 1))
+                }
+            }
     }
 }
 

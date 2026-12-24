@@ -110,9 +110,33 @@ final class AiteUITests: XCTestCase {
         app.launch()
         let garden = app.descendants(matching: .any)["goalGarden"].firstMatch
         XCTAssertTrue(garden.waitForExistence(timeout: 5))
-        XCTAssertEqual(garden.frame.width, garden.frame.height, accuracy: 1)
-        XCTAssertLessThanOrEqual(garden.frame.height, app.frame.height / 2)
-        XCTAssertLessThan(garden.frame.maxY, app.staticTexts["Available Savings"].frame.minY)
+        let amount = app.staticTexts["Available Savings"]
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Available Savings").count, 1)
+        XCTAssertTrue((amount.value as? String)?.contains("$") == true)
+        XCTAssertEqual(garden.frame.width, app.frame.width, accuracy: 1)
+        XCTAssertEqual(garden.frame.minY, app.frame.minY, accuracy: 1)
+        XCTAssertEqual(garden.frame.maxY, app.frame.midY, accuracy: 1)
+        XCTAssertEqual(amount.frame.midX, garden.frame.midX, accuracy: 2)
+        XCTAssertEqual(amount.frame.midY, garden.frame.midY, accuracy: 8)
+        XCTAssertGreaterThanOrEqual(app.buttons["Add Goal"].frame.minY, garden.frame.maxY)
+        XCTAssertTrue(app.buttons["Add Goal"].isHittable)
+    }
+
+    @MainActor
+    func testSlowSwipeOnGoalScrollsOnlyTheList() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-testGoalScrolling"]
+        app.launch()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Test-2,")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let amount = app.staticTexts["Available Savings"]
+        let balanceFrame = amount.frame
+        let initialY = row.frame.minY
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -110)),
+                    withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertLessThan(row.frame.minY, initialY - 40)
+        XCTAssertEqual(amount.frame, balanceFrame)
         XCTAssertTrue(app.buttons["Add Goal"].isHittable)
     }
 

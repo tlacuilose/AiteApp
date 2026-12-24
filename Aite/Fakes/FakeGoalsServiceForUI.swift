@@ -27,6 +27,10 @@ class FakeGoalsServiceForUI: GoalsServiceProtocol {
         Goal(name: "Error Goal", target: .money(100)),
     ]
 
+    init(scrollableGoalCount: Int) {
+        goals = (0..<scrollableGoalCount).map { Goal(name: "Test-\($0)", target: .money(100)) }
+    }
+
     init(clearGoals: Bool = false) {
         if clearGoals {
             goals.removeAll()

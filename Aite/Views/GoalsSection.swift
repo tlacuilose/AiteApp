@@ -11,7 +11,6 @@ struct GoalsSection: View {
     }
 
     let plants: [GoalPlant]
-    let onAddGoal: () -> Void
     let onEditGoal: (Goal) -> Void
 
     @State private var errorMessage: String?
@@ -30,27 +29,18 @@ struct GoalsSection: View {
         return reordered.compactMap { rows[$0.id] }
     }
 
-    private var header: some View {
-        HStack {
-            Text("Goals")
-            Spacer()
-            Button(action: onAddGoal) {
-                Image(systemName: "plus.circle.fill")
-            }
-            .accessibilityLabel("Add Goal")
-            .textCase(nil)
-        }
-    }
-
     var body: some View {
         Section {
             if plants.isEmpty {
-                Text("No goals yet").foregroundStyle(.secondary)
+                Text("No goals yet")
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             ForEach(displayedRows) { item in
                 row(item)
             }
-        } header: { header }
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: lift != nil) { _, lifted in lifted }
         .onChange(of: pendingCredits, initial: true) { _, _ in
             claimCoveredCredits()
@@ -87,16 +77,17 @@ struct GoalsSection: View {
             }
             .onDisappear { frames.removeValue(forKey: goal.id) }
             .contentShape(Rectangle())
-            .simultaneousGesture(GoalDrag { drag in
+            .gesture(GoalDrag { point, translation in
                 if lift == nil, let bounds = frames[goal.id] {
                     lift = GoalLift(item: item, bounds: bounds, frames: frames)
                 }
                 guard let lift, lift.item.id == goal.id else { return }
-                lift.update(drag, goals: vm.goals, animation: reduceMotion ? nil : .easeOut(duration: 0.16))
-            } ended: {
+                lift.update(at: point, translation: translation, goals: vm.goals,
+                            animation: reduceMotion ? nil : .easeOut(duration: 0.16))
+            } ended: { commit in
                 guard lift?.item.id == goal.id else { return }
                 defer { lift = nil }
-                guard let placement = lift?.placement,
+                guard commit, let placement = lift?.placement,
                       let current = vm.goals.first(where: { $0.id == goal.id }) else { return }
                 perform {
                     try vm.replaceGoals(vm.goals.placing(current, at: placement))

@@ -7,20 +7,54 @@
 
 import SwiftUI
 
-struct GoalDrag: Gesture {
-    let changed: (DragGesture.Value) -> Void
-    let ended: () -> Void
+// A swipe belongs to the list. Only a stationary hold starts reordering.
+struct GoalDrag: UIGestureRecognizerRepresentable {
+    let changed: (CGPoint, CGSize) -> Void
+    let ended: (_ commit: Bool) -> Void
 
-    var body: some Gesture {
-        LongPressGesture(minimumDuration: 0.38)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-            .onChanged { value in
-                if case .second(true, let drag?) = value { changed(drag) }
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var origin: CGPoint?
+
+        // Let the hold begin over a row button. An ordinary pan cancels the hold.
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            true
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let press = UILongPressGestureRecognizer()
+        press.minimumPressDuration = 0.45
+        press.allowableMovement = 8
+        press.delegate = context.coordinator
+        return press
+    }
+
+    func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
+        let point = context.converter.location(in: .global)
+        switch press.state {
+        case .began:
+            context.coordinator.origin = point
+            changed(point, .zero)
+        case .changed, .ended:
+            guard let origin = context.coordinator.origin else { return }
+            changed(point, CGSize(width: point.x - origin.x, height: point.y - origin.y))
+            if press.state == .ended {
+                context.coordinator.origin = nil
+                ended(true)
             }
-            .onEnded { value in
-                if case .second(true, let drag?) = value { changed(drag) }
-                ended()
-            }
+        case .cancelled, .failed:
+            context.coordinator.origin = nil
+            ended(false)
+        default:
+            break
+        }
     }
 }
 
@@ -44,9 +78,9 @@ struct GoalDrag: Gesture {
 
     private var candidate: GoalPlacement?
 
-    func update(_ value: DragGesture.Value, goals: [Goal], animation: Animation?) {
-        translation = value.translation
-        let proposed = proposal(at: value.location, goals: goals)
+    func update(at point: CGPoint, translation: CGSize, goals: [Goal], animation: Animation?) {
+        self.translation = translation
+        let proposed = proposal(at: point, goals: goals)
         guard proposed != candidate else { return }
         candidate = proposed
 
