@@ -5,11 +5,13 @@
 - Use SwiftUI localized string APIs (`Text`, `String(localized:)`, and localized control labels) rather than hard-coded text that bypasses the catalog.
 - Before finishing a UI change, open the Spanish catalog in Xcode and confirm every entry is translated. Also compile the catalog with `xcrun xcstringstool compile Aite/Localizable.xcstrings --output-directory /private/tmp/aite-localization-check --language es`.
 - Preserve existing uncommitted changes unless the user asks to change them.
+- Prefer native Apple SDKs, SwiftUI components, and platform conventions. Keep custom code simple and use independent judgment for routine design and engineering decisions.
+- Start each new feature on a branch from `main` and keep iterations on that branch. Open a PR only when requested. Merge only when explicitly requested, then verify the merge on GitHub and sync local `main` with `origin/main`.
 
 ## Testing and handoff
 
-- Before presenting app changes, run the unit tests and exercise the affected flow in an iPhone Simulator. Use targeted UI tests where practical and verify the result on screen. Preserve the user's simulator data. Use an isolated test build for fixtures that replace data.
-- After testing, attempt to build, install, and launch the latest Aite build on Jose’s paired iPhone. Report whether it launched and any blocker if it did not.
+- Iterate independently in the iPhone Simulator until the changes are ready for user review. Exercise affected interactions, inspect screenshots, and refine the result. Run unit tests before handoff and use targeted UI tests where practical. Preserve the user's simulator data. Use an isolated test build for fixtures that replace data.
+- When ready for user review or explicitly requested, build Aite and attempt to install and launch it on Jose’s paired iPhone. Report whether it launched and any blocker if it did not.
 - Finish by launching the current build normally in Simulator, outside the test runner. Bring Simulator to the front, navigate to the changed screen or the starting point of the interaction, and leave it open and ready for hands-on testing.
 - Tell the user where to look, what was verified, and what they can try in a short checklist with expected results. Mention any testing or launch failures and distinguish the simulator from the physical phone.
 
