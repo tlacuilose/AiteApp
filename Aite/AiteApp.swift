@@ -11,7 +11,16 @@ import SwiftUI
 struct AiteApp: App {
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-testGoalScrolling") {
+                AiteView(goalsService: FakeGoalsServiceForUI(scrollableGoalCount: 14),
+                         savingsService: FakeSavingsServiceForUI())
+            } else {
+                AiteView()
+            }
+            #else
             AiteView()
+            #endif
         }
     }
 }

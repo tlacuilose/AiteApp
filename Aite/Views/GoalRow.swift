@@ -11,7 +11,7 @@ extension GoalPlant {
 
     var rowBackground: some View {
         GeometryReader { proxy in
-            Color(uiColor: .secondarySystemGroupedBackground)
+            Color.clear
                 .overlay(alignment: .leading) {
                     progressFill.frame(width: proxy.size.width * plant.growth)
                 }

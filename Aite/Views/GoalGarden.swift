@@ -101,7 +101,6 @@ struct GoalGarden: View {
 
     private func plot(_ index: Int) -> some View {
         GardenView(garden, plot: index)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Garden")
             .accessibilityIdentifier("goalGarden")
