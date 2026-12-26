@@ -11,7 +11,7 @@ import SwiftUI
 struct GoalPlant: Identifiable {
     let goal: Goal
     let context: GoalProgressContext?
-    let plant: Plant
+    let progress: Double
     let estimatedCompletionDate: Date?
     let waitingFor: String?
     var id: UUID { goal.id }
@@ -64,45 +64,25 @@ struct GoalPlant: Identifiable {
         }
         self.context = context
 
-        // Use a stable seed so edits, reordering and relaunches preserve each specimen.
-        let seed = goal.id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
-        let species = Species.allCases
-        plant = Plant(
-            id: seed, species: species[Int(seed % UInt64(species.count))],
-            growth: context.flatMap { goal.progress(context: $0) } ?? 0
-        )
+        progress = context.flatMap { goal.progress(context: $0) } ?? 0
+    }
+
+    var gardenEntry: GardenCollection.Entry {
+        .init(id: id, growth: progress, planted: belongsInGarden)
     }
 }
 
-struct GoalGarden: View {
-    private let garden: Garden
+extension EnvironmentValues {
+    @Entry var goalGarden = GardenCollection([])
+}
 
-    init(_ goals: [GoalPlant]) {
-        var garden = Garden(seed: 42)
-        for goal in goals where goal.belongsInGarden {
-            garden.plant(goal.plant)
-        }
-        self.garden = garden
-    }
+struct GoalGarden: View {
+    @Environment(\.goalGarden) private var collection
 
     var body: some View {
-        if garden.plotCount == 1 {
-            plot(0)
-        } else {
-            TabView {
-                ForEach(0..<garden.plotCount, id: \.self) { index in
-                    plot(index)
-                }
-            }
-            .tabViewStyle(.page)
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
-        }
-    }
-
-    private func plot(_ index: Int) -> some View {
-        GardenView(garden, plot: index)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Garden")
+        GardenPager(collection.garden, pageLabel: Text("Garden"))
+            .overlay { GardenBlend() }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("goalGarden")
     }
 }

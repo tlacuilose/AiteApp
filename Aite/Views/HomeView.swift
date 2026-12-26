@@ -1,25 +1,27 @@
+import CanopyKit
 import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var goals: GoalsViewModel
     @EnvironmentObject private var savings: SavingsViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("gardenCollection") private var snapshot: Data?
+    @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
-
-    // CanopyKit's woodland foreground (#477C54).
-    private static let ground = Color(red: 71 / 255, green: 124 / 255, blue: 84 / 255)
 
     let openSettings: () -> Void
 
     var body: some View {
         let plants = GoalPlant.rows(goals.goals, savings: savings, now: Date())
+        let collection = GardenCollection(
+            plants.map(\.gardenEntry), snapshot: snapshot, legacyOrder: legacyOrder)
         let nextCompletion = plants.compactMap(\.pendingCompletion).min()
         GeometryReader { proxy in
             let insets = proxy.safeAreaInsets
             let half = (proxy.size.height + insets.top + insets.bottom) / 2
             VStack(spacing: 0) {
-                garden(plants)
+                garden
                     .frame(height: half)
                     .overlay(alignment: .topTrailing) {
                         settingsButton
@@ -35,8 +37,7 @@ struct HomeView: View {
             .offset(y: -insets.top)
         }
         .background(
-            LinearGradient(colors: [Self.ground, Self.ground, Color(red: 0.16, green: 0.33, blue: 0.24)],
-                           startPoint: .top, endPoint: .bottom)
+            GardenBlend(backgroundTo: Color(red: 0.16, green: 0.33, blue: 0.24))
                 .ignoresSafeArea()
         )
         .overlay {
@@ -59,6 +60,10 @@ struct HomeView: View {
                 .accessibilityHidden(true)
             }
         }
+        .environment(\.goalGarden, collection)
+        .onChange(of: collection.snapshot, initial: true) { _, updated in
+            if let updated, updated != snapshot { snapshot = updated }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { savings.loadData() } else { lift = nil }
         }
@@ -79,14 +84,10 @@ struct HomeView: View {
         }
     }
 
-    private func garden(_ plants: [GoalPlant]) -> some View {
-        GoalGarden(plants)
+    private var garden: some View {
+        GoalGarden()
             .overlay {
                 ZStack {
-                    LinearGradient(
-                        stops: [.init(color: .clear, location: 0.88), .init(color: Self.ground, location: 1)],
-                        startPoint: .top, endPoint: .bottom
-                    )
                     EllipticalGradient(
                         colors: [Color(red: 0.03, green: 0.16, blue: 0.14).opacity(0.34), .clear],
                         startRadiusFraction: 0.16, endRadiusFraction: 0.55

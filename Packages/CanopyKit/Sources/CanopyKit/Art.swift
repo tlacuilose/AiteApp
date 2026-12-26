@@ -43,7 +43,11 @@ struct Art {
       locations: nil)!
     c.drawLinearGradient(g, start: pt(0, y), end: pt(0, end), options: [])
   }
-  func tree(_ t: Plant, _ x: Double, _ y: Double, _ progress: Double, _ zoom: Double) {
+  func tree(
+    _ t: Plant, _ x: Double, _ y: Double, _ progress: Double, _ zoom: Double,
+    gardenRise: Double? = nil, reach: Double = 1, lean: Double = 0, frameWidth: Double = 0,
+    sightline: CGRect = .zero
+  ) {
     var d = Dice(seed: t.id)
     let p = clamp(progress)
     let kind = t.species
@@ -77,6 +81,7 @@ struct Art {
     c.scaleBy(x: scale, y: scale)
     oval(14, 3, 144, 19, 0x244a40, 0.16)
     oval(0, 0, 70, 9, 0x264634, 0.23)
+    if t.tier < 3 { c.scaleBy(x: 1, y: gardenRise ?? 1) }
     if t.tier < 2 {
       herb(kind, p, &d)
       return
@@ -85,16 +90,52 @@ struct Art {
       shrub(kind, p, &d)
       return
     }
+    // Measure this seed's mature skeleton before projecting the live branches.
+    // This keeps the height target independent of fork angles or available space.
+    var measuring = gardenRise != nil
+    var leader = 0.0
+    var verticalScale = 1.0
+    let margin = 82 * sqrt(reach) + 0.036 * (gardenRise ?? 0) * kind.drawingHeight
+    func lateral(_ value: Double, at level: Double) -> Double {
+      guard frameWidth > 0 else { return value }
+      var available = value < 0 ? x : frameWidth - x
+      // Low branches turn away from the water. High branches can cross
+      // the same horizontal position without hiding the bridge.
+      if !sightline.isEmpty && (sightline.midX - x) * value > 0 {
+        let gap = abs(sightline.midX - x) - sightline.width / 2
+        let distance = max(sightline.minY - level, level - sightline.maxY, 0)
+        available = min(available, gap + max(0, distance - margin * scale * 0.55) * 1.4)
+      }
+      let room = max(12, available / scale - margin)
+      let excess = abs(value) - room * 0.7
+      guard excess > 0 else { return value }
+      let eased = room * (0.7 + 0.3 * tanh(excess / (room * 0.3)))
+      return value < 0 ? -eased : eased
+    }
     var buds: [(P, Double, UInt64)] = []
     func branch(_ base: P, _ angle: Double, _ length: Double, _ depth: Int, _ width: Double) {
-      let f = clamp((p - Double(depth) * 0.115) * 4.5 + (depth == 0 ? 0.64 : 0))
+      let f = measuring ? 1 : clamp((p - Double(depth) * 0.115) * 4.5 + (depth == 0 ? 0.64 : 0))
       let a = angle + d.jitter(0.12)
-      let tip = pt(base.x + sin(a) * length * f, base.y - cos(a) * length * f)
+      // Raise the first fork and give canopy leaders longer vertical growth.
+      // Lateral spread and leaf sizes remain independent of the tree height.
+      let tall = gardenRise != nil && t.tier == 4
+      let oak = kind == .oak
+      let vertical = depth == 0 ? (oak ? 1.52 : 1.86) : (oak ? 1.51 : 1.39)
+      let rise = (tall ? vertical : 1) * (gardenRise ?? 1)
+      // Outward scaffolds flatten before the terminal branches turn up.
+      // Avoid long pendant tips below the crown in a narrow growing space.
+      let lift = tall ? max(depth < 3 ? 0.34 : 0.04, cos(a)) : cos(a)
+      let dy = lift * length * f * rise * verticalScale
+      let tip = pt(
+        lateral(base.x + sin(a) * length * f * reach + dy * lean, at: y + (base.y - dy) * scale),
+        base.y - dy)
+      if measuring && depth == 5 { leader = max(leader, -tip.y) }
       let bend = d.jitter(length * 0.17) * f
       let mid = pt((base.x + tip.x) / 2 + bend, (base.y + tip.y) / 2)
-      let w = width * (0.38 + 0.62 * p)
+      let girth = tall ? (oak ? 1.07 : 1.32) * sqrt(max(1, gardenRise ?? 1)) : 1
+      let w = width * (0.38 + 0.62 * p) * girth
       func side(_ q: P, _ v: Double) -> P { pt(q.x + cos(a) * v, q.y + sin(a) * v) }
-      if f > 0 {
+      if !measuring && f > 0 {
         c.beginPath()
         c.move(to: side(base, -w))
         c.addQuadCurve(to: side(tip, -w * 0.58), control: side(mid, -w * 0.7))
@@ -108,7 +149,10 @@ struct Art {
       }
       let bloom =
         depth == 5 ? clamp((p - 0.575) * 4) : clamp(1 - abs(p - 0.115 * Double(depth)) * 6)
-      buds.append((tip, bloom, d.seed))
+      if !measuring {
+        let interior = tall && (depth == 3 || depth == 4) ? clamp((p - 0.6) * 3) * 0.78 : 0
+        buds.append((tip, max(bloom, interior), d.seed))
+      }
       guard depth < 5 else { return }
       let spread = spreadBase + d.jitter(0.16)
       for direction in [-1.0, 1.0] {
@@ -120,11 +164,17 @@ struct Art {
         branch(tip, a * 0.4, length * 0.83, depth + 1, width * 0.66)
       }
     }
+    if let gardenRise {
+      branch(.zero, d.jitter(0.16), trunk, 0, kind == .oak ? 24 : 15)
+      verticalScale = max(1, kind.drawingHeight * gardenRise - 42 * sqrt(reach)) / max(1, leader)
+      measuring = false
+      d = Dice(seed: t.id)
+    }
     branch(.zero, d.jitter(0.16), trunk, 0, kind == .oak ? 24 : 15)
     for (q, b, s) in buds.sorted(by: { $0.0.y > $1.0.y }) where b > 0 {
       var r = Dice(seed: s)
       let radius = (30 + r.jitter(11)) * b
-      let n = radius * (kind == .willow ? 0.78 : 1)
+      let n = radius * (kind == .willow ? 0.78 : 1) * sqrt(reach)
       for i in 0..<39 {
         let a = r.unit() * 6.283
         let u = sqrt(r.unit())

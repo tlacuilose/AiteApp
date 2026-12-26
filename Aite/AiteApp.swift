@@ -13,8 +13,10 @@ struct AiteApp: App {
         WindowGroup {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-testGoalScrolling") {
-                AiteView(goalsService: FakeGoalsServiceForUI(scrollableGoalCount: 14),
+                let claimed = ProcessInfo.processInfo.arguments.contains("-testGardenPaging")
+                AiteView(goalsService: FakeGoalsServiceForUI(scrollableGoalCount: 14, claimed: claimed),
                          savingsService: FakeSavingsServiceForUI())
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalScrollingTests")!)
             } else {
                 AiteView()
             }
