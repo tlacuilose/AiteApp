@@ -61,6 +61,7 @@ struct GoalRow: View {
                     if let plant = collection.specimen(for: item.id) {
                         PlantIcon(plant)
                             .frame(width: 48, height: 48)
+                            .scaleEffect(0.6 + 0.1 * CGFloat(plant.species.form.rawValue))
                             .accessibilityHidden(true)
                     }
 

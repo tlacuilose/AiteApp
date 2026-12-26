@@ -12,6 +12,7 @@ struct GoalPlant: Identifiable {
     let goal: Goal
     let context: GoalProgressContext?
     let progress: Double
+    let form: GrowthForm
     let estimatedCompletionDate: Date?
     let waitingFor: String?
     var id: UUID { goal.id }
@@ -40,7 +41,7 @@ struct GoalPlant: Identifiable {
             let waiting = goal.follows != nil && previous?.isClaimed == false
             let row = GoalPlant(
                 goal: goal, availableSavings: savings.availableSavings - reserved,
-                startDate: savings.savingsStartDate, now: now,
+                startDate: savings.savingsStartDate, now: now, monthlySavings: savings.monthlySavings,
                 estimatedCompletionDate: savings.estimatedCompletionDate(for: goal, reserved: reserved),
                 waitingFor: waiting ? previous?.name : nil
             )
@@ -54,10 +55,11 @@ struct GoalPlant: Identifiable {
     }
 
     init(goal: Goal, availableSavings: Double, startDate: Date?, now: Date,
-         estimatedCompletionDate: Date? = nil, waitingFor: String? = nil) {
+         monthlySavings: Double = 0, estimatedCompletionDate: Date? = nil, waitingFor: String? = nil) {
         self.waitingFor = waitingFor
         self.estimatedCompletionDate = estimatedCompletionDate
         self.goal = goal
+        form = Self.growthForm(for: goal.target, monthlySavings: monthlySavings)
         let context: GoalProgressContext? = switch goal.target {
         case .money: .money(availableSavings: availableSavings, waiting: waitingFor != nil)
         case .timeframe: startDate.map { .timeframe(startDate: $0, currentDate: now) }
@@ -67,8 +69,30 @@ struct GoalPlant: Identifiable {
         progress = context.flatMap { goal.progress(context: $0) } ?? 0
     }
 
+    // Size reflects the full target. Only growth follows the current balance or elapsed time.
+    static func growthForm(for target: GoalTarget, monthlySavings: Double) -> GrowthForm {
+        let daysPerMonth = Utils.secondsInMonth / 86_400
+        let duration: Double
+        switch target {
+        case .timeframe(let days, let weeks, let months, let years):
+            duration = Double(days) + Double(weeks) * 7
+                + (Double(months) + Double(years) * 12) * daysPerMonth
+        case .money(let amount):
+            guard monthlySavings.isFinite, monthlySavings > 0, amount.isFinite else { return .groundcover }
+            duration = amount / monthlySavings * daysPerMonth
+        }
+
+        switch duration {
+        case ..<4: return .groundcover
+        case ..<14: return .perennial
+        case ..<60: return .shrub
+        case ..<180: return .understory
+        default: return .canopy
+        }
+    }
+
     var gardenEntry: GardenCollection.Entry {
-        .init(id: id, growth: progress, planted: belongsInGarden)
+        .init(id: id, growth: progress, planted: belongsInGarden, form: form)
     }
 }
 

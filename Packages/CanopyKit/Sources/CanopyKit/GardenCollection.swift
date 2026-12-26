@@ -6,11 +6,13 @@ public struct GardenCollection: Sendable {
     public let id: UUID
     public let growth: Double
     public let planted: Bool
+    public let form: GrowthForm?
 
-    public init(id: UUID, growth: Double, planted: Bool) {
+    public init(id: UUID, growth: Double, planted: Bool, form: GrowthForm? = nil) {
       self.id = id
       self.growth = growth
       self.planted = planted
+      self.form = form
     }
 
     fileprivate var key: UInt64 {
@@ -76,7 +78,11 @@ public struct GardenCollection: Sendable {
     var plants: [UUID: Plant] = [:]
     for item in state.assignments {
       guard let entry = current[item.id] else { continue }
-      plants[entry.id] = Plant(id: item.id, species: item.species, growth: entry.growth)
+      // Keep the saved habitat and identity even when a record changes size.
+      let species = entry.form.flatMap { form in
+        Species.allCases.first { $0.form == form && $0.habitat == item.species.habitat }
+      } ?? item.species
+      plants[entry.id] = Plant(id: item.id, species: species, growth: entry.growth)
     }
     var result = Garden(seed: 42)
     var included = Set<UInt64>()
