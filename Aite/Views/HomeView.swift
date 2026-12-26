@@ -1,3 +1,4 @@
+import CanopyKit
 import SwiftUI
 
 struct HomeView: View {
@@ -6,9 +7,6 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
-
-    // CanopyKit's woodland foreground (#477C54).
-    private static let ground = Color(red: 71 / 255, green: 124 / 255, blue: 84 / 255)
 
     let openSettings: () -> Void
 
@@ -35,9 +33,12 @@ struct HomeView: View {
             .offset(y: -insets.top)
         }
         .background(
-            LinearGradient(colors: [Self.ground, Self.ground, Color(red: 0.16, green: 0.33, blue: 0.24)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            TimelineView(.everyMinute) { frame in
+                let ground = GardenView.foregroundColor(at: frame.date)
+                LinearGradient(colors: [ground, ground, Color(red: 0.16, green: 0.33, blue: 0.24)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .ignoresSafeArea()
         )
         .overlay {
             if let lift {
@@ -83,10 +84,13 @@ struct HomeView: View {
         GoalGarden(plants)
             .overlay {
                 ZStack {
-                    LinearGradient(
-                        stops: [.init(color: .clear, location: 0.88), .init(color: Self.ground, location: 1)],
-                        startPoint: .top, endPoint: .bottom
-                    )
+                    TimelineView(.everyMinute) { frame in
+                        let ground = GardenView.foregroundColor(at: frame.date)
+                        LinearGradient(
+                            stops: [.init(color: .clear, location: 0.88), .init(color: ground, location: 1)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    }
                     EllipticalGradient(
                         colors: [Color(red: 0.03, green: 0.16, blue: 0.14).opacity(0.34), .clear],
                         startRadiusFraction: 0.16, endRadiusFraction: 0.55

@@ -10,6 +10,19 @@ import Testing
 @testable import Aite
 
 struct GoalPlantTests {
+    @MainActor
+    @Test func savedPlantingOrderSurvivesReorderingAndEarlierClaims() throws {
+        let plants = (0..<3).map { index in
+            GoalPlant(goal: Goal(name: String(index), target: .money(1), isClaimed: true),
+                      availableSavings: 1, startDate: nil, now: Date()).plant
+        }
+        let saved = try JSONEncoder().encode([plants[2].id, plants[1].id])
+        let restored = GoalGarden.garden(for: plants, order: saved)
+        #expect(restored.plants == [plants[2], plants[1], plants[0]])
+        let updated = try JSONEncoder().encode(restored.plants.map(\.id))
+        #expect(GoalGarden.garden(for: Array(plants.reversed()), order: updated) == restored)
+    }
+
     @Test func growthTracksFundingWithoutChangingSpecies() {
         let goal = Goal(name: "Trip", target: .money(500))
         let first = GoalPlant(goal: goal, availableSavings: 125, startDate: nil, now: Date())

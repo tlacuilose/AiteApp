@@ -75,31 +75,48 @@ struct GoalPlant: Identifiable {
 }
 
 struct GoalGarden: View {
-    private let garden: Garden
+    @AppStorage("gardenPlantingOrder") private var order = Data()
+    private let plants: [Plant]
 
     init(_ goals: [GoalPlant]) {
+        plants = goals.filter(\.belongsInGarden).map(\.plant)
+    }
+
+    // A newly claimed goal can precede older claims in the financial priority list.
+    static func garden(for plants: [Plant], order: Data) -> Garden {
         var garden = Garden(seed: 42)
-        for goal in goals where goal.belongsInGarden {
-            garden.plant(goal.plant)
+        let ids = (try? JSONDecoder().decode([UInt64].self, from: order)) ?? []
+        let current = Dictionary(plants.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        for id in ids {
+            if let plant = current[id] { garden.plant(plant) }
         }
-        self.garden = garden
+        for plant in plants { garden.plant(plant) }
+        return garden
     }
 
     var body: some View {
-        if garden.plotCount == 1 {
-            plot(0)
-        } else {
-            TabView {
-                ForEach(0..<garden.plotCount, id: \.self) { index in
-                    plot(index)
+        let garden = Self.garden(for: plants, order: order)
+        Group {
+            if garden.plotCount == 1 {
+                plot(0, in: garden)
+            } else {
+                TabView {
+                    ForEach(0..<garden.plotCount, id: \.self) { index in
+                        plot(index, in: garden)
+                    }
                 }
+                .tabViewStyle(.page)
+                .indexViewStyle(.page(backgroundDisplayMode: .always))
             }
-            .tabViewStyle(.page)
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+        }
+        .onChange(of: garden.plants.map(\.id), initial: true) { _, ids in
+            if !ids.isEmpty, let data = try? JSONEncoder().encode(ids), data != order {
+                order = data
+            }
         }
     }
 
-    private func plot(_ index: Int) -> some View {
+    private func plot(_ index: Int, in garden: Garden) -> some View {
         GardenView(garden, plot: index)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Garden")
