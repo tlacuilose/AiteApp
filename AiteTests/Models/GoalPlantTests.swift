@@ -11,6 +11,38 @@ import Testing
 @testable import Aite
 
 struct GoalPlantTests {
+    @Test func targetDurationDeterminesMatureSize() {
+        let cases: [(GoalTarget, GrowthForm)] = [
+            (.timeframe(days: 1), .groundcover), (.timeframe(days: 3), .groundcover),
+            (.timeframe(days: 4), .perennial), (.timeframe(days: 13), .perennial),
+            (.timeframe(weeks: 2), .shrub), (.timeframe(days: 59), .shrub),
+            (.timeframe(days: 60), .understory), (.timeframe(days: 179), .understory),
+            (.timeframe(months: 6), .canopy), (.timeframe(years: 1), .canopy),
+            (.money(100), .groundcover), (.money(500), .perennial),
+            (.money(3044), .shrub), (.money(6088), .understory), (.money(20000), .canopy)
+        ]
+        for (target, expected) in cases {
+            #expect(GoalPlant.growthForm(for: target, monthlySavings: 3044) == expected)
+        }
+        #expect(GoalPlant.growthForm(for: .money(100), monthlySavings: 0) == .groundcover)
+    }
+
+    @Test func completedDayReplacesSavedTreeInBothViews() throws {
+        let goal = Goal(name: "One day", target: .timeframe(days: 1))
+        let now = Date()
+        let row = GoalPlant(goal: goal, availableSavings: 0,
+                            startDate: now.addingTimeInterval(-172800), now: now)
+        let old = GardenCollection([.init(id: goal.id, growth: 1, planted: true)])
+        let original = try #require(old.specimen(for: goal.id))
+        let updated = GardenCollection([row.gardenEntry], snapshot: old.snapshot)
+        let plant = try #require(updated.specimen(for: goal.id))
+        #expect(plant.species.form == .groundcover)
+        #expect(plant.species.habitat == original.species.habitat)
+        #expect(plant.id == original.id)
+        #expect(plant.growth == 1)
+        #expect(updated.garden.plants == [plant])
+    }
+
     @MainActor
     @Test func savedPlantingOrderSurvivesReorderingAndEarlierClaims() throws {
         let goals = (0..<3).map { Goal(name: String($0), target: .money(1), isClaimed: true) }
