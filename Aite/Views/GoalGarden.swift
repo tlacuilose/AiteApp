@@ -11,7 +11,7 @@ import SwiftUI
 struct GoalPlant: Identifiable {
     let goal: Goal
     let context: GoalProgressContext?
-    let plant: Plant
+    let progress: Double
     let estimatedCompletionDate: Date?
     let waitingFor: String?
     var id: UUID { goal.id }
@@ -64,62 +64,25 @@ struct GoalPlant: Identifiable {
         }
         self.context = context
 
-        // Use a stable seed so edits, reordering and relaunches preserve each specimen.
-        let seed = goal.id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
-        let species = Species.allCases
-        plant = Plant(
-            id: seed, species: species[Int(seed % UInt64(species.count))],
-            growth: context.flatMap { goal.progress(context: $0) } ?? 0
-        )
+        progress = context.flatMap { goal.progress(context: $0) } ?? 0
+    }
+
+    var gardenEntry: GardenCollection.Entry {
+        .init(id: id, growth: progress, planted: belongsInGarden)
     }
 }
 
+extension EnvironmentValues {
+    @Entry var goalGarden = GardenCollection([])
+}
+
 struct GoalGarden: View {
-    @AppStorage("gardenPlantingOrder") private var order = Data()
-    private let plants: [Plant]
-
-    init(_ goals: [GoalPlant]) {
-        plants = goals.filter(\.belongsInGarden).map(\.plant)
-    }
-
-    // A newly claimed goal can precede older claims in the financial priority list.
-    static func garden(for plants: [Plant], order: Data) -> Garden {
-        var garden = Garden(seed: 42)
-        let ids = (try? JSONDecoder().decode([UInt64].self, from: order)) ?? []
-        let current = Dictionary(plants.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        for id in ids {
-            if let plant = current[id] { garden.plant(plant) }
-        }
-        for plant in plants { garden.plant(plant) }
-        return garden
-    }
+    @Environment(\.goalGarden) private var collection
 
     var body: some View {
-        let garden = Self.garden(for: plants, order: order)
-        Group {
-            if garden.plotCount == 1 {
-                plot(0, in: garden)
-            } else {
-                TabView {
-                    ForEach(0..<garden.plotCount, id: \.self) { index in
-                        plot(index, in: garden)
-                    }
-                }
-                .tabViewStyle(.page)
-                .indexViewStyle(.page(backgroundDisplayMode: .always))
-            }
-        }
-        .onChange(of: garden.plants.map(\.id), initial: true) { _, ids in
-            if !ids.isEmpty, let data = try? JSONEncoder().encode(ids), data != order {
-                order = data
-            }
-        }
-    }
-
-    private func plot(_ index: Int, in garden: Garden) -> some View {
-        GardenView(garden, plot: index)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Garden")
+        GardenPager(collection.garden, pageLabel: Text("Garden"))
+            .overlay { GardenBlend() }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("goalGarden")
     }
 }

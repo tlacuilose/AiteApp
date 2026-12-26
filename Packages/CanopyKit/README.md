@@ -33,6 +33,24 @@ Place GeometryReader in a bounded parent. Half height refers to that parent's av
 
 ![Three automatic gardens, each 393 by 426 points](Previews/HalfPhone.png)
 
+## Collections driven by host records
+
+Pass the complete current list, including records still in progress. The host supplies stable UUIDs, growth and membership. Keep the opaque snapshot in the same storage scope as the records.
+
+```swift
+let entries = records.map {
+    GardenCollection.Entry(id: $0.id, growth: $0.progress, planted: $0.isComplete)
+}
+let collection = GardenCollection(entries, snapshot: savedData)
+if let data = collection.snapshot, data != savedData { save(data) }
+```
+
+Use `collection.specimen(for: id)` for both previews and planted specimens. `PlantIcon(plant)` fits the visible artwork into a list cell. On iOS, `GardenPager(collection.garden, pageLabel: Text("Garden"))` adds paging when needed. Use `GardenBlend()` as its bottom overlay and `GardenBlend(backgroundTo: color)` behind adjacent content.
+
+- New records reserve a species using the automatic planting mix in assignment order. Planting a preview preserves its species even when completion order differs. The visible plot mix can therefore differ from the automatic mix.
+- Membership changes preserve the relative order of remaining plants. A record that leaves the garden keeps its assignment while present in the list. Omit a record only when it is deleted.
+- To upgrade an existing collection, pass the old JSON array of UInt64 plant IDs as `legacyOrder`, or empty Data when the original host stored no order. This imports the original 15-species UUID mapping and landscape seed. A saved snapshot takes precedence. An unreadable or unsupported snapshot returns nil for persistence so the host can keep the original bytes.
+
 ## Public model
 
 ```swift

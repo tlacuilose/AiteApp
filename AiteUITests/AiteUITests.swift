@@ -104,6 +104,23 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testGardenPaging() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testGoalScrolling", "-testGardenPaging"]
+        app.launch()
+        let pages = app.pageIndicators.firstMatch
+        XCTAssertTrue(pages.waitForExistence(timeout: 8))
+        let first = pages.value as? String
+        XCTAssertNotNil(first)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.25))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        XCTAssertNotEqual(first, pages.value as? String)
+        end.press(forDuration: 0.1, thenDragTo: start)
+        XCTAssertEqual(first, pages.value as? String)
+    }
+
+    @MainActor
     func testGardenLayout() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
