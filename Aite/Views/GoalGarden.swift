@@ -13,7 +13,8 @@ struct GoalRowModel: Identifiable {
     let context: GoalProgressContext?
     let progress: Double
     let targetDays: Double
-    let estimatedCompletionDate: Date?
+    private let fundingDate: Date?
+    var estimatedCompletionDate: Date? { goal.showsEstimatedCompletionDate ? fundingDate : nil }
     let waitingFor: String?
     var id: UUID { goal.id }
 
@@ -26,7 +27,7 @@ struct GoalRowModel: Identifiable {
     }
 
     var pendingCompletion: Date? {
-        if let estimatedCompletionDate { return estimatedCompletionDate }
+        if let fundingDate { return fundingDate }
         guard let context, case .timeframe(_, let now) = context,
               case .timeframe(let date) = goal.resolvedTarget(context: context),
               date > now else { return nil }
@@ -39,10 +40,11 @@ struct GoalRowModel: Identifiable {
         return goals.map { goal in
             if goal.follows == nil { reserved = 0 }
             let waiting = goal.follows != nil && previous?.isClaimed == false
+            let funding = savings.fundingDate(for: goal, reserved: reserved)
             let row = GoalRowModel(
                 goal: goal, availableSavings: savings.availableSavings - reserved,
                 startDate: savings.savingsStartDate, now: now, monthlySavings: savings.monthlySavings,
-                estimatedCompletionDate: savings.estimatedCompletionDate(for: goal, reserved: reserved),
+                fundingDate: funding,
                 waitingFor: waiting ? previous?.name : nil
             )
             // Credit and claimed goals have already reduced Available Savings.
@@ -55,9 +57,9 @@ struct GoalRowModel: Identifiable {
     }
 
     init(goal: Goal, availableSavings: Double, startDate: Date?, now: Date,
-         monthlySavings: Double = 0, estimatedCompletionDate: Date? = nil, waitingFor: String? = nil) {
+         monthlySavings: Double = 0, fundingDate: Date? = nil, waitingFor: String? = nil) {
         self.waitingFor = waitingFor
-        self.estimatedCompletionDate = estimatedCompletionDate
+        self.fundingDate = fundingDate
         self.goal = goal
         targetDays = Self.durationInDays(for: goal.target, monthlySavings: monthlySavings)
         let context: GoalProgressContext? = switch goal.target {

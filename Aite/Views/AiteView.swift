@@ -10,6 +10,7 @@ import SwiftUI
 struct AiteView: View {
     @StateObject private var goals: GoalsViewModel
     @StateObject private var savings: SavingsViewModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showingSettings = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let savingsService: SavingsServiceProtocol
@@ -34,7 +35,10 @@ struct AiteView: View {
                 SettingsView(
                     savingsService: savingsService,
                     onUpdate: { savings.loadData() },
-                    onDone: { showingSettings = false }
+                    onDone: {
+                        savings.update(at: Date())
+                        showingSettings = false
+                    }
                 )
                 .transition(reduceMotion ? .opacity : .flip(from: 180))
             } else {
@@ -43,6 +47,15 @@ struct AiteView: View {
                     .environmentObject(savings)
                     .transition(reduceMotion ? .opacity : .flip(from: -180))
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                goals.loadData()
+                savings.loadData()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            if scenePhase == .active { savings.update(at: Date()) }
         }
         .animation(.easeInOut(duration: reduceMotion ? 0.18 : 0.5), value: showingSettings)
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())

@@ -50,9 +50,50 @@ struct SavingsViewModelTests {
         }
     }
 
+    @Test func schedulesVisibleChangesWithoutReloadingStorage() throws {
+        let service = FakeSavingsService()
+        let start = Date(timeIntervalSinceReferenceDate: 750_000_000)
+        try service.setSavingsStartDate(start)
+        try service.setSavingItems([SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth / 1000)])
+        let vm = SavingsViewModel(savingsService: service, goalsService: FakeGoalsService())
+        try service.setSavingItems([])
+        vm.update(at: start)
+        let next = try #require(vm.nextUpdate(currencyUnit: 0.01, deadline: nil))
+        #expect(abs(next.timeIntervalSince(start) - 5) < 0.01)
+        #expect(vm.nextUpdate(currencyUnit: 1, deadline: nil) == start.addingTimeInterval(60))
+        vm.update(at: start.addingTimeInterval(3600))
+        #expect(abs(vm.availableSavings - 3.6) < 0.00001)
+        #expect(vm.elapsedTimeText == Utils.timeIntervalToString(from: start, to: vm.balanceDate))
+        vm.loadData()
+        #expect(vm.availableSavings == 0)
+        vm.update(at: start.addingTimeInterval(3599))
+        #expect(vm.nextUpdate(currencyUnit: 1, deadline: nil) == start.addingTimeInterval(3600))
+    }
+
+    @Test func hiddenEstimatesStillScheduleReadinessAndCreditCoverage() throws {
+        let service = FakeSavingsService()
+        let goals = FakeGoalsService()
+        let start = Date()
+        try service.setSavingsStartDate(start)
+        try service.setSavingItems([SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)])
+        let credit = Goal(name: "Bike", target: .money(0.25), isCredit: true)
+        let trip = Goal(name: "Trip", target: .money(1))
+        try goals.addGoal(credit)
+        let vm = SavingsViewModel(savingsService: service, goalsService: goals)
+        vm.update(at: start)
+        let rows = GoalRowModel.rows([credit, trip], savings: vm, now: start)
+        #expect(rows.allSatisfy { $0.estimatedCompletionDate == nil })
+        #expect(rows[1].pendingCompletion == start.addingTimeInterval(1.25))
+        #expect(vm.nextUpdate(currencyUnit: 0.01, deadline: nil) == start.addingTimeInterval(1))
+        #expect(vm.nextUpdate(currencyUnit: 0.01, deadline: rows[0].pendingCompletion) == start.addingTimeInterval(0.25))
+        vm.update(at: start.addingTimeInterval(1.5))
+        #expect(GoalRowModel.rows([credit, trip], savings: vm, now: vm.balanceDate)[1].progress == 1)
+    }
+
     @Test func startsUnconfigured() {
         let vm = SavingsViewModel(
             savingsService: FakeSavingsService(), goalsService: FakeGoalsService())
+        #expect(vm.nextUpdate(currencyUnit: 0.01, deadline: nil) == nil)
         #expect(vm.savingsStartDate == nil)
         #expect(vm.monthlySavings == 0)
         #expect(vm.availableSavings == 0)

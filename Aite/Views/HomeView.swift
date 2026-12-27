@@ -5,6 +5,7 @@ struct HomeView: View {
     @EnvironmentObject private var goals: GoalsViewModel
     @EnvironmentObject private var savings: SavingsViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.locale) private var locale
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
     @State private var lift: GoalLift?
@@ -15,10 +16,12 @@ struct HomeView: View {
     let openSettings: () -> Void
 
     var body: some View {
-        let goalRows = GoalRowModel.rows(goals.goals, savings: savings, now: Date())
+        let goalRows = GoalRowModel.rows(goals.goals, savings: savings, now: savings.balanceDate)
         let collection = GardenCollection(
             goalRows.map(\.gardenEntry), snapshot: snapshot, legacyOrder: legacyOrder)
         let nextCompletion = goalRows.compactMap(\.pendingCompletion).min()
+        let nextUpdate = scenePhase == .active
+            ? savings.nextUpdate(currencyUnit: currencyUnit, deadline: nextCompletion) : nil
         GeometryReader { proxy in
             let insets = proxy.safeAreaInsets
             let half = (proxy.size.height + insets.top + insets.bottom) / 2
@@ -72,14 +75,15 @@ struct HomeView: View {
             if let updated, updated != snapshot { snapshot = updated }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { savings.loadData() } else { lift = nil }
+            if phase != .active { lift = nil }
         }
-        .task(id: nextCompletion) {
-            guard let nextCompletion else { return }
-            // Wake only at the next deadline. Reloading updates the balance and goal dates together.
-            let delay = max(0, nextCompletion.timeIntervalSinceNow)
-            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-            savings.loadData()
+        .task(id: nextUpdate) {
+            guard let nextUpdate else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, nextUpdate.timeIntervalSinceNow)))
+                try Task.checkCancellation()
+            } catch { return }
+            savings.update(at: Date())
         }
         .sheet(item: $editor) { destination in
             GoalEditorView(goal: destination.item, goals: goals.goals) { goal, detachHead in
@@ -89,6 +93,13 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private var currencyUnit: Double {
+        let code = locale.currency?.identifier ?? "USD"
+        var digits: Int32 = 2
+        CFNumberFormatterGetDecimalInfoForCurrencyCode(code as CFString, &digits, nil)
+        return pow(10.0, -Double(digits))
     }
 
     private var garden: some View {
@@ -148,10 +159,6 @@ struct HomeView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollDisabled(lift != nil)
-            .refreshable {
-                goals.loadData()
-                savings.loadData()
-            }
         }
         .gardenGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
     }
