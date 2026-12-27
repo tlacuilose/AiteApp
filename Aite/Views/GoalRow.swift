@@ -8,7 +8,7 @@ extension GoalRowModel {
 }
 
 private struct GoalProgressBackground: View {
-    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = true
+    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
     @Environment(\.colorScheme) private var scheme
     let item: GoalRowModel
 

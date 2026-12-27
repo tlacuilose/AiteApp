@@ -9,7 +9,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = true
+    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
     @StateObject private var configuration: SavingsConfigurationViewModel
     @State private var editor: EditorDestination<SavingItem>?
     let onUpdate: () -> Void

@@ -190,8 +190,10 @@ final class AiteUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-testLiveSavings"]
         let toggle = app.switches["goalWaterToggle"].firstMatch
-        for (index, expected) in ["1", "0", "1"].enumerated() {
+        for (index, expected) in ["0", "1", "0"].enumerated() {
+            if index == 0 { app.launchArguments.append("-resetTestWaterEffect") }
             app.launch()
+            app.launchArguments.removeAll { $0 == "-resetTestWaterEffect" }
             let settings = app.buttons["Settings"]
             XCTAssertTrue(settings.waitForExistence(timeout: 5))
             settings.tap()
