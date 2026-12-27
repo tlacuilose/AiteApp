@@ -1,0 +1,346 @@
+import CoreMotion
+import SwiftUI
+
+// A driven, damped oscillator for each standing wave in a shallow rectangular tank.
+struct WaterMotion: Equatable {
+    struct Mode: Equatable {
+        var displacement = 0.0
+        var velocity = 0.0
+
+        mutating func advance(target: Double, frequency: Double, damping: Double, dt: Double) {
+            velocity += ((target - displacement) * frequency * frequency - damping * velocity) * dt
+            displacement += velocity * dt
+        }
+    }
+
+    // A crest and its trailing trough travel away from the impact wall.
+    // Mirror the pulse at the far wall so it returns without flipping sign.
+    struct Rebound: Equatable {
+        let fromRight: Bool
+        let strength: Double
+        var age = 0.0
+
+        func height(x: Double, progress: Double) -> Double {
+            let distance = fromRight ? 1 - x : x
+            let travel = age * (0.68 + 1.75 * sqrt(progress))
+            func pulse(_ offset: Double) -> Double {
+                let u = offset / (0.072 + 0.038 * age)
+                guard abs(u) < 4 else { return 0 }
+                return (1 - u * u) * exp(-0.5 * u * u)
+            }
+            let envelope = min(1, age * 22) * exp(-1.75 * age)
+            return 0.13 * strength * envelope * (pulse(distance - travel)
+                + pulse(distance + travel) + 0.72 * pulse(2 - distance - travel))
+        }
+    }
+
+    private var peakSpeed = 0.0
+    private var emittedThisSwing = false
+    private(set) var rebounds: [Rebound] = []
+    // Air follows a slower current than the free surface.
+    var current = Mode()
+    var tilt = Mode()
+    var surge = Mode()
+    var ripple = Mode()
+
+    mutating func advance(gravity: Double, lateral: Double, vertical: Double, elapsed: Double) {
+        let force = min(1, max(-1, gravity + lateral))
+        let dt = min(max(0, elapsed), 0.066)
+        let steps = max(1, Int(ceil(dt * 120)))
+        for _ in 0..<steps {
+            let step = dt / Double(steps)
+            tilt.advance(target: tanh(5 * force), frequency: 12, damping: 7.6, dt: step)
+            for i in rebounds.indices { rebounds[i].age += step }
+            rebounds.removeAll { $0.age > 1.9 }
+            // Release a wave as the rush into a corner slows. A held tilt
+            // and sensor noise should never generate repeated impacts.
+            let speed = tilt.velocity
+            if speed * peakSpeed <= 0 {
+                peakSpeed = 0
+                emittedThisSwing = false
+            }
+            if abs(speed) > abs(peakSpeed) {
+                peakSpeed = speed
+            } else if !emittedThisSwing && abs(peakSpeed) > 2.5 && speed / peakSpeed < 0.55 {
+                if rebounds.count == 3 { rebounds.removeFirst() }
+                rebounds.append(Rebound(fromRight: peakSpeed > 0, strength: min(1, abs(peakSpeed) / 8)))
+                emittedThisSwing = true
+            }
+            current.advance(target: tilt.displacement, frequency: 5, damping: 9, dt: step)
+            surge.advance(target: tanh(2 * vertical), frequency: 21, damping: 8, dt: step)
+            ripple.advance(target: tanh(4 * lateral + tilt.velocity * 0.16), frequency: 26, damping: 11, dt: step)
+        }
+    }
+
+    // Solve for the waterline after clipping at the floor and ceiling.
+    // Heights are normalized, with zero at the floor.
+    func heights(progress: Double, size: CGSize) -> [Double] {
+        let n = 96
+        let aspect = size.width / max(1, size.height)
+        let slope = min(1.15, aspect * 0.14) * tilt.displacement
+        var heights = (0...n).map { i -> Double in
+            let x = Double(i) / Double(n)
+            let edge = min(x, 1 - x) * size.width
+            let meniscus = 2.6 * exp(-edge / 4.2) / max(size.height, 1)
+            let depth = 1.3 - 0.7 * progress
+            let wave = 0.062 * surge.displacement * cos(2 * .pi * x)
+                - 0.044 * ripple.displacement * cos(3 * .pi * x)
+            let roll = (0.006 + 0.016 * (1 - progress)) * tilt.velocity * cos(.pi * x)
+            let echo = rebounds.reduce(0.0) { $0 + $1.height(x: x, progress: progress) }
+            return echo + progress + slope * (x - 0.5) + depth * (wave + roll) + meniscus
+        }
+        var low = -3.0, high = 3.0, shift = 0.0
+        for _ in 0..<22 {
+            var volume = 0.0
+            var free = 0.0
+            for i in heights.indices {
+                let weight = i == 0 || i == n ? 0.5 : 1.0
+                volume += min(1, max(0, heights[i])) * weight
+                if heights[i] > 0 && heights[i] < 1 { free += weight }
+            }
+            let error = progress * Double(n) - volume
+            if abs(error) < 0.00001 { break }
+            if error > 0 { low = shift } else { high = shift }
+            let next = shift + error / max(1, free)
+            let offset = (next > low && next < high ? next : (low + high) / 2) - shift
+            shift += offset
+            for i in heights.indices { heights[i] += offset }
+        }
+        return heights
+    }
+}
+
+@MainActor @Observable
+private final class WaterSensor {
+    static let shared = WaterSensor()
+    private let manager = CMMotionManager()
+    private var users = 0
+    private var state = WaterMotion()
+    private var lastTime: Double?
+    private(set) var surface = WaterMotion()
+
+    func start() {
+        users += 1
+        guard users == 1, manager.isDeviceMotionAvailable else { return }
+        manager.deviceMotionUpdateInterval = 1 / 60
+        manager.startDeviceMotionUpdates(to: .main) { [weak self] sample, _ in
+            guard let self, let sample, self.users > 0 else { return }
+            let orientation = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }?.interfaceOrientation
+            func screen(_ vector: CMAcceleration) -> (Double, Double) {
+                switch orientation {
+                case .landscapeLeft: return (vector.y, -vector.x)
+                case .landscapeRight: return (-vector.y, vector.x)
+                case .portraitUpsideDown: return (-vector.x, -vector.y)
+                default: return (vector.x, vector.y)
+                }
+            }
+            let (gx, _) = screen(sample.gravity)
+            let (ax, ay) = screen(sample.userAcceleration)
+            let dt = sample.timestamp - (lastTime ?? sample.timestamp)
+            lastTime = sample.timestamp
+            state.advance(gravity: gx, lateral: ax, vertical: ay, elapsed: dt)
+            let change = abs(surface.tilt.displacement - state.tilt.displacement)
+                + abs(surface.surge.displacement - state.surge.displacement)
+                + abs(surface.ripple.displacement - state.ripple.displacement)
+                + abs(surface.current.displacement - state.current.displacement)
+            if change > 0.004 || !state.rebounds.isEmpty || !surface.rebounds.isEmpty { surface = state }
+        }
+    }
+
+    func stop() {
+        users -= 1
+        if users == 0 {
+            manager.stopDeviceMotionUpdates()
+            lastTime = nil
+            state = WaterMotion()
+            surface = state
+        }
+    }
+}
+
+struct GoalWater: View {
+    let progress: Double
+    let target: GoalTarget
+    let achieved: Bool
+    let id: UUID
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Group {
+            if progress > 0 {
+                if !reduceMotion && phase == .active && (progress < 1 || achieved) {
+                    animatedWater
+                        .onAppear { WaterSensor.shared.start() }
+                        .onDisappear { WaterSensor.shared.stop() }
+                } else {
+                    water(WaterMotion())
+                }
+            }
+        }
+        // Frost only the water, below the row content and its controls.
+        .blur(radius: achieved ? 1.1 : 1.6)
+        .opacity(0.72)
+        .overlay {
+            LinearGradient(
+                colors: [.white.opacity(0.075), .white.opacity(0.015), .clear, .white.opacity(0.035)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var animatedWater: some View {
+        let motion = WaterSensor.shared.surface
+        if achieved {
+            TimelineView(.animation(minimumInterval: 1 / 24)) { frame in
+                water(motion, time: frame.date.timeIntervalSinceReferenceDate)
+            }
+        } else {
+            water(motion)
+        }
+    }
+
+    private func water(_ motion: WaterMotion, time: Double? = nil) -> some View {
+        let dark = scheme == .dark
+        let tint: Color = switch target {
+        case .money: Color(red: 0.02, green: 0.78, blue: 0.64)
+        case .timeframe: Color(red: 0.08, green: 0.58, blue: 1)
+        }
+        return Canvas { context, size in
+            let w = size.width, h = size.height
+            guard w > 0, h > 0 else { return }
+            let shading = GraphicsContext.Shading.linearGradient(Gradient(colors: [
+                tint.opacity(dark ? 0.12 : 0.09), tint.opacity(dark ? 0.31 : 0.26)
+            ]), startPoint: CGPoint(x: 0, y: h * (1 - progress)), endPoint: CGPoint(x: 0, y: h))
+            if progress >= 1 {
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: shading)
+                if let time {
+                    drawBubbles(in: context, size: size, time: time, motion: motion)
+                }
+                return
+            }
+            let levels = motion.heights(progress: progress, size: size)
+            let points = levels.enumerated().map { i, level in
+                CGPoint(x: w * Double(i) / Double(levels.count - 1), y: h * (1 - level))
+            }
+            var line = Path()
+            line.addLines(points)
+            var pool = line
+            pool.addLine(to: CGPoint(x: w, y: h))
+            pool.addLine(to: CGPoint(x: 0, y: h))
+            pool.closeSubpath()
+            context.fill(pool, with: shading)
+            context.clip(to: pool)
+            // A hard impact traps a few air pockets below the active corner.
+            // Clip them to the actual moving surface as the crest recedes.
+            for hit in motion.rebounds where hit.strength > 0.6 && hit.age < 0.85 {
+                for i in 0..<3 {
+                    let k = Double(i)
+                    let life = (hit.age - k * 0.025) / (0.48 + 0.04 * k)
+                    guard life > 0, life < 1 else { continue }
+                    let distance = 5 + k * 6 + life * (22 + 16 * sin(k * 9))
+                    let x = hit.fromRight ? w - distance : distance
+                    let column = Int(min(1, max(0, x / w)) * Double(points.count - 1))
+                    let surface = max(0, points[column].y)
+                    let depth = (0.14 + 0.04 * k) * h * (1 - life)
+                    let radius = 0.85 + 0.33 * k
+                    bubble(in: context, x: x, y: surface + depth, rx: radius, ry: radius,
+                           opacity: 0.72 * hit.strength * sin(.pi * life))
+                }
+            }
+            // The curved lip catches light. Keep the reflection faint under the labels.
+            let phase = 1.8 * motion.tilt.displacement + motion.surge.displacement + progress * 17
+            let reflection = GraphicsContext.Shading.linearGradient(Gradient(stops: [
+                .init(color: .white.opacity(0.64), location: 0),
+                .init(color: .white.opacity(0.09), location: 0.21),
+                .init(color: .white.opacity(0.05), location: 0.61),
+                .init(color: .white.opacity(0.56), location: 0.86),
+                .init(color: .white.opacity(0.25), location: 1)
+            ]), startPoint: .zero, endPoint: CGPoint(x: w, y: 0))
+            var inner = Path()
+            inner.addLines(points.map { point in
+                let x = point.x / w
+                let depth = 2.5 + 1.1 * sin(x * 12 + phase) + 0.65 * sin(x * 26 - phase)
+                return CGPoint(x: point.x, y: point.y + depth * min(1, max(0, point.y / 4)))
+            })
+            var lip = inner
+            lip.addLine(to: CGPoint(x: w, y: -h * 2))
+            lip.addLine(to: CGPoint(x: 0, y: -h * 2))
+            lip.closeSubpath()
+            context.fill(lip, with: .color(tint.opacity(0.22)))
+            context.stroke(inner, with: .color(.black.opacity(0.10)), lineWidth: 0.7)
+            context.stroke(line, with: reflection, lineWidth: 2.4)
+
+            // Focus light into broken, tapered patches. Fade at the ceiling
+            // so the reflection disappears where the tank is completely full.
+            for band in 0..<2 {
+                let k = Double(band)
+                var upper = [CGPoint]()
+                var lower = [CGPoint]()
+                for (point, level) in zip(points, levels) {
+                    let x = point.x / w
+                    let a = sin(x * 15 + k * 2 + phase)
+                    let b = cos(x * 32 - phase + k)
+                    let depth = max(0, min(1, (1 - level) * h / 6))
+                    let y = point.y + 8 + k * 7 + a * 3 + b * 1.5
+                    let radius = max(0, a - b + 0.3) * depth * 1.6
+                    upper.append(CGPoint(x: point.x, y: y - radius))
+                    lower.append(CGPoint(x: point.x, y: y + radius))
+                }
+                var patch = Path()
+                patch.addLines(upper + lower.reversed())
+                patch.closeSubpath()
+                var light = context
+                light.opacity = 0.24 - k * 0.11
+                light.fill(patch, with: reflection)
+            }
+        }
+    }
+
+    // Deterministic particle paths keep each goal's streams stable through
+    // list reuse. Larger bubbles rise faster and flatten near the top.
+    private func drawBubbles(in context: GraphicsContext, size: CGSize, time: Double, motion: WaterMotion) {
+        let seed = Double(id.uuid.0) / 255
+        let lean = motion.current.displacement
+        let streams = [0.055, 0.17, 0.55, 0.63, 0.96]
+        for (i, stream) in streams.enumerated() {
+            let index = Double(i)
+            let phase = seed + index * 0.618
+            let radius = 1.05 + 1.65 * pow(sin(phase * 12.7), 2)
+            let period = 6.4 - 0.8 * radius
+            let life = (time / period + phase).truncatingRemainder(dividingBy: 1) / 0.72
+            guard life < 1 else { continue }
+            let rise = life * (0.72 + 0.28 * life)
+            let sway = sin(life * 7 + phase * 23) * 2.2
+            let origin = stream * size.width + 7 * sin(phase * 53)
+            let drift = lean * rise * size.height * (0.095 + radius * 0.041)
+            let x = min(size.width - radius, max(radius, origin + sway - drift))
+            let y = max(radius, size.height * (1 - rise))
+            let flatten = max(0, (life - 0.96) / 0.04)
+            let rx = radius * (1 + flatten * 0.45)
+            let ry = radius * (1 - flatten * 0.55)
+            let fade = min(1, life * 9, (1 - life) * 28)
+            let contrast = x > 72 && x < size.width * 0.55 ? 0.32 : 0.82
+            bubble(in: context, x: x, y: y, rx: rx, ry: ry, opacity: fade * contrast)
+        }
+    }
+
+    private func bubble(in context: GraphicsContext, x: Double, y: Double,
+                        rx: Double, ry: Double, opacity: Double) {
+        var light = context
+        light.opacity = opacity
+        let bubble = Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: 2 * rx, height: 2 * ry))
+        light.fill(bubble, with: .linearGradient(Gradient(colors: [
+            .white.opacity(0.35), .black.opacity(0.09), .white.opacity(0.17)
+        ]), startPoint: CGPoint(x: x, y: y - ry), endPoint: CGPoint(x: x, y: y + ry)))
+        light.stroke(bubble, with: .color(.white.opacity(0.43)), lineWidth: 0.55)
+        light.fill(Path(ellipseIn: CGRect(x: x - rx * 0.62, y: y - ry * 0.7,
+                                          width: rx * 0.65, height: ry * 0.5)),
+                   with: .color(.white.opacity(0.9)))
+    }
+}

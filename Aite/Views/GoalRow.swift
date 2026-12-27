@@ -2,20 +2,8 @@ import CanopyKit
 import SwiftUI
 
 extension GoalRowModel {
-    private var progressFill: Color {
-        switch goal.target {
-        case .money: .green.opacity(0.17)
-        case .timeframe: Color(red: 0.94, green: 0.64, blue: 0.22).opacity(0.24)
-        }
-    }
-
     var rowBackground: some View {
-        GeometryReader { proxy in
-            Color.clear
-                .overlay(alignment: .leading) {
-                    progressFill.frame(width: proxy.size.width * progress)
-                }
-        }
+        GoalWater(progress: progress, target: goal.target, achieved: isAchieved, id: id)
     }
 }
 
