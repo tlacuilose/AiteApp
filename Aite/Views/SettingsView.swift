@@ -47,6 +47,7 @@ struct SettingsView: View {
                         .accessibilityIdentifier("goalWaterToggle")
                 } header: {
                     Text("Effects")
+                        .textCase(nil)
                 } footer: {
                     Text("Show goal progress as water that moves when you tilt your device.")
                 }

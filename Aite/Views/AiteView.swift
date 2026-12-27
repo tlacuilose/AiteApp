@@ -12,7 +12,6 @@ struct AiteView: View {
     @StateObject private var savings: SavingsViewModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingSettings = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let savingsService: SavingsServiceProtocol
 
     init(
@@ -30,59 +29,28 @@ struct AiteView: View {
     }
 
     var body: some View {
-        ZStack {
-            if showingSettings {
+        HomeView(openSettings: { showingSettings = true })
+            .environmentObject(goals)
+            .environmentObject(savings)
+            .sheet(isPresented: $showingSettings, onDismiss: {
+                savings.update(at: Date())
+            }) {
                 SettingsView(
                     savingsService: savingsService,
                     onUpdate: { savings.loadData() },
-                    onDone: {
-                        savings.update(at: Date())
-                        showingSettings = false
-                    }
+                    onDone: { showingSettings = false }
                 )
-                .transition(reduceMotion ? .opacity : .flip(from: 180))
-            } else {
-                HomeView(openSettings: { showingSettings = true })
-                    .environmentObject(goals)
-                    .environmentObject(savings)
-                    .transition(reduceMotion ? .opacity : .flip(from: -180))
+                .presentationDragIndicator(.visible)
             }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                goals.loadData()
-                savings.loadData()
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    goals.loadData()
+                    savings.loadData()
+                }
             }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            if scenePhase == .active { savings.update(at: Date()) }
-        }
-        .animation(.easeInOut(duration: reduceMotion ? 0.18 : 0.5), value: showingSettings)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-    }
-}
-
-private extension AnyTransition {
-    static func flip(from angle: Double) -> AnyTransition {
-        .modifier(active: FlipFace(angle: angle), identity: FlipFace(angle: 0))
-    }
-}
-
-private struct FlipFace: ViewModifier, Animatable {
-    var angle: Double
-
-    var animatableData: Double {
-        get { angle }
-        set { angle = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .background(Color(uiColor: .systemGroupedBackground))
-            .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
-            .opacity(abs(angle) < 90 ? 1 : 0)
-            .allowsHitTesting(angle == 0)
-            .accessibilityHidden(abs(angle) >= 90)
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                if scenePhase == .active { savings.update(at: Date()) }
+            }
     }
 }
 
