@@ -78,10 +78,10 @@ extension Art {
     }
   }
 
-  func roots(_ q: Site.Placement, in site: Site) {
+  func roots(_ q: Site.Placement, in plan: ScenePlan) {
     c.saveGState()
     defer { c.restoreGState() }
-    site.clipToSoil(c)
+    plan.site.clipToSoil(c, approaches: plan.approaches)
     var d = Dice(seed: q.plant.id &+ 57)
     let r = q.radius * (0.5 + 0.5 * q.plant.growth)
     for _ in 0..<28 {
@@ -99,20 +99,38 @@ extension Art {
 }
 
 extension Art {
-  func fireflies(_ site: Site, _ light: Light, _ time: Double) {
-    guard light.night > 0 else { return }
-    var d = Dice(seed: site.seed &+ 811)
-    let u = min(site.width, site.height) / 400
-    for i in 0..<22 {
-      let phase = Double(i) * 3.7
-      let pulse = pow(max(0, sin(time * (0.8 + d.unit()) + phase)), 3) * light.night
-      let x = site.width * (0.5 + (i.isMultiple(of: 2) ? 1 : -1) * (0.24 + d.unit() * 0.22))
-      let y = site.ground(0.02 + d.unit() * 0.78)
-      let a = x + 10 * u * sin(time * 0.61 + phase)
-      let b = y + 6 * u * cos(time * 0.86 + phase)
+  func fireflies(_ plan: ScenePlan, _ frame: MotionFrame) {
+    guard frame.light.night > 0 else { return }
+    for item in plan.lights {
+      let glow = frame.glow(item)
+      guard glow.opacity > 0.001 else { continue }
       for r in [6.0, 3, 1.3] {
-        oval(a, b, r * u, r * u, 0xfff8a3, pulse * (r < 2 ? 1 : 0.15))
+        oval(
+          glow.x, glow.y, r * item.scale, r * item.scale, 0xfff8a3,
+          glow.opacity * (r < 2 ? 1 : 0.15))
       }
     }
+  }
+}
+
+extension Art {
+  func atmosphere(_ plan: ScenePlan, _ frame: MotionFrame) {
+    let light = frame.light
+    let horizon = plan.site.ground(0)
+    if light.night > 0,
+      let gradient = CGGradient(
+        colorsSpace: CGColorSpaceCreateDeviceRGB(),
+        colors: [rgb(0x0c133b, 0), rgb(0x0c133b, light.night * light.night * 0.69)] as CFArray,
+        locations: nil)
+    {
+      c.drawLinearGradient(
+        gradient, start: pt(0, horizon * 0.45), end: pt(0, horizon * 0.84),
+        options: .drawsAfterEndLocation)
+    }
+    if light.warmth > 0 {
+      c.setFillColor(rgb(0xff9500, light.warmth * 0.12))
+      c.fill(CGRect(origin: .zero, size: plan.size))
+    }
+    fireflies(plan, frame)
   }
 }

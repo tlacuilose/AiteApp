@@ -12,89 +12,100 @@ public struct GardenView: View {
 
   let garden: Garden
   let plot: Int
-  public init(_ garden: Garden, plot: Int = 0) {
+  private let viewport: GardenViewport
+  private let diagnostics: Bool
+  /// Optional normalized area reserved for host content, in top-left coordinates.
+  public init(_ garden: Garden, plot: Int = 0, avoiding overlay: CGRect? = nil) {
+    self.init(garden, plot: plot, viewport: GardenViewport(exclusions: overlay.map { [$0] } ?? []))
+  }
+  public init(_ garden: Garden, plot: Int = 0, viewport: GardenViewport, diagnostics: Bool = false)
+  {
+    self.viewport = viewport
+    self.diagnostics = diagnostics
     self.garden = garden
     self.plot = plot
   }
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.scenePhase) private var phase
+  var selected = true
+  private var moment: GardenMoment?
+
+  public func frozen(at moment: GardenMoment?) -> Self {
+    var copy = self
+    copy.moment = moment
+    return copy
+  }
 
   public var body: some View {
     GeometryReader { proxy in
-      let site = garden.site(proxy.size, plot)
-      let placements = site.layout(garden.specimens(in: plot))
-      let moving = !reduceMotion && phase == .active
-      TimelineView(.animation(minimumInterval: moving ? 1.0 / 15 : 60, paused: phase != .active)) {
-        frame in
-        let light = Light(frame.date)
-        let time = moving ? frame.date.timeIntervalSinceReferenceDate : 0
+      let plan = garden.scene(size: proxy.size, plot: plot, viewport: viewport)
+      let site = plan.site
+      MotionTimeline(site: site, selected: selected, moment: moment) { sample in
+        let light = sample.light
         ZStack {
           Canvas { graphics, _ in
-            graphics.withCGContext { Art(c: $0).sky(site, light, time) }
+            graphics.withCGContext { Art(c: $0).sky(site, light, sample.time ?? 0) }
           }
-          Terrain(site: site).equatable()
-          if site.stage >= 2 {
+          Terrain(plan: plan).equatable()
+          if site.features.contains(.pond) {
             Canvas { graphics, _ in
-              graphics.withCGContext { Art(c: $0).pondDetails(site, time: time) }
+              graphics.withCGContext { Art(c: $0).pondDetails(site, frame: sample) }
             }
           }
-          ForEach(placements, id: \.plant.id) { q in
-            if q.plant.tier < 3 {
+          ForEach(plan.layers) { layer in
+            switch layer {
+            case .structure(let prop):
               Canvas { graphics, _ in
-                graphics.withCGContext { Art(c: $0).bed(q, in: site) }
+                graphics.withCGContext { Art(c: $0).structure(prop) }
+              }
+            case .plant(let q):
+              let pivot = sample.pivot(q)
+              Canvas { graphics, _ in
+                guard let plant = graphics.resolveSymbol(id: q.plant.id) else { return }
+                if q.plant.tier >= 3 && sample.time != nil {
+                  var base = graphics
+                  let lower = Path(CGRect(x: 0, y: pivot, width: site.width, height: site.height))
+                  let upper = Path(CGRect(x: 0, y: 0, width: site.width, height: pivot))
+                  base.clip(to: lower, style: FillStyle(antialiased: false))
+                  base.draw(plant, at: .zero, anchor: .topLeading)
+                  graphics.clip(to: upper, style: FillStyle(antialiased: false))
+                }
+                graphics.concatenate(sample.transform(q))
+                graphics.draw(plant, at: .zero, anchor: .topLeading)
+              } symbols: {
+                Specimen(q: q).equatable().frame(width: site.width, height: site.height).tag(
+                  q.plant.id)
+              }
+              Canvas { graphics, _ in
+                graphics.withCGContext { Art(c: $0).roots(q, in: plan) }
               }
             }
-            let bend = moving ? q.wind(time) : 0
+          }
+          if !plan.visitors.isEmpty {
             Canvas { graphics, _ in
-              guard let plant = graphics.resolveSymbol(id: q.plant.id) else { return }
-              // Shear inside the drawing, keeping the layout and accessibility bounds fixed.
-              graphics.concatenate(
-                CGAffineTransform(a: 1, b: 0, c: bend, d: 1, tx: -bend * q.y, ty: 0))
-              graphics.draw(plant, at: .zero, anchor: .topLeading)
-            } symbols: {
-              Specimen(q: q).equatable().frame(width: site.width, height: site.height).tag(
-                q.plant.id)
-            }
-            Canvas { graphics, _ in
-              graphics.withCGContext { Art(c: $0).roots(q, in: site) }
+              graphics.withCGContext { Art(c: $0).wildlife(plan, frame: sample) }
             }
           }
         }
         .overlay {
-          let shade = Color(red: 0.045, green: 0.075, blue: 0.23).opacity(
-            light.night * light.night * 0.69)
-          LinearGradient(
-            stops: [
-              .init(color: .clear, location: site.horizon * 0.45),
-              .init(color: shade, location: site.horizon * 0.84),
-              .init(color: shade, location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-          Color.orange.opacity(light.warmth * 0.12)
           Canvas { graphics, _ in
-            graphics.withCGContext { Art(c: $0).fireflies(site, light, time) }
+            graphics.withCGContext {
+              Art(c: $0).atmosphere(plan, sample)
+              if diagnostics { plan.inspect(in: $0) }
+            }
           }
         }
         .clipped()
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text("\(garden.habitat.name), \(garden.specimens(in:plot).count) plants"))
+      .accessibilityLabel(Text("\(site.habitat.name), \(garden.specimens(in:plot).count) plants"))
     }
   }
 }
 
-extension Site.Placement {
-  func wind(_ time: Double) -> Double {
-    let gust = sin(time * 1.45 - x * 0.009) + 0.4 * sin(time * 2.4 - x * 0.017)
-    let flutter = sin(time * 3.6 + Double(plant.id % 100))
-    return (gust + flutter * 0.28) * (plant.tier < 2 ? 0.047 : 0.018)
-  }
-}
-
 private struct Terrain: View, Equatable {
-  let site: Site
+  let plan: ScenePlan
   var body: some View {
     Canvas { graphics, _ in
-      graphics.withCGContext { Art(c: $0).terrain(site) }
+      graphics.withCGContext { Art(c: $0).ground(plan) }
     }
   }
 }
@@ -171,28 +182,74 @@ extension Plant {
       min(size.width / 620, size.height / 540) / self.size)
   }
 }
-extension Garden {
-  func site(_ size: CGSize, _ plot: Int) -> Site {
-    Site(
-      width: size.width, height: size.height, seed: seed &+ UInt64(clamping: plot) &* 701,
-      habitat: habitat, stage: features.count)
+extension Art {
+  func ground(_ plan: ScenePlan) {
+    terrain(plan)
+    for q in plan.placements { bed(q, in: plan) }
   }
+}
 
-  /// Draw into a top-left origin context. Each plot contains up to ten specimens.
-  public func draw(in c: CGContext, size: CGSize, plot: Int = 0) {
+extension Garden {
+  /// Draw a reproducible noon scene in a top-left coordinate system.
+  public func draw(in c: CGContext, size: CGSize, plot: Int = 0, viewport: GardenViewport = .full) {
+    scene(size: size, plot: plot, viewport: viewport).draw(in: c)
+  }
+}
+
+extension ScenePlan {
+  public func draw(in c: CGContext, diagnostics: Bool = false, moment: GardenMoment? = nil) {
     guard size.width > 0, size.height > 0 else { return }
     c.saveGState()
     defer { c.restoreGState() }
     c.clip(to: CGRect(origin: .zero, size: size))
-    let site = site(size, plot)
     let art = Art(c: c)
-    art.sky(site, Light(hour: 12), 0)
-    art.terrain(site)
-    art.pondDetails(site, time: nil)
-    for q in site.layout(specimens(in: plot)) {
-      art.bed(q, in: site)
-      art.planting(q)
-      art.roots(q, in: site)
+    let sample = MotionFrame(site, time: moment?.seconds, light: Light(hour: moment?.hour ?? 12))
+    art.sky(site, sample.light, sample.time ?? 0)
+    art.ground(self)
+    art.pondDetails(site, frame: sample)
+    for layer in layers {
+      switch layer {
+      case .plant(let q):
+        c.saveGState()
+        if q.plant.tier >= 3 && sample.time != nil {
+          let pivot = sample.pivot(q)
+          c.saveGState()
+          c.clip(to: CGRect(x: 0, y: pivot, width: size.width, height: size.height))
+          art.planting(q)
+          c.restoreGState()
+          c.clip(to: CGRect(x: 0, y: 0, width: size.width, height: pivot))
+        }
+        c.concatenate(sample.transform(q))
+        art.planting(q)
+        c.restoreGState()
+        art.roots(q, in: self)
+      case .structure(let prop): art.structure(prop)
+      }
     }
+    art.wildlife(self, frame: sample)
+    art.atmosphere(self, sample)
+    if diagnostics { inspect(in: c) }
+  }
+
+  func inspect(in c: CGContext) {
+    c.saveGState()
+    defer { c.restoreGState() }
+    func outline(_ rect: CGRect, _ color: Int) {
+      c.setFillColor(rgb(color, 0.09))
+      c.fill(rect)
+      c.setStrokeColor(rgb(color))
+      c.stroke(rect, width: 1)
+    }
+    for rect in areas.quiet { outline(rect, 0x8291e3) }
+    for rect in areas.exclusions { outline(rect, 0xac2053) }
+    for q in placements {
+      for rect in q.occupied { outline(rect, 0x00614e) }
+      c.setFillColor(rgb(0xfffddd))
+      c.fillEllipse(in: CGRect(x: q.x - 2, y: q.y - 2, width: 4, height: 4))
+    }
+    if let deckBounds { outline(deckBounds, 0xffb420) }
+    for a in structures + visitors { outline(a.bounds, 0xffb420) }
+    for rect in approaches { outline(rect, 0xffffda) }
+    for a in lights { outline(a.bounds, 0xeafa6b) }
   }
 }

@@ -1,5 +1,13 @@
 import SwiftUI
 
+extension GardenCollection {
+  @ViewBuilder public func icon(for id: UUID) -> some View {
+    if let plant = specimen(for: id) {
+      PlantIcon(plant).scaleEffect(0.6 + 0.1 * CGFloat(plant.species.form.rawValue))
+    }
+  }
+}
+
 public struct PlantIcon: View {
   let plant: Plant
 
@@ -62,13 +70,32 @@ public struct PlantIcon: View {
   public struct GardenPager: View {
     let garden: Garden
     private let pageLabel: Text?
-    public init(_ garden: Garden, pageLabel: Text? = nil) {
+    private let viewport: GardenViewport
+    private let selection: Binding<Int>?
+    @State private var localPage = 0
+    public init(_ garden: Garden, pageLabel: Text? = nil, avoiding overlay: CGRect? = nil) {
+      self.init(
+        garden, pageLabel: pageLabel,
+        viewport: GardenViewport(exclusions: overlay.map { [$0] } ?? []))
+    }
+    public init(
+      _ garden: Garden, pageLabel: Text? = nil, viewport: GardenViewport,
+      selection: Binding<Int>? = nil
+    ) {
+      self.selection = selection
+      self.viewport = viewport
       self.garden = garden
       self.pageLabel = pageLabel
     }
 
+    private func pageView(_ index: Int) -> GardenView {
+      var view = GardenView(garden, plot: index, viewport: viewport)
+      view.selected = garden.plotCount == 1 || (selection?.wrappedValue ?? localPage) == index
+      return view
+    }
+
     @ViewBuilder private func page(_ index: Int) -> some View {
-      let view = GardenView(garden, plot: index)
+      let view = pageView(index)
       if let pageLabel {
         view.accessibilityElement(children: .ignore).accessibilityLabel(pageLabel)
       } else {
@@ -80,9 +107,9 @@ public struct PlantIcon: View {
       if garden.plotCount == 1 {
         page(0)
       } else {
-        TabView {
+        TabView(selection: selection ?? $localPage) {
           ForEach(0..<garden.plotCount, id: \.self) { index in
-            page(index)
+            page(index).ignoresSafeArea(.container, edges: .top).tag(index)
           }
         }
         .tabViewStyle(.page)
@@ -109,5 +136,34 @@ public struct GardenBlend: View {
       }
     }
     .allowsHitTesting(false)
+  }
+}
+
+private struct ForegroundBounds: PreferenceKey {
+  static var defaultValue: [Anchor<CGRect>] { [] }
+  static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+    value.append(contentsOf: nextValue())
+  }
+}
+
+extension View {
+  /// Measure host content without a state update, a screen-size assumption or a layout loop.
+  public func gardenExclusion() -> some View {
+    anchorPreference(key: ForegroundBounds.self, value: .bounds) { [$0] }
+  }
+
+  public func gardenBackground<Background: View>(
+    padding: CGFloat = 4, @ViewBuilder content: @escaping (GardenViewport) -> Background
+  ) -> some View {
+    backgroundPreferenceValue(ForegroundBounds.self) { anchors in
+      GeometryReader { proxy in
+        let transform = CGAffineTransform(
+          scaleX: 1 / max(1, proxy.size.width), y: 1 / max(1, proxy.size.height))
+        let rects = anchors.map {
+          proxy[$0].insetBy(dx: -padding, dy: -padding).applying(transform)
+        }
+        content(GardenViewport(exclusions: rects))
+      }
+    }
   }
 }

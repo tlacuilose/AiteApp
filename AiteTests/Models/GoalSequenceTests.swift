@@ -75,14 +75,14 @@ struct GoalSequenceTests {
         try service.saveGoals(chain)
         let summary = SavingsViewModel(savingsService: savings, goalsService: service)
         let vm = GoalsViewModel(goalsService: service, onGoalsChanged: summary.loadData)
-        let before = GoalPlant.rows(vm.goals, savings: summary, now: Date())
+        let before = GoalRowModel.rows(vm.goals, savings: summary, now: Date())
         #expect(abs(summary.availableSavings - 550) < 0.01)
         #expect(abs(before[1].progress - 50.0 / 300) < 0.001)
         #expect(abs(before[2].progress - 550.0 / 600) < 0.001)
         let date = try #require(before[1].estimatedCompletionDate)
         #expect(abs(date.timeIntervalSinceNow - 2.5 * Utils.secondsInMonth) < 1)
         try vm.claimGoal(bike, context: .money(availableSavings: summary.availableSavings))
-        let after = GoalPlant.rows(vm.goals, savings: summary, now: Date())
+        let after = GoalRowModel.rows(vm.goals, savings: summary, now: Date())
         #expect(abs(summary.availableSavings - 50) < 0.01)
         #expect(abs(after[1].progress - before[1].progress) < 0.001)
         let newDate = try #require(after[1].estimatedCompletionDate)
@@ -100,10 +100,10 @@ struct GoalSequenceTests {
         try service.saveGoals(chain)
         let vm = GoalsViewModel(goalsService: service)
         let summary = SavingsViewModel(savingsService: savings, goalsService: service)
-        let row = GoalPlant.rows(vm.goals, savings: summary, now: Date())[1]
+        let row = GoalRowModel.rows(vm.goals, savings: summary, now: Date())[1]
         let context = try #require(row.context)
         #expect(row.goal.status(context: context) == .waiting)
-        #expect(!row.belongsInGarden)
+        #expect(!row.isAchieved)
         #expect(throws: GoalClaimError.self) { try vm.claimGoal(row.goal, context: context) }
         try vm.claimGoal(bike, context: .money(availableSavings: 1000))
         try vm.claimGoal(vm.goals[1], context: .money(availableSavings: 500))
@@ -119,7 +119,7 @@ struct GoalSequenceTests {
         let chain = try [credit, camera].placing(camera, at: .follows(credit.id))
         try service.saveGoals(chain)
         let summary = SavingsViewModel(savingsService: savings, goalsService: service)
-        let rows = GoalPlant.rows(chain, savings: summary, now: Date())
+        let rows = GoalRowModel.rows(chain, savings: summary, now: Date())
         #expect(abs(summary.availableSavings + 200) < 0.01)
         let estimate = try #require(rows[1].estimatedCompletionDate)
         #expect(abs(estimate.timeIntervalSinceNow - 500.0 / 300 * Utils.secondsInMonth) < 1)
@@ -128,7 +128,7 @@ struct GoalSequenceTests {
 
     @Test func dragPreservesGrabPointAcrossDropZones() {
         let bounds = CGRect(x: 20, y: 200, width: 320, height: 80)
-        let item = GoalPlant(goal: camera, availableSavings: 550, startDate: nil, now: Date())
+        let item = GoalRowModel(goal: camera, availableSavings: 550, startDate: nil, now: Date())
         let lift = GoalLift(item: item, bounds: bounds, frames: [camera.id: bounds])
         lift.translation = CGSize(width: -145, height: 93)
         #expect(lift.center == CGPoint(x: 35, y: 333))
@@ -146,7 +146,7 @@ struct GoalSequenceTests {
         let top = CGRect(x: 0, y: 0, width: 320, height: 80)
         let bottom = top.offsetBy(dx: 0, dy: 80)
         let frames = [bike.id: top, camera.id: bottom]
-        let item = GoalPlant(goal: camera, availableSavings: 550, startDate: nil, now: Date())
+        let item = GoalRowModel(goal: camera, availableSavings: 550, startDate: nil, now: Date())
         let lift = GoalLift(item: item, bounds: bottom, frames: frames)
         lift.translation.height = -80
         #expect(lift.proposal(at: CGPoint(x: 160, y: 40), goals: rows) == .follows(bike.id))
@@ -156,7 +156,7 @@ struct GoalSequenceTests {
         #expect(lift.proposal(at: CGPoint(x: 160, y: 5), goals: rows) == .beforeGroup(bike.id))
         #expect(lift.proposal(at: CGPoint(x: 160, y: -10), goals: rows) == nil)
         let linked = try rows.placing(camera, at: .follows(bike.id))
-        let follower = GoalPlant(goal: linked[1], availableSavings: 50, startDate: nil, now: Date())
+        let follower = GoalRowModel(goal: linked[1], availableSavings: 50, startDate: nil, now: Date())
         let last = GoalLift(item: follower, bounds: bottom, frames: frames)
         #expect(last.proposal(at: CGPoint(x: 160, y: 155), goals: linked) == nil)
         last.translation.height = 35

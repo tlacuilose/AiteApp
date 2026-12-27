@@ -471,6 +471,16 @@
         }
       }
     },
+    "Garden guide" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía del jardín"
+          }
+        }
+      }
+    },
     "Goals" : {
       "localizations" : {
         "es" : {

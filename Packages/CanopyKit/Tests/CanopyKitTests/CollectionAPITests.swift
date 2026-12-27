@@ -10,7 +10,9 @@ final class CollectionAPITests: XCTestCase {
   }
 
   func testUpgradeMatchesOriginalAcrossPlotsAndPendingPreviews() throws {
-    let entries = (0..<256).map { Entry(id: id($0), growth: Double($0) / 256, planted: $0 % 3 != 0) }
+    let entries = (0..<256).map {
+      Entry(id: id($0), growth: Double($0) / 256, planted: $0 % 3 != 0)
+    }
     // Reference implementation from the original client, including its ordering behavior.
     let old = entries.map { entry -> Plant in
       let key = entry.id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
@@ -20,7 +22,7 @@ final class CollectionAPITests: XCTestCase {
     let active = zip(entries, old).filter { $0.0.planted }.map(\.1)
     let prior = Array(active.dropLast(3).reversed())
     for order in [prior, []] {
-      var expected = Garden(seed: 42)
+      var expected = Garden(seed: 42, layoutVersion: .legacy)
       for plant in order + active { expected.plant(plant) }
       let legacy = order.isEmpty ? Data() : try JSONEncoder().encode(order.map(\.id) + [0])
       let imported = GardenCollection(entries, legacyOrder: legacy)
@@ -60,10 +62,12 @@ final class CollectionAPITests: XCTestCase {
     let planted = GardenCollection([full, old], snapshot: pending.snapshot)
     XCTAssertEqual(planted.garden.plants, start.garden.plants + [expected])
     let undone = GardenCollection([old, preview], snapshot: planted.snapshot)
-    XCTAssertEqual(undone.snapshot, pending.snapshot)
+    XCTAssertEqual(undone.garden.developmentPoints, planted.garden.developmentPoints)
+    XCTAssertEqual(undone.garden.plants, start.garden.plants)
     let removed = GardenCollection([old], snapshot: undone.snapshot)
     XCTAssertNil(removed.specimen(for: preview.id))
-    XCTAssertEqual(removed.snapshot, start.snapshot)
+    XCTAssertEqual(removed.garden.developmentPoints, planted.garden.developmentPoints)
+    XCTAssertEqual(removed.garden.plants, start.garden.plants)
   }
 
   func testUnknownSnapshotIsNotOverwritten() {

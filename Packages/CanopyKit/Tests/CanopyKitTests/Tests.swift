@@ -41,10 +41,12 @@ final class Tests: XCTestCase {
         var garden = Garden(seed: UInt64(seed))
         for n in 0..<10 {
           garden.plant(Plant(id: UInt64(n), species: Species(rawValue: 12 + habitat.rawValue)!))
-          XCTAssertEqual(garden.features.count, habitat.stage(n + 1))
+          XCTAssertEqual(garden.district(in: 0).points, (n + 1) * 12)
         }
         for (w, h) in [(393.0, 426.0), (320, 284), (768, 300), (393, 852)] {
-          let site = Site(width: w, height: h, seed: garden.seed, habitat: habitat, stage: 5)
+          let site = Site(
+            width: w, height: h, seed: garden.seed, habitat: habitat,
+            features: [.path, .pond, .stream, .viewingDeck, .waterLilies])
           let layout = site.layout(garden.plants)
           XCTAssertEqual(layout.count, 10)
           for p in layout {
@@ -91,13 +93,14 @@ final class Tests: XCTestCase {
       for seed: UInt64 in [0, 7, 42, 121] {
         func row(_ stage: Int, _ depth: Double) -> Data {
           let site = Site(
-            width: Double(w), height: Double(h), seed: seed, habitat: .meadow, stage: stage)
+            width: Double(w), height: Double(h), seed: seed, habitat: .meadow,
+            features: Set([GardenFeature.path, .pond, .stream].prefix(stage)))
           let c = CGContext(
             data: nil, width: w, height: 1, bitsPerComponent: 8, bytesPerRow: w * 4,
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
           c.translateBy(x: 0, y: -site.ground(depth))
-          Art(c: c).terrain(site)
+          Art(c: c).terrain(site.plan([]))
           return Data(bytes: c.data!, count: w * 4)
         }
         for (before, after) in [(0, 1), (2, 3)] {
@@ -108,16 +111,19 @@ final class Tests: XCTestCase {
     }
   }
 
-  func testSoilMaskAndBridgeApproach() {
+  func testSoilMaskAndDeckApproach() {
     for seed in 0..<32 {
       for habitat in Habitat.allCases {
-        let pond = Site(width: 393, height: 426, seed: UInt64(seed), habitat: habitat, stage: 2)
+        let pond = Site(
+          width: 393, height: 426, seed: UInt64(seed), habitat: habitat, features: [.path, .pond])
         let t = pond.walkStart
         for side in [-1.0, 1.0] {
           let end = pt(pond.walkCenter(t) + side * pond.radius(t), pond.ground(t))
           XCTAssertTrue(pond.pond(1.09).contains(end))
         }
-        let site = Site(width: 393, height: 426, seed: UInt64(seed), habitat: habitat, stage: 5)
+        let site = Site(
+          width: 393, height: 426, seed: UInt64(seed), habitat: habitat,
+          features: [.path, .pond, .stream, .viewingDeck, .waterLilies])
         let c = CGContext(
           data: nil, width: 393, height: 426, bitsPerComponent: 8, bytesPerRow: 393 * 4,
           space: CGColorSpaceCreateDeviceRGB(),
@@ -136,7 +142,7 @@ final class Tests: XCTestCase {
         XCTAssertFalse(
           soil((site.center + 0.032 * sin(2.5 + site.phase)) * site.width, site.pondCenter / 2))
         XCTAssertTrue(soil(5, 0.7))
-        XCTAssertEqual(site.walkStart, site.bridgeLanding)
+        XCTAssertEqual(site.walkStart, site.deckLanding)
         XCTAssertEqual(
           abs(site.trail(site.walkStart) - site.center * site.width), site.width * site.water * 0.9,
           accuracy: 0.0001)
@@ -144,10 +150,12 @@ final class Tests: XCTestCase {
     }
   }
 
-  func testDenseGardensKeepRootsDryAndBridgeVisible() {
+  func testDenseGardensKeepRootsDryAndDeckVisible() {
     for (w, h) in [(393.0, 426.0), (213, 462), (540, 203)] {
       for seed: UInt64 in [42, 574, 781, 843] + Array(0..<24) {
-        let site = Site(width: w, height: h, seed: seed, habitat: .bank, stage: 5)
+        let site = Site(
+          width: w, height: h, seed: seed, habitat: .bank,
+          features: [.path, .pond, .stream, .viewingDeck, .waterLilies])
         var dice = Dice(seed: seed)
         let plants = (0..<10).map { i in
           Plant(id: dice.next(), species: Species(rawValue: 9 + i % 6)!)
@@ -165,7 +173,7 @@ final class Tests: XCTestCase {
               pond.contains(root) || channel.contains(root) || path.contains(root), label)
           }
           if q.y >= site.ground(site.pondCenter - site.pondDepth)
-            && q.y - 2.1 * q.radius <= site.ground(site.bridgeLanding)
+            && q.y - 2.1 * q.radius <= site.ground(site.deckLanding)
           {
             XCTAssertGreaterThan(
               abs(q.x - site.center * w) - q.radius, 0.55 * site.water * w, label)
@@ -183,7 +191,7 @@ final class Tests: XCTestCase {
         garden.plant(Plant(id: 73, species: species, growth: 0.8))
         let size = CGSize(width: 393, height: 426)
         let first = garden.site(size, 0).layout(garden.plants)[0]
-        XCTAssertEqual(garden.features.count, species.habitat.stage(1))
+        XCTAssertEqual(garden.developmentPoints, 4)
         XCTAssertGreaterThanOrEqual(first.members.count, 3)
         XCTAssertTrue(
           first.members.allSatisfy { $0.plant.species == species && $0.plant.growth == 0.8 })
@@ -255,7 +263,8 @@ final class Tests: XCTestCase {
     c.scaleBy(x: 1, y: -1)
     for (seed, species) in [(674, Species.oak), (727, .magnolia), (780, .alder)] {
       let site = Site(
-        width: Double(w), height: Double(h), seed: UInt64(seed), habitat: species.habitat, stage: 5)
+        width: Double(w), height: Double(h), seed: UInt64(seed), habitat: species.habitat,
+        features: [.path, .pond, .stream, .viewingDeck, .waterLilies])
       var dice = Dice(seed: site.seed)
       let plants = (0..<10).map { _ in Plant(id: dice.next(), species: species) }
       let grove = site.layout(plants)

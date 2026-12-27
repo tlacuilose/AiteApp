@@ -25,6 +25,18 @@ struct Studio: View {
     for _ in 0..<6 { garden.plant() }
     return garden
   }
+  static func example(_ habitat: Habitat, _ tier: GardenTier) -> Garden {
+    var garden = Garden(seed: 42)
+    for index in 0..<tier.rawValue {
+      let remaining = tier.rawValue - garden.developmentPoints
+      if remaining == 0 { break }
+      let form = GrowthForm.allCases.last { $0.contribution <= min(remaining, index + 1) }!
+      let species = Species.allCases.first { $0.form == form && $0.habitat == habitat }!
+      garden.plant(Plant(id: UInt64(index + 1), species: species))
+    }
+    return garden
+  }
+
   var body: some View {
     GeometryReader { geometry in
       let width = min(geometry.size.width, 800)
@@ -51,10 +63,11 @@ struct Studio: View {
             Group {
               if focus, let last = garden.plants.last {
                 PlantView(last).background(Color(red: 0.91, green: 0.94, blue: 0.83))
+                  .frame(width: width, height: height)
               } else {
-                GardenView(garden, plot: plot)
+                Inspector(garden: $garden, plot: plot, size: CGSize(width: width, height: height))
               }
-            }.frame(width: width, height: height)
+            }
             VStack(alignment: .leading, spacing: 12) {
               Picker("Frame", selection: $framing) {
                 Text("Half height").tag(0)
@@ -63,7 +76,7 @@ struct Studio: View {
                 Text("Square").tag(3)
               }.pickerStyle(.segmented)
               Text(
-                "\(garden.habitat.name)  ·  \(garden.plants.count) plants  ·  \(garden.features.count)/5 features"
+                "\(garden.district(in: plot).habitat.name)  ·  \(garden.plants.count) plants  ·  \(garden.tier.name) · \(garden.developmentPoints) points"
               ).font(.headline)
               if garden.plotCount > 1 {
                 Stepper(
@@ -82,6 +95,17 @@ struct Studio: View {
                     garden = Self.examples()
                     plot = 0
                     focus = false
+                  }
+                  ForEach(Habitat.allCases, id: \.self) { habitat in
+                    Menu(habitat.name) {
+                      ForEach(GardenTier.allCases, id: \.self) { tier in
+                        Button(tier.name) {
+                          garden = Self.example(habitat, tier)
+                          plot = 0
+                          focus = false
+                        }
+                      }
+                    }
                   }
                   Button("Empty bed") {
                     garden = Garden()

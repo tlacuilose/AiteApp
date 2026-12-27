@@ -16,67 +16,6 @@ struct Planting {
   }
 }
 
-extension Species {
-  var planting: Planting {
-    switch self {
-    case .crocus: return Planting(.path, 0.82, 5)
-    case .snowdrop: return Planting(.shade, 0.70, 5)
-    case .marigold: return Planting(.water, 0.37, 3)
-    case .coneflower: return Planting(.path, 0.69, 3)
-    case .heart: return Planting(.shade, 0.60, 3)
-    case .iris: return Planting(.water, 0.32, 3)
-    case .butterfly: return Planting(.open, 0.55, 3)
-    case .hydrangea: return Planting(.shade, 0.52, 5)
-    case .osier: return Planting(.water, 0.33, 5)
-    case .redbud: return Planting(.open, 0.38)
-    case .dogwood: return Planting(.shade, 0.34)
-    case .willow: return Planting(.water, 0.28)
-    case .oak: return Planting(.lawn, 0.26)
-    case .magnolia: return Planting(.lawn, 0.30)
-    case .alder: return Planting(.water, 0.19)
-    }
-  }
-}
-
-extension Species {
-  // Representative mature heights in metres. These are garden-sized
-  // selections within the species range, not record or optimal heights.
-  var matureMetres: ClosedRange<Double> {
-    switch self {
-    case .crocus: return 0.10...0.15
-    case .snowdrop: return 0.12...0.24
-    case .marigold: return 0.30...0.55
-    case .coneflower: return 0.9...1.2
-    case .heart: return 0.6...0.9
-    case .iris: return 0.7...1.0
-    case .butterfly: return 1.9...3.5
-    case .hydrangea: return 1.3...2.4
-    case .osier: return 1.6...2.7
-    case .redbud: return 6.1...9.1
-    case .dogwood: return 4.6...7.6
-    case .willow: return 7...10
-    case .oak: return 21...29
-    case .magnolia: return 18.5...24
-    case .alder: return 15.5...18.2
-    }
-  }
-
-  // Typical full-growth drawing height in local art units before zoom.
-  var drawingHeight: Double {
-    switch self {
-    case .oak: return 625
-    case .magnolia: return 640
-    case .alder: return 660
-    case .willow: return 340
-    case .redbud: return 390
-    case .dogwood: return 370
-    case .crocus, .iris: return 410
-    case .snowdrop, .heart, .coneflower: return 360
-    default: return 390
-    }
-  }
-}
-
 extension Plant {
   var matureHeight: Double {
     var dice = Dice(seed: id &+ 0x7183)
@@ -142,11 +81,11 @@ extension Art {
   }
 
   // A scalloped underplanting gives each mass one continuous footprint.
-  func bed(_ q: Site.Placement, in site: Site) {
+  func bed(_ q: Site.Placement, in plan: ScenePlan) {
     guard q.plant.tier < 3 else { return }
     c.saveGState()
     defer { c.restoreGState() }
-    site.clipToSoil(c)
+    plan.site.clipToSoil(c, approaches: plan.approaches)
     let r = q.radius * (0.6 + 0.4 * q.plant.growth)
     var d = Dice(seed: q.plant.id &+ 817)
     let shrub = q.plant.tier == 2

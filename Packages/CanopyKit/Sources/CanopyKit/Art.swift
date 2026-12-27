@@ -100,7 +100,7 @@ struct Art {
       guard frameWidth > 0 else { return value }
       var available = value < 0 ? x : frameWidth - x
       // Low branches turn away from the water. High branches can cross
-      // the same horizontal position without hiding the bridge.
+      // the same horizontal position without hiding the deck.
       if !sightline.isEmpty && (sightline.midX - x) * value > 0 {
         let gap = abs(sightline.midX - x) - sightline.width / 2
         let distance = max(sightline.minY - level, level - sightline.maxY, 0)

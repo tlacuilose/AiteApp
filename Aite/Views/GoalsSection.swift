@@ -10,7 +10,7 @@ struct GoalsSection: View {
         vm.goals.filter { $0.isCredit && !$0.isClaimed }
     }
 
-    let plants: [GoalPlant]
+    let goalRows: [GoalRowModel]
     let onEditGoal: (Goal) -> Void
 
     @State private var errorMessage: String?
@@ -20,18 +20,18 @@ struct GoalsSection: View {
     @State private var frames: [UUID: CGRect] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var displayedRows: [GoalPlant] {
-        guard let lift, let placement = lift.placement else { return plants }
+    private var displayedRows: [GoalRowModel] {
+        guard let lift, let placement = lift.placement else { return goalRows }
         // Highlight a parent in place. Only reordering opens a new gap.
-        if case .follows = placement { return plants }
-        guard let reordered = try? vm.goals.placing(lift.item.goal, at: placement) else { return plants }
-        let rows = Dictionary(uniqueKeysWithValues: plants.map { ($0.id, $0) })
+        if case .follows = placement { return goalRows }
+        guard let reordered = try? vm.goals.placing(lift.item.goal, at: placement) else { return goalRows }
+        let rows = Dictionary(uniqueKeysWithValues: goalRows.map { ($0.id, $0) })
         return reordered.compactMap { rows[$0.id] }
     }
 
     var body: some View {
         Section {
-            if plants.isEmpty {
+            if goalRows.isEmpty {
                 Text("No goals yet")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
@@ -62,7 +62,7 @@ struct GoalsSection: View {
         }
     }
 
-    private func row(_ item: GoalPlant) -> some View {
+    private func row(_ item: GoalRowModel) -> some View {
         let goal = item.goal
         let lifted = lift?.item.id == goal.id
         let parent = lift?.placement == .follows(goal.id)

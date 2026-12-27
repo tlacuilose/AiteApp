@@ -59,13 +59,13 @@ struct GoalDrag: UIGestureRecognizerRepresentable {
 }
 
 @Observable final class GoalLift {
-    let item: GoalPlant
+    let item: GoalRowModel
     let bounds: CGRect
     let frames: [UUID: CGRect]
     var translation: CGSize = .zero
     var placement: GoalPlacement?
 
-    init(item: GoalPlant, bounds: CGRect, frames: [UUID: CGRect]) {
+    init(item: GoalRowModel, bounds: CGRect, frames: [UUID: CGRect]) {
         self.item = item
         self.bounds = bounds
         self.frames = frames
