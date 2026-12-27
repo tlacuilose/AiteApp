@@ -2,8 +2,8 @@
 import PackageDescription
 
 let package = Package(
-  name: "CanopyKit", platforms: [.iOS(.v16), .macOS(.v13)],
+  name: "CanopyKit", defaultLocalization: "en", platforms: [.iOS(.v16), .macOS(.v13)],
   products: [.library(name: "CanopyKit", targets: ["CanopyKit"])],
   targets: [
-    .target(name: "CanopyKit"), .testTarget(name: "CanopyKitTests", dependencies: ["CanopyKit"]),
+    .target(name: "CanopyKit", resources: [.process("Resources")]), .testTarget(name: "CanopyKitTests", dependencies: ["CanopyKit"]),
   ])

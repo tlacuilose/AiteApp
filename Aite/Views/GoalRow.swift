@@ -1,7 +1,7 @@
 import CanopyKit
 import SwiftUI
 
-extension GoalPlant {
+extension GoalRowModel {
     private var progressFill: Color {
         switch goal.target {
         case .money: .green.opacity(0.17)
@@ -23,7 +23,7 @@ struct GoalRow: View {
     @EnvironmentObject private var vm: GoalsViewModel
 
     @Environment(\.goalGarden) private var collection
-    let item: GoalPlant
+    let item: GoalRowModel
     private var goal: Goal { item.goal }
     private var progressContext: GoalProgressContext? { item.context }
     let onEdit: () -> Void
@@ -58,12 +58,9 @@ struct GoalRow: View {
         HStack(spacing: 8) {
             Button(action: onEdit) {
                 HStack(spacing: 8) {
-                    if let plant = collection.specimen(for: item.id) {
-                        PlantIcon(plant)
-                            .frame(width: 48, height: 48)
-                            .scaleEffect(0.6 + 0.1 * CGFloat(plant.species.form.rawValue))
-                            .accessibilityHidden(true)
-                    }
+                    collection.icon(for: item.id)
+                        .frame(width: 48, height: 48)
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(goal.name)
@@ -203,7 +200,7 @@ private struct GoalClaimControl: View {
 #Preview {
     List {
         GoalRow(
-            item: GoalPlant(goal: Goal(name: "Some goal", target: .money(100)),
+            item: GoalRowModel(goal: Goal(name: "Some goal", target: .money(100)),
                             availableSavings: 20, startDate: nil, now: Date()),
             onEdit: {}
         )

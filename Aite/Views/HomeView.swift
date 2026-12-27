@@ -10,13 +10,15 @@ struct HomeView: View {
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
 
+    @State private var showingGuide = false
+
     let openSettings: () -> Void
 
     var body: some View {
-        let plants = GoalPlant.rows(goals.goals, savings: savings, now: Date())
+        let goalRows = GoalRowModel.rows(goals.goals, savings: savings, now: Date())
         let collection = GardenCollection(
-            plants.map(\.gardenEntry), snapshot: snapshot, legacyOrder: legacyOrder)
-        let nextCompletion = plants.compactMap(\.pendingCompletion).min()
+            goalRows.map(\.gardenEntry), snapshot: snapshot, legacyOrder: legacyOrder)
+        let nextCompletion = goalRows.compactMap(\.pendingCompletion).min()
         GeometryReader { proxy in
             let insets = proxy.safeAreaInsets
             let half = (proxy.size.height + insets.top + insets.bottom) / 2
@@ -24,12 +26,17 @@ struct HomeView: View {
                 garden
                     .frame(height: half)
                     .overlay(alignment: .topTrailing) {
-                        settingsButton
+                        HStack(spacing: 10) {
+                            gardenButton("Garden guide", icon: "info.circle") { showingGuide = true }
+                            gardenButton("Settings", icon: "gearshape", action: openSettings)
+                        }
+                            .gardenExclusion()
                             .padding(.top, insets.top + 6)
                             .padding(.trailing, 20)
                     }
+                    .gardenBackground { GoalGarden(viewport: $0, showingGuide: $showingGuide) }
 
-                goalsPanel(plants)
+                goalsPanel(goalRows)
                     .padding(.horizontal, 14)
                     .padding(.bottom, max(12, insets.bottom))
                     .frame(height: half)
@@ -85,44 +92,42 @@ struct HomeView: View {
     }
 
     private var garden: some View {
-        GoalGarden()
-            .overlay {
-                ZStack {
-                    EllipticalGradient(
-                        colors: [Color(red: 0.03, green: 0.16, blue: 0.14).opacity(0.34), .clear],
-                        startRadiusFraction: 0.16, endRadiusFraction: 0.55
-                    )
-                    SavingsSummaryView(
-                        elapsedTimeText: savings.elapsedTimeText,
-                        availableSavings: savings.availableSavings
-                    )
-                    .padding(.horizontal, 24)
-                }
-                .allowsHitTesting(false)
-            }
+        ZStack {
+            EllipticalGradient(
+                colors: [Color(red: 0.03, green: 0.16, blue: 0.14).opacity(0.34), .clear],
+                startRadiusFraction: 0.16, endRadiusFraction: 0.55
+            )
+            SavingsSummaryView(
+                elapsedTimeText: savings.elapsedTimeText,
+                availableSavings: savings.availableSavings
+            )
+            .gardenExclusion()
+            .padding(.horizontal, 24)
+        }
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder
-    private var settingsButton: some View {
+    private func gardenButton(_ title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {
         if #available(iOS 26, *) {
-            Button("Settings", systemImage: "gearshape", action: openSettings)
+            Button(title, systemImage: icon, action: action)
                 .labelStyle(.iconOnly)
                 .font(.title2)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
         } else {
-            Button(action: openSettings) {
-                Image(systemName: "gearshape")
+            Button(action: action) {
+                Image(systemName: icon)
                     .font(.title2)
                     .frame(width: 44, height: 44)
                     .gardenGlass(in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Settings")
+            .accessibilityLabel(Text(title))
         }
     }
 
-    private func goalsPanel(_ plants: [GoalPlant]) -> some View {
+    private func goalsPanel(_ goalRows: [GoalRowModel]) -> some View {
         VStack(spacing: 0) {
             ScreenHeader(Text("Goals")) {
                 Button { editor = .add } label: {
@@ -135,7 +140,7 @@ struct HomeView: View {
             }
             List {
                 GoalsSection(
-                    plants: plants,
+                    goalRows: goalRows,
                     onEditGoal: { editor = .edit($0) },
                     lift: $lift
                 )

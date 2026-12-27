@@ -8,16 +8,16 @@
 import CanopyKit
 import SwiftUI
 
-struct GoalPlant: Identifiable {
+struct GoalRowModel: Identifiable {
     let goal: Goal
     let context: GoalProgressContext?
     let progress: Double
-    let form: GrowthForm
+    let targetDays: Double
     let estimatedCompletionDate: Date?
     let waitingFor: String?
     var id: UUID { goal.id }
 
-    var belongsInGarden: Bool {
+    var isAchieved: Bool {
         guard let context else { return false }
         switch goal.status(context: context) {
         case .claimed, .completed: return true
@@ -33,13 +33,13 @@ struct GoalPlant: Identifiable {
         return date
     }
 
-    static func rows(_ goals: [Goal], savings: SavingsViewModel, now: Date) -> [GoalPlant] {
+    static func rows(_ goals: [Goal], savings: SavingsViewModel, now: Date) -> [GoalRowModel] {
         var reserved = 0.0
         var previous: Goal?
         return goals.map { goal in
             if goal.follows == nil { reserved = 0 }
             let waiting = goal.follows != nil && previous?.isClaimed == false
-            let row = GoalPlant(
+            let row = GoalRowModel(
                 goal: goal, availableSavings: savings.availableSavings - reserved,
                 startDate: savings.savingsStartDate, now: now, monthlySavings: savings.monthlySavings,
                 estimatedCompletionDate: savings.estimatedCompletionDate(for: goal, reserved: reserved),
@@ -59,7 +59,7 @@ struct GoalPlant: Identifiable {
         self.waitingFor = waitingFor
         self.estimatedCompletionDate = estimatedCompletionDate
         self.goal = goal
-        form = Self.growthForm(for: goal.target, monthlySavings: monthlySavings)
+        targetDays = Self.durationInDays(for: goal.target, monthlySavings: monthlySavings)
         let context: GoalProgressContext? = switch goal.target {
         case .money: .money(availableSavings: availableSavings, waiting: waitingFor != nil)
         case .timeframe: startDate.map { .timeframe(startDate: $0, currentDate: now) }
@@ -69,30 +69,21 @@ struct GoalPlant: Identifiable {
         progress = context.flatMap { goal.progress(context: $0) } ?? 0
     }
 
-    // Size reflects the full target. Only growth follows the current balance or elapsed time.
-    static func growthForm(for target: GoalTarget, monthlySavings: Double) -> GrowthForm {
+    // Use the full target, independent of available savings and sequence reservations.
+    static func durationInDays(for target: GoalTarget, monthlySavings: Double) -> Double {
         let daysPerMonth = Utils.secondsInMonth / 86_400
-        let duration: Double
         switch target {
         case .timeframe(let days, let weeks, let months, let years):
-            duration = Double(days) + Double(weeks) * 7
+            return Double(days) + Double(weeks) * 7
                 + (Double(months) + Double(years) * 12) * daysPerMonth
         case .money(let amount):
-            guard monthlySavings.isFinite, monthlySavings > 0, amount.isFinite else { return .groundcover }
-            duration = amount / monthlySavings * daysPerMonth
-        }
-
-        switch duration {
-        case ..<4: return .groundcover
-        case ..<14: return .perennial
-        case ..<60: return .shrub
-        case ..<180: return .understory
-        default: return .canopy
+            guard monthlySavings.isFinite, monthlySavings > 0, amount.isFinite else { return 0 }
+            return amount / monthlySavings * daysPerMonth
         }
     }
 
     var gardenEntry: GardenCollection.Entry {
-        .init(id: id, growth: progress, planted: belongsInGarden, form: form)
+        .init(id: id, progress: progress, completed: isAchieved, durationInDays: targetDays)
     }
 }
 
@@ -101,12 +92,32 @@ extension EnvironmentValues {
 }
 
 struct GoalGarden: View {
+    let viewport: GardenViewport
+    @Binding var showingGuide: Bool
+    @State private var plot = 0
     @Environment(\.goalGarden) private var collection
 
     var body: some View {
-        GardenPager(collection.garden, pageLabel: Text("Garden"))
-            .overlay { GardenBlend() }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("goalGarden")
+        GeometryReader { proxy in
+            GardenPager(collection.garden, pageLabel: Text("Garden"), viewport: viewport, selection: $plot)
+                .overlay { GardenBlend() }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("goalGarden")
+                .onChange(of: collection.garden.plotCount) { _, count in
+                    plot = min(plot, count - 1)
+                }
+                .sheet(isPresented: $showingGuide) {
+                    NavigationStack {
+                        GardenGuideView(collection.garden, size: proxy.size, viewport: viewport, plot: $plot)
+                            .navigationTitle("Garden guide")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { showingGuide = false }
+                                }
+                            }
+                    }
+                }
+        }
     }
 }

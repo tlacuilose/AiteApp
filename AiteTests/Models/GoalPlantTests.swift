@@ -10,7 +10,7 @@ import Foundation
 import Testing
 @testable import Aite
 
-struct GoalPlantTests {
+struct GoalRowModelTests {
     @Test func targetDurationDeterminesMatureSize() {
         let cases: [(GoalTarget, GrowthForm)] = [
             (.timeframe(days: 1), .groundcover), (.timeframe(days: 3), .groundcover),
@@ -22,15 +22,15 @@ struct GoalPlantTests {
             (.money(3044), .shrub), (.money(6088), .understory), (.money(20000), .canopy)
         ]
         for (target, expected) in cases {
-            #expect(GoalPlant.growthForm(for: target, monthlySavings: 3044) == expected)
+            #expect(GrowthForm(durationInDays: GoalRowModel.durationInDays(for: target, monthlySavings: 3044)) == expected)
         }
-        #expect(GoalPlant.growthForm(for: .money(100), monthlySavings: 0) == .groundcover)
+        #expect(GoalRowModel.durationInDays(for: .money(100), monthlySavings: 0) == 0)
     }
 
     @Test func completedDayReplacesSavedTreeInBothViews() throws {
         let goal = Goal(name: "One day", target: .timeframe(days: 1))
         let now = Date()
-        let row = GoalPlant(goal: goal, availableSavings: 0,
+        let row = GoalRowModel(goal: goal, availableSavings: 0,
                             startDate: now.addingTimeInterval(-172800), now: now)
         let old = GardenCollection([.init(id: goal.id, growth: 1, planted: true)])
         let original = try #require(old.specimen(for: goal.id))
@@ -47,7 +47,7 @@ struct GoalPlantTests {
     @Test func savedPlantingOrderSurvivesReorderingAndEarlierClaims() throws {
         let goals = (0..<3).map { Goal(name: String($0), target: .money(1), isClaimed: true) }
         let entries = goals.map {
-            GoalPlant(goal: $0, availableSavings: 1, startDate: nil, now: Date()).gardenEntry
+            GoalRowModel(goal: $0, availableSavings: 1, startDate: nil, now: Date()).gardenEntry
         }
         let old = GardenCollection(Array(entries.reversed().prefix(2)), legacyOrder: Data())
         let saved = try JSONEncoder().encode(old.garden.plants.map(\.id))
@@ -59,9 +59,9 @@ struct GoalPlantTests {
 
     @Test func growthTracksFundingWithoutChangingSpecies() {
         let goal = Goal(name: "Trip", target: .money(500))
-        let first = GoalPlant(goal: goal, availableSavings: 125, startDate: nil, now: Date())
+        let first = GoalRowModel(goal: goal, availableSavings: 125, startDate: nil, now: Date())
         let edited = Goal(id: goal.id, name: "Vacation", target: .money(250))
-        let second = GoalPlant(goal: edited, availableSavings: 125, startDate: nil, now: Date())
+        let second = GoalRowModel(goal: edited, availableSavings: 125, startDate: nil, now: Date())
         #expect(first.progress == 0.25)
         #expect(second.progress == 0.5)
         let before = GardenCollection([first.gardenEntry], legacyOrder: Data())
@@ -77,49 +77,49 @@ struct GoalPlantTests {
     @Test func creditAndClaimedGrowth() {
         let credit = Goal(name: "Trip", target: .money(500), isCredit: true)
         let claimed = Goal(name: "Trip", target: .money(500), isClaimed: true)
-        #expect(GoalPlant(goal: credit, availableSavings: -100, startDate: nil, now: Date()).progress == 0.8)
-        #expect(GoalPlant(goal: claimed, availableSavings: 0, startDate: nil, now: Date()).progress == 1)
+        #expect(GoalRowModel(goal: credit, availableSavings: -100, startDate: nil, now: Date()).progress == 0.8)
+        #expect(GoalRowModel(goal: claimed, availableSavings: 0, startDate: nil, now: Date()).progress == 1)
     }
 
     @Test func readyMoneyRequiresClaimAndUndoRemovesPlant() throws {
         var goal = Goal(name: "Trip", target: .money(500))
-        func item() -> GoalPlant {
-            GoalPlant(goal: goal, availableSavings: 500, startDate: nil, now: Date())
+        func item() -> GoalRowModel {
+            GoalRowModel(goal: goal, availableSavings: 500, startDate: nil, now: Date())
         }
-        #expect(!item().belongsInGarden)
+        #expect(!item().isAchieved)
         try goal.claim(context: .money(availableSavings: 500))
-        #expect(item().belongsInGarden)
+        #expect(item().isAchieved)
         goal.undoClaim()
-        #expect(!item().belongsInGarden)
+        #expect(!item().isAchieved)
     }
 
     @Test func creditEntersGardenOnlyAfterAutoClaim() {
         var goal = Goal(name: "Trip", target: .money(500), isCredit: true)
-        #expect(!GoalPlant(goal: goal, availableSavings: -1, startDate: nil, now: Date()).belongsInGarden)
+        #expect(!GoalRowModel(goal: goal, availableSavings: -1, startDate: nil, now: Date()).isAchieved)
         let autoClaimed = goal.autoClaimIfCovered(availableSavings: 0)
         #expect(autoClaimed)
-        #expect(GoalPlant(goal: goal, availableSavings: 0, startDate: nil, now: Date()).belongsInGarden)
+        #expect(GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: Date()).isAchieved)
     }
 
     @Test func timeframeEntersGardenAtDeadline() throws {
         let goal = Goal(name: "Wait", target: .timeframe(days: 1))
         let start = Date()
         let deadline = try #require(Calendar.current.date(byAdding: .day, value: 1, to: start))
-        let before = GoalPlant(goal: goal, availableSavings: 0, startDate: start,
+        let before = GoalRowModel(goal: goal, availableSavings: 0, startDate: start,
                                now: deadline.addingTimeInterval(-1))
-        #expect(!before.belongsInGarden)
+        #expect(!before.isAchieved)
         #expect(before.pendingCompletion == deadline)
-        let finished = GoalPlant(goal: goal, availableSavings: 0, startDate: start, now: deadline)
-        #expect(finished.belongsInGarden)
+        let finished = GoalRowModel(goal: goal, availableSavings: 0, startDate: start, now: deadline)
+        #expect(finished.isAchieved)
         #expect(finished.pendingCompletion == nil)
-        #expect(!GoalPlant(goal: goal, availableSavings: 0, startDate: nil, now: deadline).belongsInGarden)
+        #expect(!GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: deadline).isAchieved)
     }
 
     @Test func timeframeNeedsStartDate() {
         let goal = Goal(name: "Wait", target: .timeframe(days: 1))
         let now = Date()
-        #expect(GoalPlant(goal: goal, availableSavings: 0, startDate: nil, now: now).progress == 0)
+        #expect(GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: now).progress == 0)
         let start = now.addingTimeInterval(-48 * 3600)
-        #expect(GoalPlant(goal: goal, availableSavings: 0, startDate: start, now: now).progress == 1)
+        #expect(GoalRowModel(goal: goal, availableSavings: 0, startDate: start, now: now).progress == 1)
     }
 }

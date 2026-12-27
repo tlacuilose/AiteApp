@@ -121,6 +121,34 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testGardenGuide() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testGoalScrolling", "-testGardenPaging"]
+        app.launch()
+        let guide = app.buttons["Garden guide"]
+        XCTAssertTrue(guide.waitForExistence(timeout: 8))
+        guide.tap()
+        XCTAssertTrue(app.staticTexts["guideSummary"].waitForExistence(timeout: 5))
+        let picker = app.buttons["guidePlots"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        let photo = app.buttons["guidePhoto"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 3))
+        let original = photo.label
+        photo.tap()
+        XCTAssertNotEqual(photo.label, original)
+        photo.tap()
+        let first = picker.label
+        picker.tap()
+        app.buttons["Plot 2"].tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        XCTAssertNotEqual(first, picker.label)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(guide.waitForExistence(timeout: 5))
+        guide.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        XCTAssertNotEqual(first, picker.label)
+    }
+
     func testGardenLayout() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
