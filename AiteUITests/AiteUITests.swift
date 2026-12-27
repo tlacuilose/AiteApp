@@ -30,7 +30,7 @@ final class AiteUITests: XCTestCase {
         for goal in [true, false] {
             if !goal {
                 app.buttons["Settings"].tap()
-                XCTAssertTrue(app.buttons["Add Goal"].waitForNonExistence(timeout: 3))
+                XCTAssertTrue(app.buttons["Add Saving Item"].waitForExistence(timeout: 3))
             }
             app.buttons[goal ? "Add Goal" : "Add Saving Item"].tap()
             let name = app.textFields[goal ? "Goal Name" : "Description"]
@@ -217,19 +217,35 @@ final class AiteUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add Goal"].exists)
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Add Goal"].waitForNonExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts["Available Savings"].exists)
+        // A sheet keeps Home mounted behind Settings.
+        XCTAssertFalse(app.buttons["Add Goal"].isHittable)
+        XCTAssertFalse(app.staticTexts["Available Savings"].isHittable)
         let date = app.staticTexts["Date"]
         let time = app.staticTexts["Time"]
         XCTAssertTrue(date.exists, app.debugDescription)
         XCTAssertTrue(time.exists)
         XCTAssertLessThan(date.frame.maxY, time.frame.minY)
-        app.buttons["Add Saving Item"].tap()
+        XCTAssertTrue(app.staticTexts["Starting from"].exists)
+        let items = app.staticTexts["Saving by"]
+        let add = app.buttons["Add Saving Item"]
+        XCTAssertTrue(items.exists)
+        XCTAssertGreaterThan(add.frame.minX, items.frame.maxX)
+        XCTAssertEqual(add.frame.midY, items.frame.midY, accuracy: 4)
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'You’re saving ' AND label ENDSWITH ' every month.'")
+        ).firstMatch.exists)
+        add.tap()
         XCTAssertTrue(app.textFields["Description"].waitForExistence(timeout: 3))
         app.buttons["Cancel"].tap()
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Add Goal"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Add Saving Item"].waitForNonExistence(timeout: 3))
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 3))
+        let header = app.staticTexts["Settings"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9))
+        header.press(forDuration: 0.1, thenDragTo: bottom)
+        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 3))
         app.buttons["Add Goal"].tap()
         XCTAssertTrue(app.textFields["Goal Name"].waitForExistence(timeout: 3))
         app.buttons["Cancel"].tap()

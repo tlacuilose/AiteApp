@@ -256,7 +256,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir concepto de ahorro"
+            "value" : "Añadir concepto"
           }
         }
       }
@@ -416,7 +416,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar concepto de ahorro"
+            "value" : "Editar concepto"
           }
         }
       }
@@ -531,12 +531,12 @@
         }
       }
     },
-    "Monthly Savings" : {
+    "You’re saving %@ every month." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ahorro mensual"
+            "value" : "Estás ahorrando %@ al mes."
           }
         }
       }
@@ -611,12 +611,12 @@
         }
       }
     },
-    "Saving Items" : {
+    "Saving by" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conceptos de ahorro"
+            "value" : "Ahorras con"
           }
         }
       }
@@ -651,12 +651,12 @@
         }
       }
     },
-    "Savings Start Date" : {
+    "Starting from" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fecha de inicio del ahorro"
+            "value" : "Desde"
           }
         }
       }
@@ -676,7 +676,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configuración"
+            "value" : "Ajustes"
           }
         }
       }
