@@ -161,7 +161,7 @@ private final class WaterSensor {
 
 struct GoalWater: View {
     let progress: Double
-    let target: GoalTarget
+    let tint: Color
     let achieved: Bool
     let id: UUID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -207,10 +207,6 @@ struct GoalWater: View {
 
     private func water(_ motion: WaterMotion, time: Double? = nil) -> some View {
         let dark = scheme == .dark
-        let tint: Color = switch target {
-        case .money: Color(red: 0.02, green: 0.78, blue: 0.64)
-        case .timeframe: Color(red: 0.08, green: 0.58, blue: 1)
-        }
         return Canvas { context, size in
             let w = size.width, h = size.height
             guard w > 0, h > 0 else { return }
