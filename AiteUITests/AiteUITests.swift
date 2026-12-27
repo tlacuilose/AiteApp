@@ -112,8 +112,9 @@ final class AiteUITests: XCTestCase {
         XCTAssertTrue(pages.waitForExistence(timeout: 8))
         let first = pages.value as? String
         XCTAssertNotNil(first)
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.25))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25))
+        let garden = app.descendants(matching: .any)["goalGarden"].firstMatch
+        let start = garden.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        let end = garden.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
         start.press(forDuration: 0.1, thenDragTo: end)
         XCTAssertNotEqual(first, pages.value as? String)
         end.press(forDuration: 0.1, thenDragTo: start)
@@ -158,13 +159,27 @@ final class AiteUITests: XCTestCase {
         let amount = app.staticTexts["Available Savings"]
         XCTAssertEqual(app.staticTexts.matching(identifier: "Available Savings").count, 1)
         XCTAssertTrue((amount.value as? String)?.contains("$") == true)
-        XCTAssertEqual(garden.frame.width, app.frame.width, accuracy: 1)
-        XCTAssertEqual(garden.frame.minY, app.frame.minY, accuracy: 1)
-        XCTAssertEqual(garden.frame.maxY, app.frame.midY, accuracy: 1)
-        XCTAssertEqual(amount.frame.midX, garden.frame.midX, accuracy: 2)
-        XCTAssertEqual(amount.frame.midY, garden.frame.midY, accuracy: 8)
-        XCTAssertGreaterThanOrEqual(app.buttons["Add Goal"].frame.minY, garden.frame.maxY)
-        XCTAssertTrue(app.buttons["Add Goal"].isHittable)
+        let device = XCUIDevice.shared
+        let original = device.orientation
+        defer { device.orientation = original }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .portrait] {
+            device.orientation = orientation
+            let add = app.buttons["Add Goal"]
+            XCTAssertTrue(add.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertTrue(app.buttons["Settings"].isHittable)
+            XCTAssertTrue(app.buttons["Garden guide"].isHittable)
+            XCTAssertTrue(garden.frame.contains(amount.frame))
+            if app.frame.width < 620 {
+                XCTAssertEqual(garden.frame.width, app.frame.width, accuracy: 1)
+                XCTAssertEqual(garden.frame.maxY, app.frame.midY, accuracy: 1)
+                XCTAssertEqual(amount.frame.midX, garden.frame.midX, accuracy: 2)
+                XCTAssertEqual(amount.frame.midY, garden.frame.midY, accuracy: 8)
+                XCTAssertGreaterThanOrEqual(add.frame.minY, garden.frame.maxY)
+            } else {
+                XCTAssertEqual(garden.frame.height, app.frame.height, accuracy: 1)
+                XCTAssertGreaterThanOrEqual(app.staticTexts["Goals"].frame.minX, garden.frame.maxX)
+            }
+        }
     }
 
     @MainActor

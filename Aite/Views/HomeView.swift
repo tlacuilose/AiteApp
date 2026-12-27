@@ -6,6 +6,8 @@ struct HomeView: View {
     @EnvironmentObject private var savings: SavingsViewModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
     @State private var lift: GoalLift?
@@ -24,10 +26,20 @@ struct HomeView: View {
             ? savings.nextUpdate(currencyUnit: currencyUnit, deadline: nextCompletion) : nil
         GeometryReader { proxy in
             let insets = proxy.safeAreaInsets
-            let half = (proxy.size.height + insets.top + insets.bottom) / 2
-            VStack(spacing: 0) {
+            let placement = HomeLayout(size: proxy.size, insets: insets,
+                                       accessibility: typeSize.isAccessibilitySize,
+                                       division: Self.division(in: proxy))
+            let columns = placement.columns
+            let layout = columns
+                ? AnyLayout(HStackLayout(spacing: placement.spacing))
+                : AnyLayout(VStackLayout(spacing: placement.spacing))
+
+            layout {
                 garden
-                    .frame(height: half)
+                    .padding(.leading, insets.leading)
+                    .padding(.trailing, columns ? 0 : insets.trailing)
+                    .padding(.top, placement.summaryInset)
+                    .frame(width: placement.garden.width, height: placement.garden.height)
                     .overlay(alignment: .topTrailing) {
                         HStack(spacing: 10) {
                             gardenButton("Garden guide", icon: "info.circle") { showingGuide = true }
@@ -35,16 +47,28 @@ struct HomeView: View {
                         }
                             .gardenExclusion()
                             .padding(.top, insets.top + 6)
-                            .padding(.trailing, 20)
+                            .padding(.trailing, 20 + (columns ? 0 : insets.trailing))
                     }
-                    .gardenBackground { GoalGarden(viewport: $0, showingGuide: $showingGuide) }
+                    .gardenBackground { viewport in
+                        GoalGarden(viewport: viewport, showingGuide: $showingGuide)
+                            .mask {
+                                LinearGradient(stops: [
+                                    .init(color: .black, location: 0.92),
+                                    .init(color: columns ? .clear : .black, location: 1)
+                                ], startPoint: .leading, endPoint: .trailing)
+                            }
+                    }
 
                 goalsPanel(goalRows)
-                    .padding(.horizontal, 14)
+                    .padding(.leading, columns ? 10 : insets.leading + 14)
+                    .padding(.trailing, insets.trailing + 14)
+                    .padding(.top, columns ? max(12, insets.top) : 0)
                     .padding(.bottom, max(12, insets.bottom))
-                    .frame(height: half)
             }
-            .offset(y: -insets.top)
+            .frame(width: placement.bounds.width, height: placement.bounds.height)
+            .offset(x: -insets.leading, y: -insets.top)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: columns)
+            .onChange(of: proxy.size) { lift = nil }
         }
         .background(
             GardenBlend(backgroundTo: Color(red: 0.16, green: 0.33, blue: 0.24))
@@ -93,6 +117,14 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    // A partially folded display can divide the window along either axis.
+    private static func division(in proxy: GeometryProxy) -> CGRect? {
+        if #available(iOS 27.1, *) {
+            return proxy.reservedRegions(kind: .division).first?.frame
+        }
+        return nil
     }
 
     private var currencyUnit: Double {
@@ -161,6 +193,39 @@ struct HomeView: View {
             .scrollDisabled(lift != nil)
         }
         .gardenGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+    }
+}
+
+struct HomeLayout {
+    let columns: Bool
+    let spacing: CGFloat
+    let bounds: CGSize
+    let garden: CGSize
+    let summaryInset: CGFloat
+
+    init(size: CGSize, insets: EdgeInsets, accessibility: Bool, division: CGRect?) {
+        // Measure the usable window. Each column needs room for the goal row or balance.
+        let minimumColumnWidth: CGFloat = accessibility && size.height >= 600 ? 380 : 310
+        let verticalFold = division.flatMap { rect in
+            rect.height > rect.width && rect.minX > 0 && rect.maxX < size.width ? rect : nil
+        }
+        let horizontalFold = division.flatMap { rect in
+            rect.width > rect.height && rect.minY > 0 && rect.maxY < size.height ? rect : nil
+        }
+        columns = verticalFold != nil || (horizontalFold == nil && size.width >= 2 * minimumColumnWidth)
+        spacing = verticalFold?.width ?? horizontalFold?.height ?? 0
+        // Let the artwork reach the screen edges while keeping controls in the safe area.
+        bounds = CGSize(width: size.width + insets.leading + insets.trailing,
+                        height: size.height + insets.top + insets.bottom)
+        if columns {
+            garden = CGSize(width: (verticalFold?.minX ?? size.width / 2) + insets.leading,
+                            height: bounds.height)
+        } else {
+            garden = CGSize(width: bounds.width,
+                            height: horizontalFold.map { $0.minY + insets.top } ?? bounds.height / 2)
+        }
+        // Reserve the controls' row when centered text would run into it.
+        summaryInset = accessibility || garden.height < 300 ? insets.top + 54 : 0
     }
 }
 
