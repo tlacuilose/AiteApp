@@ -9,6 +9,16 @@ import SwiftUI
 
 @main
 struct AiteApp: App {
+    #if DEBUG
+    private static let liveSavingsDefaults: UserDefaults = {
+        let defaults = UserDefaults(suiteName: "Aite.LiveSavingsTests")!
+        if ProcessInfo.processInfo.arguments.contains("-resetTestWaterEffect") {
+            defaults.removeObject(forKey: "goalWaterEnabled")
+        }
+        return defaults
+    }()
+    #endif
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG
@@ -16,7 +26,7 @@ struct AiteApp: App {
                 AiteView(goalsService: FakeGoalsServiceForUI(), savingsService: FakeSavingsServiceForUI(
                     savingsStartDate: Date(),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)]))
-                    .defaultAppStorage(UserDefaults(suiteName: "Aite.LiveSavingsTests")!)
+                    .defaultAppStorage(Self.liveSavingsDefaults)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalScrolling") {
                 let claimed = ProcessInfo.processInfo.arguments.contains("-testGardenPaging")
                 AiteView(goalsService: FakeGoalsServiceForUI(scrollableGoalCount: 14, claimed: claimed),

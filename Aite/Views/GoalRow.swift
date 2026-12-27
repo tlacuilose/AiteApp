@@ -2,19 +2,32 @@ import CanopyKit
 import SwiftUI
 
 extension GoalRowModel {
-    private var progressFill: Color {
-        switch goal.target {
-        case .money: .green.opacity(0.17)
-        case .timeframe: Color(red: 0.94, green: 0.64, blue: 0.22).opacity(0.24)
+    var rowBackground: some View {
+        GoalProgressBackground(item: self)
+    }
+}
+
+private struct GoalProgressBackground: View {
+    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
+    @Environment(\.colorScheme) private var scheme
+    let item: GoalRowModel
+
+    private var tint: Color {
+        switch item.goal.target {
+        case .money: Color(red: 0.02, green: 0.78, blue: 0.64)
+        case .timeframe: Color(red: 0.08, green: 0.58, blue: 1)
         }
     }
 
-    var rowBackground: some View {
-        GeometryReader { proxy in
-            Color.clear
-                .overlay(alignment: .leading) {
-                    progressFill.frame(width: proxy.size.width * progress)
-                }
+    var body: some View {
+        if goalWaterEnabled {
+            GoalWater(progress: item.progress, tint: tint, achieved: item.isAchieved, id: item.id)
+        } else {
+            GeometryReader { proxy in
+                // Approximate the average tint through the frosted glass.
+                tint.opacity(scheme == .dark ? 0.155 : 0.126)
+                    .frame(width: proxy.size.width * item.progress)
+            }
         }
     }
 }

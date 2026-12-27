@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMotionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aite uses device motion to move the water in your goal rows as you tilt your device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aite usa el movimiento del dispositivo para que el agua de tus metas se mueva al inclinarlo."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

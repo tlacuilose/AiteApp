@@ -9,6 +9,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
     @StateObject private var configuration: SavingsConfigurationViewModel
     @State private var editor: EditorDestination<SavingItem>?
     let onUpdate: () -> Void
@@ -40,6 +41,15 @@ struct SettingsView: View {
                     onAddItem: { editor = .add },
                     onEditItem: { editor = .edit($0) }
                 )
+
+                Section {
+                    Toggle("Water Effect", isOn: $goalWaterEnabled)
+                        .accessibilityIdentifier("goalWaterToggle")
+                } header: {
+                    Text("Effects")
+                } footer: {
+                    Text("Show goal progress as water that moves when you tilt your device.")
+                }
             }
             .listStyle(.insetGrouped)
         }
