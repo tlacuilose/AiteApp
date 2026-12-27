@@ -186,6 +186,26 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testWaterEffectPersists() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-testLiveSavings"]
+        let toggle = app.switches["goalWaterToggle"].firstMatch
+        for (index, expected) in ["1", "0", "1"].enumerated() {
+            app.launch()
+            let settings = app.buttons["Settings"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            settings.tap()
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            XCTAssertEqual(toggle.value as? String, expected)
+            if index == 2 { break }
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            XCTAssertEqual(toggle.value as? String, expected == "1" ? "0" : "1")
+            app.buttons["Done"].tap()
+            XCTAssertTrue(app.buttons["Add Goal"].waitForExistence(timeout: 5))
+        }
+    }
+
+    @MainActor
     func testSettingsRoundTrip() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

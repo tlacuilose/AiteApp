@@ -3,7 +3,26 @@ import SwiftUI
 
 extension GoalRowModel {
     var rowBackground: some View {
-        GoalWater(progress: progress, target: goal.target, achieved: isAchieved, id: id)
+        GoalProgressBackground(item: self)
+    }
+}
+
+private struct GoalProgressBackground: View {
+    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = true
+    let item: GoalRowModel
+
+    var body: some View {
+        if goalWaterEnabled {
+            GoalWater(progress: item.progress, target: item.goal.target, achieved: item.isAchieved, id: item.id)
+        } else {
+            GeometryReader { proxy in
+                let fill: Color = switch item.goal.target {
+                case .money: .green.opacity(0.17)
+                case .timeframe: Color(red: 0.94, green: 0.64, blue: 0.22).opacity(0.24)
+                }
+                fill.frame(width: proxy.size.width * item.progress)
+            }
+        }
     }
 }
 

@@ -920,6 +920,36 @@
           }
         }
       }
+    },
+    "Effects" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efectos"
+          }
+        }
+      }
+    },
+    "Water Effect" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efecto de agua"
+          }
+        }
+      }
+    },
+    "Show goal progress as water that moves when you tilt your device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra el progreso de tus metas con agua que se mueve al inclinar el dispositivo."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
