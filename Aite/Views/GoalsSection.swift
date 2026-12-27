@@ -4,8 +4,6 @@ struct GoalsSection: View {
     @EnvironmentObject private var vm: GoalsViewModel
     @EnvironmentObject private var savings: SavingsViewModel
 
-    @Environment(\.scenePhase) private var scenePhase
-
     private var pendingCredits: [Goal] {
         vm.goals.filter { $0.isCredit && !$0.isClaimed }
     }
@@ -47,13 +45,6 @@ struct GoalsSection: View {
         }
         .onChange(of: savings.availableSavings) { _, _ in
             claimCoveredCredits()
-        }
-        .task(id: scenePhase == .active && !pendingCredits.isEmpty && savings.monthlySavings > 0) {
-            guard scenePhase == .active else { return }
-            while !pendingCredits.isEmpty && savings.monthlySavings > 0 && !Task.isCancelled {
-                savings.loadData()
-                do { try await Task.sleep(for: .seconds(30)) } catch { return }
-            }
         }
         .alert("Error", isPresented: $showingError) {
             Button("Ok", role: .cancel) {}

@@ -13,9 +13,9 @@ struct SavingsConfigurationView: View {
         Locale.current.currency?.identifier ?? "USD"
     }
 
-    private var startDate: Binding<Date> {
+    private func startDate(at now: Date) -> Binding<Date> {
         Binding(
-            get: { vm.savingsStartDate ?? Date() },
+            get: { vm.savingsStartDate ?? now },
             set: { date in
                 perform { try vm.updateSavingsStartDate(date) }
             }
@@ -25,10 +25,16 @@ struct SavingsConfigurationView: View {
     var body: some View {
         Group {
             Section {
-                DatePicker("Date", selection: startDate, in: ...Date(), displayedComponents: .date)
-                    .datePickerStyle(.compact)
-                DatePicker("Time", selection: startDate, in: ...Date(), displayedComponents: .hourAndMinute)
-                    .datePickerStyle(.compact)
+                TimelineView(.everyMinute) { context in
+                    DatePicker("Date", selection: startDate(at: context.date),
+                               in: ...context.date, displayedComponents: .date)
+                        .datePickerStyle(.compact)
+                }
+                TimelineView(.everyMinute) { context in
+                    DatePicker("Time", selection: startDate(at: context.date),
+                               in: ...context.date, displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.compact)
+                }
             } header: {
                 Text("Savings Start Date")
             }

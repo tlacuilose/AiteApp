@@ -214,6 +214,24 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testLiveSavings() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-testLiveSavings"]
+        app.launch()
+        let amount = app.staticTexts["Available Savings"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        let initial = try XCTUnwrap(amount.value as? String)
+        let change = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", initial), object: amount)
+        wait(for: [change], timeout: 4)
+        let beforeSwitch = try XCTUnwrap(amount.value as? String)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(amount.value as? String, beforeSwitch)
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
             // This measures how long it takes to launch your application.

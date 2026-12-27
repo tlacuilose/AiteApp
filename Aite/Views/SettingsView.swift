@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var configuration: SavingsConfigurationViewModel
     @State private var editor: EditorDestination<SavingItem>?
     let onUpdate: () -> Void
@@ -41,6 +42,9 @@ struct SettingsView: View {
                 )
             }
             .listStyle(.insetGrouped)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { configuration.loadData() }
         }
         .sheet(item: $editor) { destination in
             SavingItemEditorView(item: destination.item) { description, amount in
