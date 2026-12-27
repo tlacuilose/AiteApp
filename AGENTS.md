@@ -1,12 +1,17 @@
 # Aite development guidance
 
-- Every new or changed user-facing string must be localized in English and Spanish in `Aite/Localizable.xcstrings` in the same change.
+- Localize new and changed strings in English and Spanish in the same change. Use `Aite/Localizable.xcstrings` for Aite and package resources for CanopyKit.
 - Keep Spanish translation coverage at 100%. Include button labels, accessibility labels, alerts, empty states, and plural variants. Preserve format placeholders in every translation.
 - Use SwiftUI localized string APIs (`Text`, `String(localized:)`, and localized control labels) rather than hard-coded text that bypasses the catalog.
 - Before finishing a UI change, open the Spanish catalog in Xcode and confirm every entry is translated. Also compile the catalog with `xcrun xcstringstool compile Aite/Localizable.xcstrings --output-directory /private/tmp/aite-localization-check --language es`.
 - Preserve existing uncommitted changes unless the user asks to change them.
 - Prefer native Apple SDKs, SwiftUI components, and platform conventions. Keep custom code simple and use independent judgment for routine design and engineering decisions.
 - Start each new feature on a branch from `main` and keep iterations on that branch. Open a PR only when requested. Merge only when explicitly requested, then verify the merge on GitHub and sync local `main` with `origin/main`.
+
+## Garden
+
+- Aite owns goals and savings. Pass goal IDs, target durations, progress and completion to CanopyKit. Keep plant selection, growth and garden descriptions in CanopyKit.
+- Use the same scene plan for rendering and the guide. For placement or motion changes, check several seeds and screen sizes for clipping, incorrect layering and overlap with foreground controls.
 
 ## Testing and handoff
 
