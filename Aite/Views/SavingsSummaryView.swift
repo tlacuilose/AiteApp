@@ -27,6 +27,7 @@ struct SavingsSummaryView: View {
 
             amount
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
+                .monospacedDigit()
                 .foregroundStyle(amountStyle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.35)
