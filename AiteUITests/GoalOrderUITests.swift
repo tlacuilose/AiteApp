@@ -25,6 +25,34 @@ final class GoalOrderUITests: XCTestCase {
     }
 
     @MainActor
+    func testMenuGuidance() {
+        continueAfterFailure = false
+        for language in ["en", "es"] {
+            let app = XCUIApplication()
+            let spanish = language == "es"
+            app.launchArguments = ["-testGoalOrder", "-AppleLanguages", "(\(language))",
+                                   "-AppleLocale", spanish ? "es_ES" : "en_US"]
+            app.launch()
+            let button = app.buttons["goalOrder"]
+            XCTAssertTrue(button.waitForExistence(timeout: 7))
+            let title = spanish ? "Solo en curso" : "In Progress Only"
+            let hint = spanish ? "Arrastra en Manual sin filtro." : "Drag in Custom with the filter off."
+            for state in ["off", "on"] {
+                button.tap()
+                let filter = app.buttons[title]
+                XCTAssertTrue(filter.waitForExistence(timeout: 3), app.debugDescription)
+                capture(language + "-" + state)
+                let note = app.buttons[hint]
+                XCTAssertTrue(note.exists, app.debugDescription)
+                XCTAssertFalse(note.isEnabled)
+                XCTAssertGreaterThan(note.frame.minY, filter.frame.minY)
+                filter.tap()
+                XCTAssertTrue(filter.waitForNonExistence(timeout: 3))
+            }
+        }
+    }
+
+    @MainActor
     func testAccessibleMenu() {
         continueAfterFailure = false
         let app = XCUIApplication()

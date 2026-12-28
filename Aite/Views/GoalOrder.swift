@@ -83,7 +83,7 @@ struct GoalOrderMenu: UIViewRepresentable {
     }
 
     func updateUIView(_ button: UIButton, context: Context) {
-        let hint = String(localized: "Drag in Custom with this filter off.")
+        let hint = String(localized: "Drag in Custom with the filter off.")
         let filterTitle = String(localized: "In Progress Only")
         let configuration = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         let image = UIImage(systemName: order.icon, withConfiguration: configuration)
@@ -101,7 +101,10 @@ struct GoalOrderMenu: UIViewRepresentable {
         sorting.preferredElementSize = typeSize > .xxLarge ? .large : .medium
         let filter = UIAction(title: filterTitle, image: UIImage(systemName: "line.3.horizontal.decrease.circle"),
                               state: visibility.inProgressOnly ? .on : .off) { _ in visibility.inProgressOnly.toggle() }
-        filter.subtitle = hint
-        button.menu = UIMenu(children: [sorting, filter])
+        let filters = UIMenu(options: .displayInline, children: [filter])
+        // UIKit renders a disabled menu item as noninteractive informational text.
+        let note = UIAction(title: hint, attributes: .disabled) { _ in }
+        let guidance = UIMenu(options: .displayInline, children: [note])
+        button.menu = UIMenu(children: [sorting, filters, guidance])
     }
 }
