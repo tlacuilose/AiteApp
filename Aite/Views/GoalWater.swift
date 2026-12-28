@@ -71,8 +71,8 @@ struct WaterMotion: Equatable {
         }
         let target = tanh(1.65 * lean + 0.85 * impulse)
         // A new acceleration sample cannot describe a whole delivery gap.
-        let dt = elapsed > 0.08 ? 1.0 / 60 : max(0, elapsed)
-        let steps = max(1, Int(ceil(dt * 120)))
+        let dt = min(0.05, max(0, elapsed))
+        let steps = max(1, Int((dt * 120).rounded()))
         for _ in 0..<steps {
             let step = dt / Double(steps)
             inclination.advance(target: angle, frequency: 22, damping: 42, dt: step)
@@ -151,13 +151,26 @@ struct WaterMotion: Equatable {
     }
 }
 
+struct WaterFrames {
+    private var motion = WaterMotion()
+    private var lastTime: Double?
+
+    mutating func advance(at time: Double, gravity: Double, gravityY: Double,
+                          lateral: Double, vertical: Double) -> WaterMotion {
+        let elapsed = time - (lastTime ?? time)
+        lastTime = time
+        motion.advance(gravity: gravity, gravityY: gravityY, lateral: lateral, vertical: vertical, elapsed: elapsed)
+        return motion
+    }
+}
+
 @MainActor @Observable
 private final class WaterSensor {
     static let shared = WaterSensor()
     private let manager = CMMotionManager()
     private var users = 0
-    private var state = WaterMotion()
-    private var lastTime: Double?
+    private var frames = WaterFrames()
+    private var displayLink: CADisplayLink?
     private(set) var surface = WaterMotion()
     private(set) var displayRotation = 0.0
 
@@ -165,42 +178,48 @@ private final class WaterSensor {
         users += 1
         guard users == 1, manager.isDeviceMotionAvailable else { return }
         manager.deviceMotionUpdateInterval = 1 / 60
-        manager.startDeviceMotionUpdates(to: .main) { [weak self] sample, _ in
-            guard let self, let sample, self.users > 0 else { return }
-            let orientation = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }?.interfaceOrientation
-            // Only the drawing compensates for a rotated window. Never feed
-            // a change of interface orientation into the motion integrator.
-            let rotation: Double
-            switch orientation {
-            case .landscapeLeft: rotation = .pi / 2
-            case .landscapeRight: rotation = -.pi / 2
-            case .portraitUpsideDown: rotation = .pi
-            case .portrait: rotation = 0
-            default: rotation = displayRotation
-            }
-            if rotation != displayRotation { displayRotation = rotation }
-            let gx = sample.gravity.x, gy = sample.gravity.y
-            let ax = sample.userAcceleration.x, ay = sample.userAcceleration.y
-            let dt = sample.timestamp - (lastTime ?? sample.timestamp)
-            lastTime = sample.timestamp
-            state.advance(gravity: gx, gravityY: gy, lateral: ax, vertical: ay, elapsed: dt)
-            let change = abs(surface.inclination.displacement - state.inclination.displacement)
-                + abs(surface.tilt.displacement - state.tilt.displacement)
-                + abs(surface.surge.displacement - state.surge.displacement)
-                + abs(surface.ripple.displacement - state.ripple.displacement)
-                + abs(surface.current.displacement - state.current.displacement)
-            if change > 0.004 || !state.rebounds.isEmpty || !surface.rebounds.isEmpty { surface = state }
+        manager.startDeviceMotionUpdates()
+        let link = CADisplayLink(target: self, selector: #selector(drawFrame(_:)))
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    // Sensor callbacks may arrive twice between frames or skip a refresh.
+    // Sample the latest input once per frame and advance on the display clock.
+    @objc private func drawFrame(_ link: CADisplayLink) {
+        guard let sample = manager.deviceMotion else { return }
+        let orientation = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }?.interfaceOrientation
+        // Only the drawing compensates for a rotated window. Never feed
+        // a change of interface orientation into the motion integrator.
+        let rotation: Double
+        switch orientation {
+        case .landscapeLeft: rotation = .pi / 2
+        case .landscapeRight: rotation = -.pi / 2
+        case .portraitUpsideDown: rotation = .pi
+        case .portrait: rotation = 0
+        default: rotation = displayRotation
         }
+        if rotation != displayRotation { displayRotation = rotation }
+        let state = frames.advance(at: link.targetTimestamp,
+                                   gravity: sample.gravity.x, gravityY: sample.gravity.y,
+                                   lateral: sample.userAcceleration.x, vertical: sample.userAcceleration.y)
+        let change = abs(surface.inclination.displacement - state.inclination.displacement)
+            + abs(surface.tilt.displacement - state.tilt.displacement)
+            + abs(surface.surge.displacement - state.surge.displacement)
+            + abs(surface.ripple.displacement - state.ripple.displacement)
+            + abs(surface.current.displacement - state.current.displacement)
+        if change > 0.004 || !state.rebounds.isEmpty || !surface.rebounds.isEmpty { surface = state }
     }
 
     func stop() {
         users -= 1
         if users == 0 {
+            displayLink?.invalidate()
+            displayLink = nil
             manager.stopDeviceMotionUpdates()
-            lastTime = nil
-            state = WaterMotion()
-            surface = state
+            frames = WaterFrames()
+            surface = WaterMotion()
         }
     }
 }
