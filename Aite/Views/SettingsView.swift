@@ -27,13 +27,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScreenHeader(Text("Settings")) {
-                Button("Done", action: onDone)
-                    .fontWeight(.semibold)
-                    .frame(minHeight: 44)
-            }
-
+        NavigationStack {
             List {
                 SavingsConfigurationView(
                     vm: configuration,
@@ -53,6 +47,13 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: onDone)
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { configuration.loadData() }
