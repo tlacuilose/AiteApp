@@ -45,6 +45,7 @@ struct GoalRow: View {
     let item: GoalRowModel
     private var goal: Goal { item.goal }
     private var progressContext: GoalProgressContext? { item.context }
+    var separatedParent: String? = nil
     let onEdit: () -> Void
 
     @State private var errorMessage: String?
@@ -112,7 +113,10 @@ struct GoalRow: View {
                                 }
                             }
                             .font(.subheadline)
-                            if let name = item.waitingFor, let progressContext,
+                            if let name = separatedParent {
+                                Label("Follows \(name)", systemImage: "link")
+                                    .font(.caption)
+                            } else if let name = item.waitingFor, let progressContext,
                                goal.status(context: progressContext) == .waiting {
                                 Label("Waiting for \(name)", systemImage: "lock.fill")
                                     .font(.caption)

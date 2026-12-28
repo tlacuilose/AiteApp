@@ -3,6 +3,8 @@ import XCTest
 final class GoalOrderUITests: XCTestCase {
     @MainActor
     private func capture(_ name: String) {
+        // UIKit exposes menu elements before the compact presentation finishes animating.
+        Thread.sleep(forTimeInterval: 0.5)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
@@ -17,11 +19,55 @@ final class GoalOrderUITests: XCTestCase {
     @MainActor
     private func select(_ title: String, in app: XCUIApplication, screenshot: String? = nil) {
         app.buttons["goalOrder"].tap()
-        let choice = app.buttons[title]
+        let choice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         XCTAssertTrue(choice.exists || choice.waitForExistence(timeout: 3), app.debugDescription)
         if let screenshot { capture(screenshot) }
         choice.tap()
         XCTAssertTrue(!choice.exists || choice.waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testMenuGuidance() {
+        continueAfterFailure = false
+        for language in ["en", "es"] {
+            let app = XCUIApplication()
+            let spanish = language == "es"
+            app.launchArguments = ["-testGoalOrder", "-AppleLanguages", "(\(language))",
+                                   "-AppleLocale", spanish ? "es_ES" : "en_US"]
+            app.launch()
+            let button = app.buttons["goalOrder"]
+            XCTAssertTrue(button.waitForExistence(timeout: 7))
+            let title = spanish ? "Solo en curso" : "In Progress Only"
+            let hint = spanish ? "Arrastra en Manual sin filtro." : "Drag in Custom with the filter off."
+            for state in ["off", "on"] {
+                button.tap()
+                let filter = app.buttons[title]
+                XCTAssertTrue(filter.waitForExistence(timeout: 3), app.debugDescription)
+                capture(language + "-" + state)
+                let note = app.buttons[hint]
+                XCTAssertTrue(note.exists, app.debugDescription)
+                XCTAssertFalse(note.isEnabled)
+                XCTAssertGreaterThan(note.frame.minY, filter.frame.minY)
+                filter.tap()
+                XCTAssertTrue(filter.waitForNonExistence(timeout: 3))
+            }
+        }
+    }
+
+    @MainActor
+    func testAccessibleMenu() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-testGoalOrder", "-AppleLanguages", "(es)", "-AppleLocale", "es_ES",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launch()
+        let menu = app.buttons["goalOrder"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 7))
+        XCTAssertEqual(menu.label, "Ordenar y filtrar metas")
+        select("Solo en curso", in: app, screenshot: "es-large")
+        XCTAssertEqual(menu.value as? String, "Antes, Solo en curso")
+        select("Después", in: app, screenshot: "es-large-on")
+        XCTAssertEqual(menu.value as? String, "Después, Solo en curso")
     }
 
     @MainActor
@@ -37,15 +83,17 @@ final class GoalOrderUITests: XCTestCase {
             let button = app.buttons["goalOrder"]
             XCTAssertTrue(button.waitForExistence(timeout: 5))
             XCTAssertEqual(button.label, spanish ? "Ordenar y filtrar metas" : "Sort and filter goals")
-            let custom = spanish ? "Personalizado" : "Custom"
-            let early = spanish ? "Más próximas" : "Earliest first"
-            let late = spanish ? "Más lejanas" : "Latest first"
+            let custom = spanish ? "Manual" : "Custom"
+            let early = spanish ? "Antes" : "Earliest"
+            let late = spanish ? "Después" : "Latest"
             func check(_ value: String, _ names: [String]) {
                 XCTAssertEqual(button.value as? String, value)
                 let positions = names.map { row($0, in: app).frame.minY }
                 XCTAssertLessThan(positions[0], positions[1])
                 XCTAssertLessThan(positions[1], positions[2])
             }
+            check(early, ["Map", "Tent", "Kayak"])
+            select(custom, in: app, screenshot: language + "-default")
             check(custom, ["Tent", "Kayak", "Map"])
             capture(language + "-custom")
             for cycle in 0..<(spanish ? 1 : 3) {
@@ -65,40 +113,67 @@ final class GoalOrderUITests: XCTestCase {
     }
 
     @MainActor
-    func testHiddenPrefixAndDragRecovery() {
+    func testFilteredSequenceAndRestoration() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-testGoalVisibility", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        let menu = app.buttons["goalOrder"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 7))
+        for mode in ["Custom", "Earliest", "Latest"] {
+            select(mode, in: app)
+            let boots = row("Boots", in: app)
+            let pack = row("Pack", in: app)
+            XCTAssertLessThan(boots.frame.minY, pack.frame.minY)
+            capture("en-pinned-" + mode)
+            select("In Progress Only", in: app)
+            XCTAssertEqual(menu.value as? String, mode + ", In Progress Only")
+            for name in ["Boots", "Pack", "Rope", "Trail", "Gloves", "Hike"] {
+                XCTAssertFalse(row(name, in: app).exists)
+            }
+            let tent = row("Tent", in: app)
+            let trip = row("Trip", in: app)
+            XCTAssertTrue(tent.wait(for: \.isHittable, toEqual: true, timeout: 4))
+            XCTAssertTrue(trip.isHittable)
+            XCTAssertTrue(tent.label.contains("Follows Gloves"))
+            XCTAssertFalse(app.buttons["Claim"].exists)
+            capture("en-filtered-" + mode)
+            if mode == "Custom" {
+                trip.press(forDuration: 0.7, thenDragTo: tent)
+                XCTAssertLessThan(tent.frame.minY, trip.frame.minY)
+            }
+            select("In Progress Only", in: app, screenshot: mode == "Custom" ? "en-filter-menu" : nil)
+            XCTAssertEqual(menu.value as? String, mode)
+            XCTAssertTrue(boots.exists && pack.exists)
+        }
+    }
+
+    @MainActor
+    func testPinnedDrag() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-testPinnedDrag", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let tent = row("Tent", in: app)
         let trail = row("Trail", in: app)
-        let rope = row("Rope", in: app)
-        let gloves = row("Gloves", in: app)
-        XCTAssertTrue(trail.waitForExistence(timeout: 5))
-        select("Show Claimed", in: app)
-        XCTAssertFalse(row("Boots", in: app).exists)
-        capture("en-prefix")
-        XCTAssertEqual(trail.frame.minX, rope.frame.minX, accuracy: 1)
-        XCTAssertEqual(gloves.value as? String, "Waiting 100%")
-        for _ in 0..<3 {
-            // Drag down from the first row so normal scrolling keeps the drop target visible.
-            trail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.7, thenDragTo: rope.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
-            XCTAssertLessThan(trail.frame.minY, rope.frame.minY)
+        let map = row("Map", in: app)
+        let pack = row("Pack", in: app)
+        XCTAssertTrue(tent.waitForExistence(timeout: 7))
+        select("Custom", in: app)
+        func move(_ source: XCUIElement, before target: XCUIElement) {
+            source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.7, thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        select("Show Claimed", in: app, screenshot: "en-filtered-menu")
-        XCTAssertLessThan(trail.frame.minY, row("Boots", in: app).frame.minY)
-        XCTAssertLessThan(row("Boots", in: app).frame.minY, row("Pack", in: app).frame.minY)
-        capture("en-revealed")
-        XCTAssertGreaterThan(rope.frame.minX, trail.frame.minX)
-        row("Boots", in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.7, thenDragTo: trail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
-        // The list can preserve the old top row as an anchor after the move.
-        if !row("Boots", in: app).exists || !row("Boots", in: app).isHittable {
-            row("Pack", in: app).swipeDown()
-        }
-        capture("en-reordered")
-        XCTAssertTrue(row("Boots", in: app).waitForExistence(timeout: 3), app.debugDescription)
-        XCTAssertLessThan(row("Boots", in: app).frame.minY, trail.frame.minY)
+        XCTAssertLessThan(trail.frame.minY, map.frame.minY)
+        move(map, before: tent)
+        XCTAssertLessThan(trail.frame.minY, map.frame.minY)
+        move(trail, before: tent)
+        XCTAssertLessThan(trail.frame.minY, tent.frame.minY)
+        move(pack, before: map)
+        XCTAssertLessThan(pack.frame.minY, map.frame.minY)
+        XCTAssertLessThan(tent.frame.minY, pack.frame.minY)
+        capture("en-pinned-reorder")
     }
 
     @MainActor
@@ -107,34 +182,55 @@ final class GoalOrderUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-testGoalVisibility", "-historyOnly", "-AppleLanguages", "(en)"]
         app.launch()
-        XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 5))
-        select("Show Completed", in: app)
-        XCTAssertFalse(row("Hike", in: app).exists)
-        XCTAssertTrue(row("Boots", in: app).exists)
-        select("Show Claimed", in: app)
-        XCTAssertTrue(app.staticTexts["All goals hidden. Change visibility in the sort menu."].exists)
+        XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 7))
+        select("In Progress Only", in: app)
+        XCTAssertTrue(app.staticTexts["No goals in progress. Turn off In Progress Only to see all goals."].exists)
         capture("en-empty")
-        select("Show Completed", in: app, screenshot: "en-empty-menu")
-        XCTAssertTrue(row("Hike", in: app).exists)
-        XCTAssertFalse(row("Boots", in: app).exists)
-        select("Show Claimed", in: app)
+        select("In Progress Only", in: app, screenshot: "en-empty-menu")
         XCTAssertTrue(row("Boots", in: app).exists)
+        XCTAssertTrue(app.buttons["Claim"].exists)
     }
 
     @MainActor
-    func testClaimWhileFilteredAndUndo() {
+    func testLiveFilterCrossesBothDeadlines() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-testLiveGoalFilter", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 7))
+        select("In Progress Only", in: app)
+        let tent = row("Tent", in: app)
+        let trip = row("Trip", in: app)
+        XCTAssertTrue(tent.exists && trip.exists)
+        let empty = app.staticTexts["No goals in progress. Turn off In Progress Only to see all goals."]
+        XCTAssertTrue(empty.waitForExistence(timeout: 20))
+        XCTAssertFalse(tent.exists || trip.exists)
+        select("In Progress Only", in: app)
+        XCTAssertEqual(tent.value as? String, "Ready 100%")
+        XCTAssertTrue((trip.value as? String)?.contains("Completed") == true)
+        capture("en-live-restored")
+    }
+
+    @MainActor
+    func testFilterClaimAndUndo() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-testGoalOrder", "-AppleLanguages", "(en)"]
         app.launch()
-        XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 5))
-        select("Show Claimed", in: app)
-        app.buttons.matching(identifier: "Claim").firstMatch.tap()
-        XCTAssertTrue(row("Tent", in: app).waitForNonExistence(timeout: 3))
-        XCTAssertTrue(row("Map", in: app).exists)
-        select("Show Claimed", in: app)
+        XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 7))
+        select("In Progress Only", in: app)
+        XCTAssertFalse(app.buttons["Claim"].exists)
+        XCTAssertTrue(row("Kayak", in: app).wait(for: \.isHittable, toEqual: true, timeout: 4))
+        select("In Progress Only", in: app)
+        let claim = app.buttons.matching(identifier: "Claim").element(boundBy: 1)
+        XCTAssertTrue(claim.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        claim.tap()
+        let map = row("Map", in: app)
+        let tent = row("Tent", in: app)
+        XCTAssertLessThan(tent.frame.minY, map.frame.minY)
+        XCTAssertTrue(app.buttons["Undo Claim"].exists)
         app.buttons["Undo Claim"].tap()
-        XCTAssertTrue(row("Tent", in: app).value as? String == "Ready 100%")
+        XCTAssertGreaterThan(tent.frame.minY, map.frame.minY)
     }
 
     @MainActor
@@ -148,6 +244,7 @@ final class GoalOrderUITests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Stage \(number),")).firstMatch
         }
         XCTAssertTrue(stage(1).waitForExistence(timeout: 5))
+        select("Custom", in: app)
         XCTAssertEqual(stage(1).value as? String, "In Progress 0%")
         // In landscape the list occupies only the trailing column.
         let listX = stage(1).frame.midX / app.frame.width

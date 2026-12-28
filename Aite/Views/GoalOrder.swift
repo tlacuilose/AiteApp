@@ -3,25 +3,31 @@ import SwiftUI
 enum GoalOrder: CaseIterable {
     case custom, earliest, latest
 
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
-        case .custom: "Custom"
-        case .earliest: "Earliest first"
-        case .latest: "Latest first"
+        case .custom: String(localized: "Custom")
+        case .earliest: String(localized: "Earliest")
+        case .latest: String(localized: "Latest")
         }
     }
 
     var icon: String {
         switch self {
         case .custom: "arrow.up.arrow.down"
-        case .earliest: "arrow.up"
-        case .latest: "arrow.down"
+        case .earliest: "hourglass.bottomhalf.filled"
+        case .latest: "hourglass.tophalf.filled"
         }
     }
 
     func ordered(_ rows: [GoalRowModel], now: Date) -> [GoalRowModel] {
-        guard self != .custom else { return rows }
+        // Claims have no recorded finish date. Preserve their manual order even
+        // when a later member of the same sequence has a forecast.
+        let claimed = rows.filter { $0.goal.isClaimed }
+        let remaining = self == .custom ? rows : byFinish(rows, now: now)
+        return claimed + remaining.filter { !$0.goal.isClaimed }
+    }
 
+    private func byFinish(_ rows: [GoalRowModel], now: Date) -> [GoalRowModel] {
         // Keep each sequence intact. Its final row includes all preceding reservations.
         var groups: [(rows: ArraySlice<GoalRowModel>, finish: Date?)] = []
         var ready: [(index: Int, amount: Double)] = []
@@ -54,48 +60,51 @@ enum GoalOrder: CaseIterable {
 }
 
 struct GoalVisibility {
-    var showClaimed = true
-    var showCompleted = true
-
-    var showsAll: Bool { showClaimed && showCompleted }
+    var inProgressOnly = false
 
     func includes(_ row: GoalRowModel) -> Bool {
-        if row.goal.isClaimed { return showClaimed }
-        return showCompleted || !row.isAchieved
+        // A fully funded follower can still be Waiting for its predecessor.
+        !inProgressOnly || (!row.goal.isClaimed && row.progress < 1)
     }
 }
 
-struct GoalOrderMenu: View {
+struct GoalOrderMenu: UIViewRepresentable {
     @Binding var order: GoalOrder
     @Binding var visibility: GoalVisibility
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    var body: some View {
-        Menu {
-            Section("Sort by finish date") {
-                Picker("Sort by finish date", selection: $order) {
-                    ForEach(GoalOrder.allCases, id: \.self) { choice in
-                        Text(choice.title).tag(choice)
-                    }
-                }
-                .pickerStyle(.inline)
-            }
-            Section("Visibility") {
-                Toggle("Show Claimed", isOn: $visibility.showClaimed)
-                Toggle("Show Completed", isOn: $visibility.showCompleted)
-            }
-        } label: {
-            Image(systemName: order.icon)
-                .symbolVariant(visibility.showsAll ? .none : .circle.fill)
-                .font(.title3.weight(.medium))
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+    func makeUIView(context: Context) -> UIButton {
+        let button = UIButton(type: .system)
+        button.showsMenuAsPrimaryAction = true
+        button.preferredMenuElementOrder = .fixed
+        button.accessibilityIdentifier = "goalOrder"
+        return button
+    }
+
+    func updateUIView(_ button: UIButton, context: Context) {
+        let hint = String(localized: "Drag in Custom with the filter off.")
+        let filterTitle = String(localized: "In Progress Only")
+        let configuration = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
+        let image = UIImage(systemName: order.icon, withConfiguration: configuration)
+        button.isEnabled = isEnabled
+        button.setImage(image, for: .normal)
+        button.tintColor = .label
+        button.accessibilityLabel = String(localized: "Sort and filter goals")
+        button.accessibilityValue = visibility.inProgressOnly ? [order.title, filterTitle].joined(separator: ", ") : order.title
+        button.accessibilityHint = hint
+        let choices = GoalOrder.allCases.map { choice in
+            UIAction(title: choice.title, image: UIImage(systemName: choice.icon),
+                     state: choice == order ? .on : .off) { _ in order = choice }
         }
-        .menuOrder(.fixed)
-        .buttonStyle(.plain)
-        .accessibilityLabel("Sort and filter goals")
-        .accessibilityValue(Text(order.title))
-        .accessibilityHint("To drag goals, use Custom order and show all goals.")
-        .accessibilityIdentifier("goalOrder")
+        let sorting = UIMenu(options: [.displayInline, .singleSelection], children: choices)
+        sorting.preferredElementSize = typeSize > .xxLarge ? .large : .medium
+        let filter = UIAction(title: filterTitle, image: UIImage(systemName: "line.3.horizontal.decrease.circle"),
+                              state: visibility.inProgressOnly ? .on : .off) { _ in visibility.inProgressOnly.toggle() }
+        let filters = UIMenu(options: .displayInline, children: [filter])
+        // UIKit renders a disabled menu item as noninteractive informational text.
+        let note = UIAction(title: hint, attributes: .disabled) { _ in }
+        let guidance = UIMenu(options: .displayInline, children: [note])
+        button.menu = UIMenu(children: [sorting, filters, guidance])
     }
 }

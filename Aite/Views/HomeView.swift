@@ -13,7 +13,7 @@ struct HomeView: View {
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
     @State private var visibility = GoalVisibility()
-    @State private var order = GoalOrder.custom
+    @State private var order = GoalOrder.earliest
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
 
@@ -179,6 +179,15 @@ struct HomeView: View {
         return VStack(spacing: 0) {
             ScreenHeader(Text("Goals")) {
                 GoalOrderMenu(order: $order, visibility: $visibility)
+                    .frame(width: 44, height: 44)
+                    .overlay(alignment: .topTrailing) {
+                        if visibility.inProgressOnly {
+                            Circle().fill(.primary).frame(width: 7, height: 7)
+                                .padding(5)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .disabled(lift != nil)
 
                 Button { editor = .add } label: {
@@ -195,7 +204,7 @@ struct HomeView: View {
             List {
                 GoalsSection(
                     goalRows: order.ordered(goalRows, now: savings.balanceDate).filter(visibility.includes),
-                    allowsDrag: order == .custom && visibility.showsAll,
+                    allowsDrag: order == .custom && !visibility.inProgressOnly,
                     onEditGoal: { editor = .edit($0) },
                     lift: $lift
                 )
