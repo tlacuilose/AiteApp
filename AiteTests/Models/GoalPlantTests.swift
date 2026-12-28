@@ -108,6 +108,7 @@ struct GoalRowModelTests {
             let row = GoalRowModel(goal: goal, availableSavings: balance, startDate: nil, now: Date())
             let collection = GardenCollection([row.gardenEntry], snapshot: snapshot)
             snapshot = collection.snapshot
+            #expect(collection.garden.developmentPoints == (expected ? 1 : 0))
             #expect(row.isAchieved == expected)
             #expect(collection.garden.plants.count == (expected ? 1 : 0))
         }
@@ -130,6 +131,10 @@ struct GoalRowModelTests {
         let finished = GoalRowModel(goal: goal, availableSavings: 0, startDate: start, now: deadline)
         #expect(finished.isAchieved)
         #expect(finished.pendingCompletion == nil)
+        let completed = GardenCollection([finished.gardenEntry])
+        #expect(completed.garden.developmentPoints == 1)
+        let pending = GardenCollection([before.gardenEntry], snapshot: completed.snapshot)
+        #expect(pending.garden.developmentPoints == 0)
         #expect(!GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: deadline).isAchieved)
     }
 

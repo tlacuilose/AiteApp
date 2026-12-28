@@ -62,11 +62,11 @@ final class CollectionAPITests: XCTestCase {
     let planted = GardenCollection([full, old], snapshot: pending.snapshot)
     XCTAssertEqual(planted.garden.plants, start.garden.plants + [expected])
     let undone = GardenCollection([old, preview], snapshot: planted.snapshot)
-    XCTAssertEqual(undone.garden.developmentPoints, planted.garden.developmentPoints)
+    XCTAssertEqual(undone.garden.developmentPoints, start.garden.developmentPoints)
     XCTAssertEqual(undone.garden.plants, start.garden.plants)
     let removed = GardenCollection([old], snapshot: undone.snapshot)
     XCTAssertNil(removed.specimen(for: preview.id))
-    XCTAssertEqual(removed.garden.developmentPoints, planted.garden.developmentPoints)
+    XCTAssertEqual(removed.garden.developmentPoints, start.garden.developmentPoints)
     XCTAssertEqual(removed.garden.plants, start.garden.plants)
   }
 
