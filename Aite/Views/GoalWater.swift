@@ -34,24 +34,10 @@ struct WaterMotion: Equatable {
         }
     }
 
-    // UI rotation can report alternating axes near a threshold. Keep projecting
-    // onto the last stable axes until the new orientation persists.
-    private var stableOrientation: UIInterfaceOrientation = .unknown
-    private var candidate: UIInterfaceOrientation = .unknown
-    private var candidateSince = 0.0
-    private var lastReport = 0.0
-
-    mutating func screenOrientation(_ reported: UIInterfaceOrientation, at time: Double) -> UIInterfaceOrientation {
-        // A pause in sampling is not evidence of a stable orientation.
-        if reported != candidate || time - lastReport > 0.08 {
-            candidate = reported
-            candidateSince = time
-        }
-        lastReport = time
-        if reported != .unknown && (stableOrientation == .unknown || time - candidateSince >= 0.18) {
-            stableOrientation = reported
-        }
-        return stableOrientation
+    // A square is unchanged by a quarter turn. Solve against the nearest wall
+    // so the local slope stays finite even when the phone is exactly sideways.
+    var wallAngle: Double {
+        (inclination.displacement / (.pi / 2)).rounded() * (.pi / 2)
     }
 
     private var peakSpeed = 0.0
@@ -59,21 +45,30 @@ struct WaterMotion: Equatable {
     private(set) var rebounds: [Rebound] = []
     // Air follows a slower current than the free surface.
     var current = Mode()
+    var inclination = Mode()
     var tilt = Mode()
     var surge = Mode()
     var ripple = Mode()
 
-    mutating func advance(gravity: Double, lateral: Double, vertical: Double, elapsed: Double) {
-        // Screen gravity is already a bounded projection through vertical and inversion.
+    mutating func advance(gravity: Double, gravityY: Double = -1, lateral: Double, vertical: Double, elapsed: Double) {
         // Ignore drift near level and limit sharp impulses before driving the spring.
         let lean = copysign(max(0, abs(gravity) - 0.015), gravity)
         let impulse = tanh(1.7 * lateral)
+        // Work in device axes. Unwrap across inversion, and retain the last
+        // down direction when a face-up phone has no useful in-plane gravity.
+        let previous = inclination.displacement
+        var angle = previous
+        if hypot(gravity, gravityY) > 0.08 {
+            let delta = atan2(gravity, -gravityY) - previous
+            angle += atan2(sin(delta), cos(delta))
+        }
         let target = tanh(1.65 * lean + 0.85 * impulse)
         // A new acceleration sample cannot describe a whole delivery gap.
         let dt = elapsed > 0.08 ? 1.0 / 60 : max(0, elapsed)
         let steps = max(1, Int(ceil(dt * 120)))
         for _ in 0..<steps {
             let step = dt / Double(steps)
+            inclination.advance(target: angle, frequency: 22, damping: 42, dt: step)
             tilt.advance(target: target, frequency: 12, damping: 13.5, dt: step)
             for i in rebounds.indices { rebounds[i].age += step }
             rebounds.removeAll { $0.age > 1.9 }
@@ -104,7 +99,9 @@ struct WaterMotion: Equatable {
     func heights(progress: Double, size: CGSize, cornerRadius: Double = 0) -> [Double] {
         let n = 96
         let aspect = size.width / max(1, size.height)
-        let slope = min(1.15, aspect * 0.14) * tilt.displacement
+        let slope = aspect * tan(inclination.displacement - wallAngle)
+        // Blend out wall-specific ripples where the local axes exchange places.
+        let waveScale = abs(cos(2 * inclination.displacement))
         var heights = (0...n).map { i -> Double in
             let x = Double(i) / Double(n)
             let edge = min(x, 1 - x) * size.width
@@ -114,7 +111,7 @@ struct WaterMotion: Equatable {
                 - 0.021 * ripple.displacement * cos(3 * .pi * x)
             let roll = 0.032 * tanh(tilt.velocity / 6) * cos(.pi * x)
             let echo = rebounds.reduce(0.0) { $0 + $1.height(x: x, progress: progress) }
-            return 0.30 * echo + progress + slope * (x - 0.5) + depth * (wave + roll) + meniscus
+            return progress + slope * (x - 0.5) + waveScale * (0.30 * echo + depth * (wave + roll) + meniscus)
         }
         // At the rounded ends each column loses the same arc at top and bottom.
         // Integrate only the visible area, including for very shallow fills.
@@ -124,7 +121,8 @@ struct WaterMotion: Equatable {
             return (cornerRadius - sqrt(edge * (2 * cornerRadius - edge))) / size.height
         }
         let capacity = Double(n) - 2 * insets.reduce(0, +) + insets[0] + insets[n]
-        var low = -3.0, high = 3.0, shift = 0.0
+        let limit = 2 + abs(slope) / 2
+        var low = -limit, high = limit, shift = 0.0
         for _ in 0..<22 {
             var volume = 0.0
             var free = 0.0
@@ -154,6 +152,7 @@ private final class WaterSensor {
     private var state = WaterMotion()
     private var lastTime: Double?
     private(set) var surface = WaterMotion()
+    private(set) var displayRotation = 0.0
 
     func start() {
         users += 1
@@ -163,21 +162,24 @@ private final class WaterSensor {
             guard let self, let sample, self.users > 0 else { return }
             let orientation = UIApplication.shared.connectedScenes
                 .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }?.interfaceOrientation
-            let axes = state.screenOrientation(orientation ?? .unknown, at: sample.timestamp)
-            func screen(_ vector: CMAcceleration) -> (Double, Double) {
-                switch axes {
-                case .landscapeLeft: return (vector.y, -vector.x)
-                case .landscapeRight: return (-vector.y, vector.x)
-                case .portraitUpsideDown: return (-vector.x, -vector.y)
-                default: return (vector.x, vector.y)
-                }
+            // Only the drawing compensates for a rotated window. Never feed
+            // a change of interface orientation into the motion integrator.
+            let rotation: Double
+            switch orientation {
+            case .landscapeLeft: rotation = .pi / 2
+            case .landscapeRight: rotation = -.pi / 2
+            case .portraitUpsideDown: rotation = .pi
+            case .portrait: rotation = 0
+            default: rotation = displayRotation
             }
-            let (gx, _) = screen(sample.gravity)
-            let (ax, ay) = screen(sample.userAcceleration)
+            if rotation != displayRotation { displayRotation = rotation }
+            let gx = sample.gravity.x, gy = sample.gravity.y
+            let ax = sample.userAcceleration.x, ay = sample.userAcceleration.y
             let dt = sample.timestamp - (lastTime ?? sample.timestamp)
             lastTime = sample.timestamp
-            state.advance(gravity: gx, lateral: ax, vertical: ay, elapsed: dt)
-            let change = abs(surface.tilt.displacement - state.tilt.displacement)
+            state.advance(gravity: gx, gravityY: gy, lateral: ax, vertical: ay, elapsed: dt)
+            let change = abs(surface.inclination.displacement - state.inclination.displacement)
+                + abs(surface.tilt.displacement - state.tilt.displacement)
                 + abs(surface.surge.displacement - state.surge.displacement)
                 + abs(surface.ripple.displacement - state.ripple.displacement)
                 + abs(surface.current.displacement - state.current.displacement)
@@ -216,6 +218,8 @@ struct GoalWater: View {
             if progress > 0 {
                 if !reduceMotion && phase == .active && (progress < 1 || achieved) {
                     animatedWater
+                        .rotationEffect(.radians(WaterSensor.shared.displayRotation - WaterSensor.shared.surface.wallAngle))
+                        .transaction { $0.animation = nil }
                         .onAppear { WaterSensor.shared.start() }
                         .onDisappear { WaterSensor.shared.stop() }
                 } else {
@@ -261,9 +265,15 @@ struct GoalWater: View {
         return Canvas { context, size in
             let w = size.width, h = size.height
             guard w > 0, h > 0 else { return }
+            // Keep the depth gradient aligned with gravity as the supporting wall changes.
+            let angle = motion.inclination.displacement - motion.wallAngle
+            let dx = sin(angle), dy = cos(angle)
+            let span = abs(dx) * w + abs(dy) * h
+            let bottom = CGPoint(x: (w + dx * span) / 2, y: (h + dy * span) / 2)
+            let top = CGPoint(x: bottom.x - dx * span * progress, y: bottom.y - dy * span * progress)
             let shading = GraphicsContext.Shading.linearGradient(Gradient(colors: [
                 tint.opacity(dark ? 0.32 : 0.25), tint.opacity(dark ? 0.55 : 0.48)
-            ]), startPoint: CGPoint(x: 0, y: h * (1 - progress)), endPoint: CGPoint(x: 0, y: h))
+            ]), startPoint: top, endPoint: bottom)
             if progress >= 1 {
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: shading)
                 if let time {

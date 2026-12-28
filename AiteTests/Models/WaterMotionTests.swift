@@ -109,26 +109,19 @@ extension WaterMotionTests {
 }
 
 extension WaterMotionTests {
-    @Test func projectionWaitsForStableInterfaceAxes() {
+    @Test func crossesInversionAndIgnoresFlatSensorNoise() {
         var motion = WaterMotion()
-        #expect(motion.screenOrientation(.portrait, at: 0) == .portrait)
-        for i in 1...20 {
-            let axes = motion.screenOrientation(i.isMultiple(of: 2) ? .portrait : .landscapeLeft,
-                                                at: Double(i) * 0.05)
-            #expect(axes == .portrait)
+        for degree in 0...360 {
+            let angle = Double(degree) * .pi / 180
+            let last = motion.inclination.displacement
+            motion.advance(gravity: sin(angle), gravityY: -cos(angle), lateral: 0, vertical: 0, elapsed: 1/60)
+            #expect(abs(motion.inclination.displacement - last) < 0.04)
         }
-        #expect(motion.screenOrientation(.landscapeRight, at: 2.1) == .portrait)
-        #expect(motion.screenOrientation(.landscapeRight, at: 2.29) == .portrait)
-        for i in 1...4 {
-            _ = motion.screenOrientation(.landscapeRight, at: 2.29 + Double(i) * 0.05)
+        #expect(motion.inclination.displacement > 6)
+        for _ in 0..<120 {
+            motion.advance(gravity: 0.01, gravityY: 0.01, lateral: 0, vertical: 0, elapsed: 1/60)
         }
-        #expect(motion.screenOrientation(.landscapeRight, at: 2.5) == .landscapeRight)
-        #expect(motion.screenOrientation(.unknown, at: 2.51) == .landscapeRight)
-        #expect(motion.screenOrientation(.portraitUpsideDown, at: 2.52) == .landscapeRight)
-        for i in 1...4 {
-            _ = motion.screenOrientation(.portraitUpsideDown, at: 2.52 + Double(i) * 0.05)
-        }
-        #expect(motion.screenOrientation(.portraitUpsideDown, at: 2.73) == .portraitUpsideDown)
+        #expect(abs(motion.inclination.displacement - 2 * .pi) < 0.2)
     }
 
     @Test func reversalsAndBumpsStayBounded() {
@@ -145,8 +138,11 @@ extension WaterMotionTests {
                 motion.advance(gravity: active ? sin(8 * t) : 0,
                                lateral: bump ? 1.5 : 0, vertical: bump ? -1.2 : 0,
                                elapsed: frame == rate ? 0.18 : 1 / Double(rate))
+                // Measure slosh separately from the intended change in the horizon.
+                var waves = motion
+                waves.inclination = .init()
                 let levels = [0.4, 0.5, 0.6].flatMap { progress in
-                    motion.heights(progress: progress, size: size, cornerRadius: GoalWater.cornerRadius)
+                    waves.heights(progress: progress, size: size, cornerRadius: GoalWater.cornerRadius)
                         .map { $0 - progress }
                 }
                 peak = max(peak, levels.map(abs).max()!)
@@ -157,6 +153,28 @@ extension WaterMotionTests {
             #expect(step < 0.09)
             #expect(abs(motion.tilt.displacement) < 0.001)
             #expect(motion.rebounds.isEmpty)
+        }
+    }
+}
+
+extension WaterMotionTests {
+    @Test func waterFollowsTheHorizonUpToRotation() {
+        for direction in [-1.0, 1.0] {
+            var motion = WaterMotion()
+            for degrees in [15.0, 30, 45, 60, 75, 89, 90, 91] {
+                let angle = direction * degrees * .pi / 180
+                for _ in 0..<90 {
+                    motion.advance(gravity: sin(angle), gravityY: -cos(angle),
+                                   lateral: 0, vertical: 0, elapsed: 1/60)
+                }
+                let levels = motion.heights(progress: 0.5, size: CGSize(width: 48, height: 48),
+                                            cornerRadius: GoalWater.cornerRadius)
+                let slope = (levels[72] - levels[24]) * 2
+                #expect(abs(motion.wallAngle + atan(slope) - angle) < 0.01)
+                if degrees >= 75 {
+                    #expect(abs(motion.wallAngle - direction * .pi / 2) < 0.001)
+                }
+            }
         }
     }
 }
