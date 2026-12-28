@@ -10,6 +10,25 @@ import SwiftUI
 @main
 struct AiteApp: App {
     #if DEBUG
+    private static let estimateDefaults: UserDefaults = {
+        let suite = "Aite.EstimateTests"
+        let defaults = UserDefaults(suiteName: suite)!
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-resetEstimates") {
+            defaults.removePersistentDomain(forName: suite)
+            defaults.set(arguments.contains("-water"), forKey: "goalWaterEnabled")
+            if !arguments.contains("-emptyGoals") {
+                try! GoalsService(defaults: defaults).saveGoals([
+                    Goal(name: "Piano", target: .timeframe(months: 3)),
+                    Goal(name: "Ruta", target: .timeframe(days: 1, weeks: 2, months: 3, years: 1),
+                         showsEstimatedCompletionDate: false),
+                    Goal(name: "Kayak", target: .money(2500))
+                ])
+            }
+        }
+        return defaults
+    }()
+
     private static let pondDefaults: UserDefaults = {
         let suite = "Aite.PondTests"
         let defaults = UserDefaults(suiteName: suite)!
@@ -46,7 +65,14 @@ struct AiteApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-testLiveSavings") {
+            if ProcessInfo.processInfo.arguments.contains("-testEstimates") {
+                AiteView(goalsService: GoalsService(defaults: Self.estimateDefaults),
+                         savingsService: FakeSavingsServiceForUI(
+                            savingsStartDate: ProcessInfo.processInfo.arguments.contains("-noStart")
+                                ? nil : Date().addingTimeInterval(-30 * 86_400),
+                            savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
+                    .defaultAppStorage(Self.estimateDefaults)
+            } else if ProcessInfo.processInfo.arguments.contains("-testLiveSavings") {
                 AiteView(goalsService: FakeGoalsServiceForUI(), savingsService: FakeSavingsServiceForUI(
                     savingsStartDate: Date(),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)]))

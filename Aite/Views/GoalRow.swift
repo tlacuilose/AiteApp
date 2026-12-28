@@ -51,14 +51,12 @@ struct GoalRow: View {
     @State private var errorMessage: String?
     @State private var showingError = false
 
-    private var resolvedTarget: ResolvedGoalTarget? {
-        progressContext.flatMap { goal.resolvedTarget(context: $0) }
-    }
-
     @ViewBuilder
     private var completionEstimate: some View {
         if let date = item.estimatedCompletionDate {
             Text("Estimated \(date.formatted(date: .abbreviated, time: .omitted))")
+        } else if progressContext == nil {
+            Text("Set a savings start date")
         } else {
             Text("Estimate unavailable")
         }
@@ -102,8 +100,8 @@ struct GoalRow: View {
                         Text(goal.name)
                             .font(.headline)
 
-                        switch (goal.target, resolvedTarget) {
-                        case (.money(let amount), _):
+                        switch goal.target {
+                        case .money(let amount):
                             HStack(spacing: 8) {
                                 Text(amount, format: .currency(
                                     code: Locale.current.currency?.identifier ?? "USD"))
@@ -126,12 +124,15 @@ struct GoalRow: View {
                                 completionEstimate
                                     .font(.caption)
                             }
-                        case (.timeframe, .timeframe(let date)):
-                            Text(date.formatted())
-                                .font(.subheadline)
-                        case (.timeframe, _):
-                            Text("Set a savings start date")
-                                .font(.subheadline)
+                        case .timeframe:
+                            if let components = goal.target.timeframeComponents {
+                                Text(Utils.durationString(components))
+                                    .font(.subheadline)
+                            }
+                            if goal.showsEstimatedCompletionDate {
+                                completionEstimate
+                                    .font(.caption)
+                            }
                         }
                     }
 

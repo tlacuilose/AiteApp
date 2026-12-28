@@ -14,9 +14,19 @@ struct GoalRowModel: Identifiable {
     let progress: Double
     let targetDays: Double
     private let fundingDate: Date?
-    var estimatedCompletionDate: Date? { goal.showsEstimatedCompletionDate ? fundingDate : nil }
+
     let waitingFor: String?
     var id: UUID { goal.id }
+
+    private var timeframeDate: Date? {
+        guard let context, case .timeframe(let date) = goal.resolvedTarget(context: context) else { return nil }
+        return date
+    }
+
+    var estimatedCompletionDate: Date? {
+        guard goal.showsEstimatedCompletionDate else { return nil }
+        return goal.isMoney ? fundingDate : timeframeDate
+    }
 
     var isAchieved: Bool {
         guard let context else { return false }
@@ -27,17 +37,14 @@ struct GoalRowModel: Identifiable {
     }
 
     func finishDate(now: Date) -> Date? {
-        guard let context else { return nil }
-        if case .timeframe(let date) = goal.resolvedTarget(context: context) { return date }
+        if !goal.isMoney { return timeframeDate }
         // Fully funded money goals sort at now, including claims with no recorded date.
         return progress == 1 ? now : fundingDate
     }
 
     var pendingCompletion: Date? {
         if let fundingDate { return fundingDate }
-        guard let context, case .timeframe(_, let now) = context,
-              case .timeframe(let date) = goal.resolvedTarget(context: context),
-              date > now else { return nil }
+        guard case .timeframe(_, let now) = context, let date = timeframeDate, date > now else { return nil }
         return date
     }
 
