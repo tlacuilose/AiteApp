@@ -62,7 +62,7 @@ final class GoalOrderUITests: XCTestCase {
         XCTAssertEqual(stage(1).value as? String, "In Progress 0%")
         let last = stage(12)
         // The list clips above the bottom safe area even when XCTest reports a hit.
-        let bottom = app.frame.height - 16
+        let bottom = app.frame.maxY
         for _ in 0..<6 {
             if last.exists && last.frame.maxY < bottom && last.isHittable { break }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
@@ -78,7 +78,10 @@ final class GoalOrderUITests: XCTestCase {
             add(shot)
         }
         capture("en-sequence-end")
-        last.press(forDuration: 0.7, thenDragTo: stage(10))
+        let center = CGVector(dx: 0.5, dy: 0.5)
+        last.coordinate(withNormalizedOffset: center)
+            .press(forDuration: 0.8, thenDragTo: stage(10).coordinate(withNormalizedOffset: center),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
         let moved = NSPredicate { _, _ in last.frame.minY < stage(11).frame.minY }
         let reordered = XCTNSPredicateExpectation(predicate: moved, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [reordered], timeout: 3), .completed)

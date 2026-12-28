@@ -28,9 +28,13 @@ struct GoalsSection: View {
 
     var body: some View {
         // A drag preview can re-link the remaining goals. Keep the original funding values.
-        let goals = preview ?? goalRows.map(\.goal)
-        let rows = Dictionary(uniqueKeysWithValues: goalRows.map { ($0.id, $0) })
-        let parents = Set(goals.compactMap(\.follows))
+        let preview = preview
+        let rows = preview.map { goals in
+            let byID = Dictionary(uniqueKeysWithValues: goalRows.map { ($0.id, $0) })
+            return goals.compactMap { byID[$0.id] }
+        } ?? goalRows
+        let parents = Set(preview?.compactMap(\.follows) ?? rows.compactMap(\.goal.follows))
+        let followers = preview.map { Set($0.filter { $0.follows != nil }.map(\.id)) }
         Section {
             if goalRows.isEmpty {
                 Text("No goals yet")
@@ -38,10 +42,9 @@ struct GoalsSection: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            ForEach(goals) { goal in
-                if let item = rows[goal.id] {
-                    row(item, follower: goal.follows != nil, continues: parents.contains(goal.id))
-                }
+            ForEach(rows) { item in
+                let follower = followers?.contains(item.id) ?? (item.goal.follows != nil)
+                row(item, follower: follower, continues: parents.contains(item.id))
             }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: lift != nil) { _, lifted in lifted }
