@@ -178,3 +178,20 @@ extension WaterMotionTests {
         }
     }
 }
+
+extension WaterMotionTests {
+    @Test func wallDetailsEaseThroughEveryDiagonal() {
+        var motion = WaterMotion()
+        for diagonal in [-135.0, -45, 45, 135] {
+            func opacity(_ offset: Double) -> Double {
+                motion.inclination.displacement = (diagonal + offset) * .pi / 180
+                return motion.wallDetailOpacity
+            }
+            #expect(opacity(0) < 0.0001)
+            #expect(opacity(-1) < 0.01 && opacity(1) < 0.01)
+            #expect(abs(opacity(-10) - opacity(10)) < 0.0001)
+            #expect(abs(opacity(10) - 0.5) < 0.0001)
+            #expect(opacity(-21) == 1 && opacity(21) == 1)
+        }
+    }
+}

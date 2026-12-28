@@ -40,6 +40,13 @@ struct WaterMotion: Equatable {
         (inclination.displacement / (.pi / 2)).rounded() * (.pi / 2)
     }
 
+    // Ease wall-specific details out over the last 20° before the axes swap.
+    var wallDetailOpacity: Double {
+        let distance = .pi / 4 - abs(inclination.displacement - wallAngle)
+        let t = min(1, max(0, distance / (.pi / 9)))
+        return t * t * (3 - 2 * t)
+    }
+
     private var peakSpeed = 0.0
     private var emittedThisSwing = false
     private(set) var rebounds: [Rebound] = []
@@ -277,7 +284,12 @@ struct GoalWater: View {
             if progress >= 1 {
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: shading)
                 if let time {
-                    drawBubbles(in: context, size: size, time: time, motion: motion)
+                    // Counter-rotate the drawing axes so bubbles always rise against gravity.
+                    var air = context
+                    air.translateBy(x: w / 2, y: h / 2)
+                    air.rotate(by: .radians(-angle))
+                    air.translateBy(x: -w / 2, y: -h / 2)
+                    drawBubbles(in: air, size: size, time: time, motion: motion)
                 }
                 return
             }
@@ -293,6 +305,17 @@ struct GoalWater: View {
             pool.closeSubpath()
             context.fill(pool, with: shading)
             context.clip(to: pool)
+            // The glint follows the tangent to the water, independent of the wall.
+            let reflection = GraphicsContext.Shading.linearGradient(Gradient(stops: [
+                .init(color: .white.opacity(0.64), location: 0),
+                .init(color: .white.opacity(0.09), location: 0.21),
+                .init(color: .white.opacity(0.05), location: 0.61),
+                .init(color: .white.opacity(0.56), location: 0.86),
+                .init(color: .white.opacity(0.25), location: 1)
+            ]), startPoint: CGPoint(x: (w - dy * span) / 2, y: (h + dx * span) / 2),
+                endPoint: CGPoint(x: (w + dy * span) / 2, y: (h - dx * span) / 2))
+            context.stroke(line, with: reflection, lineWidth: 2.4)
+            let detail = motion.wallDetailOpacity
             // A hard impact traps a few air pockets below the active corner.
             // Clip them to the actual moving surface as the crest recedes.
             for hit in motion.rebounds where hit.strength > 0.6 && hit.age < 0.85 {
@@ -307,18 +330,11 @@ struct GoalWater: View {
                     let depth = (0.14 + 0.04 * k) * h * (1 - life)
                     let radius = 0.85 + 0.33 * k
                     bubble(in: context, x: x, y: surface + depth, rx: radius, ry: radius,
-                           opacity: 0.72 * hit.strength * sin(.pi * life))
+                           opacity: detail * 0.72 * hit.strength * sin(.pi * life))
                 }
             }
             // The curved lip catches light. Keep it inside the pool.
             let phase = 1.8 * motion.tilt.displacement + motion.surge.displacement + progress * 17
-            let reflection = GraphicsContext.Shading.linearGradient(Gradient(stops: [
-                .init(color: .white.opacity(0.64), location: 0),
-                .init(color: .white.opacity(0.09), location: 0.21),
-                .init(color: .white.opacity(0.05), location: 0.61),
-                .init(color: .white.opacity(0.56), location: 0.86),
-                .init(color: .white.opacity(0.25), location: 1)
-            ]), startPoint: .zero, endPoint: CGPoint(x: w, y: 0))
             var inner = Path()
             inner.addLines(points.map { point in
                 let x = point.x / w
@@ -329,9 +345,8 @@ struct GoalWater: View {
             lip.addLine(to: CGPoint(x: w, y: -h * 2))
             lip.addLine(to: CGPoint(x: 0, y: -h * 2))
             lip.closeSubpath()
-            context.fill(lip, with: .color(tint.opacity(0.22)))
-            context.stroke(inner, with: .color(.black.opacity(0.10)), lineWidth: 0.7)
-            context.stroke(line, with: reflection, lineWidth: 2.4)
+            context.fill(lip, with: .color(tint.opacity(0.22 * detail)))
+            context.stroke(inner, with: .color(.black.opacity(0.10 * detail)), lineWidth: 0.7)
 
             // Focus light into broken, tapered patches. Fade at the ceiling
             // so the reflection disappears where the tank is completely full.
@@ -353,7 +368,7 @@ struct GoalWater: View {
                 patch.addLines(upper + lower.reversed())
                 patch.closeSubpath()
                 var light = context
-                light.opacity = 0.24 - k * 0.11
+                light.opacity = detail * (0.24 - k * 0.11)
                 light.fill(patch, with: reflection)
             }
         }
