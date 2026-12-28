@@ -66,13 +66,13 @@ struct GoalsSection: View {
         let lifted = lift?.item.id == goal.id
         let parent = lift?.placement == .follows(goal.id)
         return GoalRow(item: item, onEdit: { onEditGoal(goal) })
-            .padding(.leading, follower ? 24 : 0)
+            .padding(.leading, follower ? GoalRowLayout.followerIndent : 0)
             .padding(.vertical, 11)
             .overlay(alignment: .leading) {
                 if follower || continues {
                     SequenceConnector(follower: follower, continues: continues)
-                        .stroke(.secondary, lineWidth: 2)
-                        .frame(width: 36)
+                        .stroke(.secondary, style: StrokeStyle(lineWidth: 2, lineCap: .butt))
+                        .frame(width: GoalRowLayout.followerIndent)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -138,20 +138,26 @@ struct GoalsSection: View {
     }
 }
 
-private struct SequenceConnector: Shape {
+struct SequenceConnector: Shape {
     let follower: Bool
     let continues: Bool
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        let x = rect.maxX - 12
-        path.move(to: CGPoint(x: x, y: follower ? rect.minY : rect.midY + 24))
+        let halfTile = GoalRowLayout.tileSize / 2
+        let x = rect.minX + halfTile
+        let edge = CGPoint(x: rect.maxX, y: rect.midY)
+        path.move(to: CGPoint(x: x, y: follower ? rect.minY : rect.midY + halfTile))
         if continues {
             path.addLine(to: CGPoint(x: x, y: rect.maxY))
+            if follower {
+                path.move(to: CGPoint(x: x, y: rect.midY))
+                path.addLine(to: edge)
+            }
         } else {
-            path.addLine(to: CGPoint(x: x, y: rect.midY - 12))
-            path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.midY),
-                              control: CGPoint(x: x, y: rect.midY))
+            let radius = edge.x - x
+            path.addLine(to: CGPoint(x: x, y: rect.midY - radius))
+            path.addQuadCurve(to: edge, control: CGPoint(x: x, y: rect.midY))
         }
         return path
     }

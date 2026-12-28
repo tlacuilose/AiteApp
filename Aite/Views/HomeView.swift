@@ -80,7 +80,7 @@ struct HomeView: View {
                 GeometryReader { proxy in
                     let frame = proxy.frame(in: .global)
                     GoalRow(item: lift.item, onEdit: {})
-                        .padding(.leading, lift.item.goal.follows == nil ? 0 : 24)
+                        .padding(.leading, lift.item.goal.follows == nil ? 0 : GoalRowLayout.followerIndent)
                         .padding(.horizontal, 16)
                         .frame(width: lift.bounds.width, height: lift.bounds.height)
                         .background(lift.item.rowBackground)
