@@ -74,7 +74,7 @@ struct WaterMotion: Equatable {
 
     // Solve for the waterline after clipping at the floor and ceiling.
     // Heights are normalized, with zero at the floor.
-    func heights(progress: Double, size: CGSize) -> [Double] {
+    func heights(progress: Double, size: CGSize, cornerRadius: Double = 0) -> [Double] {
         let n = 96
         let aspect = size.width / max(1, size.height)
         let slope = min(1.15, aspect * 0.14) * tilt.displacement
@@ -89,16 +89,25 @@ struct WaterMotion: Equatable {
             let echo = rebounds.reduce(0.0) { $0 + $1.height(x: x, progress: progress) }
             return echo + progress + slope * (x - 0.5) + depth * (wave + roll) + meniscus
         }
+        // At the rounded ends each column loses the same arc at top and bottom.
+        // Integrate only the visible area, including for very shallow fills.
+        let insets = (0...n).map { i -> Double in
+            let edge = Double(min(i, n - i)) * size.width / Double(n)
+            guard edge < cornerRadius else { return 0 }
+            return (cornerRadius - sqrt(edge * (2 * cornerRadius - edge))) / size.height
+        }
+        let capacity = Double(n) - 2 * insets.reduce(0, +) + insets[0] + insets[n]
         var low = -3.0, high = 3.0, shift = 0.0
         for _ in 0..<22 {
             var volume = 0.0
             var free = 0.0
             for i in heights.indices {
                 let weight = i == 0 || i == n ? 0.5 : 1.0
-                volume += min(1, max(0, heights[i])) * weight
-                if heights[i] > 0 && heights[i] < 1 { free += weight }
+                let inset = insets[i]
+                volume += (min(1 - inset, max(inset, heights[i])) - inset) * weight
+                if heights[i] > inset && heights[i] < 1 - inset { free += weight }
             }
-            let error = progress * Double(n) - volume
+            let error = progress * capacity - volume
             if abs(error) < 0.00001 { break }
             if error > 0 { low = shift } else { high = shift }
             let next = shift + error / max(1, free)
@@ -168,8 +177,12 @@ struct GoalWater: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
 
+    nonisolated static let cornerRadius = 11.0
+
     var body: some View {
-        Group {
+        let tile = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .circular)
+        ZStack {
+            Color(uiColor: .systemBackground).opacity(0.55)
             if progress > 0 {
                 if !reduceMotion && phase == .active && (progress < 1 || achieved) {
                     animatedWater
@@ -180,16 +193,16 @@ struct GoalWater: View {
                 }
             }
         }
-        // Frost only the water, below the row content and its controls.
-        .blur(radius: achieved ? 1.1 : 1.6)
-        .opacity(0.72)
         .overlay {
             LinearGradient(
                 colors: [.white.opacity(0.075), .white.opacity(0.015), .clear, .white.opacity(0.035)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         }
-        .clipped()
+        .clipShape(tile)
+        .overlay {
+            tile.strokeBorder(tint.opacity(0.45), lineWidth: 0.75)
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -211,7 +224,7 @@ struct GoalWater: View {
             let w = size.width, h = size.height
             guard w > 0, h > 0 else { return }
             let shading = GraphicsContext.Shading.linearGradient(Gradient(colors: [
-                tint.opacity(dark ? 0.12 : 0.09), tint.opacity(dark ? 0.31 : 0.26)
+                tint.opacity(dark ? 0.32 : 0.25), tint.opacity(dark ? 0.55 : 0.48)
             ]), startPoint: CGPoint(x: 0, y: h * (1 - progress)), endPoint: CGPoint(x: 0, y: h))
             if progress >= 1 {
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: shading)
@@ -220,7 +233,7 @@ struct GoalWater: View {
                 }
                 return
             }
-            let levels = motion.heights(progress: progress, size: size)
+            let levels = motion.heights(progress: progress, size: size, cornerRadius: Self.cornerRadius)
             let points = levels.enumerated().map { i, level in
                 CGPoint(x: w * Double(i) / Double(levels.count - 1), y: h * (1 - level))
             }
@@ -249,7 +262,7 @@ struct GoalWater: View {
                            opacity: 0.72 * hit.strength * sin(.pi * life))
                 }
             }
-            // The curved lip catches light. Keep the reflection faint under the labels.
+            // The curved lip catches light. Keep it inside the pool.
             let phase = 1.8 * motion.tilt.displacement + motion.surge.displacement + progress * 17
             let reflection = GraphicsContext.Shading.linearGradient(Gradient(stops: [
                 .init(color: .white.opacity(0.64), location: 0),
@@ -303,11 +316,11 @@ struct GoalWater: View {
     private func drawBubbles(in context: GraphicsContext, size: CGSize, time: Double, motion: WaterMotion) {
         let seed = Double(id.uuid.0) / 255
         let lean = motion.current.displacement
-        let streams = [0.055, 0.17, 0.55, 0.63, 0.96]
+        let streams = [0.14, 0.74, 0.88]
         for (i, stream) in streams.enumerated() {
             let index = Double(i)
             let phase = seed + index * 0.618
-            let radius = 1.05 + 1.65 * pow(sin(phase * 12.7), 2)
+            let radius = 0.85 + 1.2 * pow(sin(phase * 12.7), 2)
             let period = 6.4 - 0.8 * radius
             let life = (time / period + phase).truncatingRemainder(dividingBy: 1) / 0.72
             guard life < 1 else { continue }
@@ -321,8 +334,7 @@ struct GoalWater: View {
             let rx = radius * (1 + flatten * 0.45)
             let ry = radius * (1 - flatten * 0.55)
             let fade = min(1, life * 9, (1 - life) * 28)
-            let contrast = x > 72 && x < size.width * 0.55 ? 0.32 : 0.82
-            bubble(in: context, x: x, y: y, rx: rx, ry: ry, opacity: fade * contrast)
+            bubble(in: context, x: x, y: y, rx: rx, ry: ry, opacity: fade * 0.82)
         }
     }
 
