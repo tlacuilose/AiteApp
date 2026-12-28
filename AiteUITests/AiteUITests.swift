@@ -122,6 +122,40 @@ final class AiteUITests: XCTestCase {
     }
 
     @MainActor
+    func testGuideSummaryFollowsPlotInBothLanguages() {
+        for spanish in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-testGoalScrolling", "-testGardenPaging",
+                                   "-AppleLanguages", spanish ? "(es)" : "(en)",
+                                   "-AppleLocale", spanish ? "es_MX" : "en_US"]
+            if spanish {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+            }
+            app.launch()
+            let guide = app.buttons[spanish ? "Guía del jardín" : "Garden guide"]
+            XCTAssertTrue(guide.waitForExistence(timeout: 8))
+            guide.tap()
+            let summary = app.staticTexts["guideSummary"]
+            for (plot, count) in [(1, 10), (2, 4)] {
+                if plot == 2 {
+                    app.buttons["guidePlots"].tap()
+                    app.buttons[spanish ? "Parcela 2" : "Plot 2"].tap()
+                }
+                let phrase = "\(count) " + (spanish ? "plantas" : "plants")
+                let updated = NSPredicate(format: "label CONTAINS %@", phrase)
+                let ready = expectation(for: updated, evaluatedWith: summary)
+                wait(for: [ready], timeout: 6)
+                XCTAssertFalse(summary.label.contains("%"))
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Guide-\(spanish ? "es" : "en")-\(plot)"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testGardenGuide() {
         let app = XCUIApplication()
         app.launchArguments = ["-testGoalScrolling", "-testGardenPaging"]
