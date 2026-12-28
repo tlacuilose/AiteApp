@@ -27,6 +27,16 @@ struct AiteApp: App {
                     savingsStartDate: Date(),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)]))
                     .defaultAppStorage(Self.liveSavingsDefaults)
+            } else if ProcessInfo.processInfo.arguments.contains("-testGardenPlacement") {
+                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                    Goal(name: "Trip", target: .money(100)),
+                    Goal(name: "Week", target: .timeframe(days: 7)),
+                    Goal(name: "Bike", target: .money(50), isCredit: true),
+                    Goal(name: "Month", target: .timeframe(months: 1))
+                ]), savingsService: FakeSavingsServiceForUI(
+                    savingsStartDate: Date().addingTimeInterval(-10 * 86_400),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: 900)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.GardenPlacementTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalScrolling") {
                 let claimed = ProcessInfo.processInfo.arguments.contains("-testGardenPaging")
                 AiteView(goalsService: FakeGoalsServiceForUI(scrollableGoalCount: 14, claimed: claimed),
