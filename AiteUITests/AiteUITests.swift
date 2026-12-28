@@ -294,3 +294,27 @@ final class AiteUITests: XCTestCase {
         }
     }
 }
+
+extension AiteUITests {
+    @MainActor
+    func testGrowthKeepsLocalizedGoalValue() throws {
+        for (language, status) in [("en", "Claimed"), ("es", "Reclamada")] {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-testGoalScrolling", "-testGardenPaging", "-AppleLanguages", "(\(language))",
+                "-AppleLocale", language == "en" ? "en_US" : "es_ES"
+            ]
+            app.launch()
+            let firstGoal = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@", "Test-0")
+            ).firstMatch
+            XCTAssertTrue(firstGoal.waitForExistence(timeout: 8))
+            let value = try XCTUnwrap(firstGoal.value as? String)
+            XCTAssertTrue(value.contains(status), value)
+            XCTAssertTrue(value.contains("100"), value)
+            XCTAssertEqual(app.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS %@", "percent grown")
+            ).count, 0)
+        }
+    }
+}
