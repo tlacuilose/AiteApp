@@ -34,6 +34,26 @@ struct WaterMotion: Equatable {
         }
     }
 
+    // UI rotation can report alternating axes near a threshold. Keep projecting
+    // onto the last stable axes until the new orientation persists.
+    private var stableOrientation: UIInterfaceOrientation = .unknown
+    private var candidate: UIInterfaceOrientation = .unknown
+    private var candidateSince = 0.0
+    private var lastReport = 0.0
+
+    mutating func screenOrientation(_ reported: UIInterfaceOrientation, at time: Double) -> UIInterfaceOrientation {
+        // A pause in sampling is not evidence of a stable orientation.
+        if reported != candidate || time - lastReport > 0.08 {
+            candidate = reported
+            candidateSince = time
+        }
+        lastReport = time
+        if reported != .unknown && (stableOrientation == .unknown || time - candidateSince >= 0.18) {
+            stableOrientation = reported
+        }
+        return stableOrientation
+    }
+
     private var peakSpeed = 0.0
     private var emittedThisSwing = false
     private(set) var rebounds: [Rebound] = []
@@ -44,12 +64,17 @@ struct WaterMotion: Equatable {
     var ripple = Mode()
 
     mutating func advance(gravity: Double, lateral: Double, vertical: Double, elapsed: Double) {
-        let force = min(1, max(-1, gravity + lateral))
-        let dt = min(max(0, elapsed), 0.066)
+        // Screen gravity is already a bounded projection through vertical and inversion.
+        // Ignore drift near level and limit sharp impulses before driving the spring.
+        let lean = copysign(max(0, abs(gravity) - 0.015), gravity)
+        let impulse = tanh(1.7 * lateral)
+        let target = tanh(1.65 * lean + 0.85 * impulse)
+        // A new acceleration sample cannot describe a whole delivery gap.
+        let dt = elapsed > 0.08 ? 1.0 / 60 : max(0, elapsed)
         let steps = max(1, Int(ceil(dt * 120)))
         for _ in 0..<steps {
             let step = dt / Double(steps)
-            tilt.advance(target: tanh(5 * force), frequency: 12, damping: 7.6, dt: step)
+            tilt.advance(target: target, frequency: 12, damping: 13.5, dt: step)
             for i in rebounds.indices { rebounds[i].age += step }
             rebounds.removeAll { $0.age > 1.9 }
             // Release a wave as the rush into a corner slows. A held tilt
@@ -61,14 +86,16 @@ struct WaterMotion: Equatable {
             }
             if abs(speed) > abs(peakSpeed) {
                 peakSpeed = speed
-            } else if !emittedThisSwing && abs(peakSpeed) > 2.5 && speed / peakSpeed < 0.55 {
-                if rebounds.count == 3 { rebounds.removeFirst() }
-                rebounds.append(Rebound(fromRight: peakSpeed > 0, strength: min(1, abs(peakSpeed) / 8)))
+            } else if !emittedThisSwing && abs(peakSpeed) > 3.1 && speed / peakSpeed < 0.55 {
+                if rebounds.last.map({ $0.age > 0.28 }) ?? true {
+                    let strength = min(1, (abs(peakSpeed) - 3.1) / 5)
+                    rebounds.append(Rebound(fromRight: peakSpeed > 0, strength: strength))
+                }
                 emittedThisSwing = true
             }
             current.advance(target: tilt.displacement, frequency: 5, damping: 9, dt: step)
-            surge.advance(target: tanh(2 * vertical), frequency: 21, damping: 8, dt: step)
-            ripple.advance(target: tanh(4 * lateral + tilt.velocity * 0.16), frequency: 26, damping: 11, dt: step)
+            surge.advance(target: tanh(vertical), frequency: 18, damping: 19, dt: step)
+            ripple.advance(target: tanh(impulse + tilt.velocity * 0.07), frequency: 21, damping: 22, dt: step)
         }
     }
 
@@ -83,11 +110,11 @@ struct WaterMotion: Equatable {
             let edge = min(x, 1 - x) * size.width
             let meniscus = 2.6 * exp(-edge / 4.2) / max(size.height, 1)
             let depth = 1.3 - 0.7 * progress
-            let wave = 0.062 * surge.displacement * cos(2 * .pi * x)
-                - 0.044 * ripple.displacement * cos(3 * .pi * x)
-            let roll = (0.006 + 0.016 * (1 - progress)) * tilt.velocity * cos(.pi * x)
+            let wave = 0.032 * surge.displacement * cos(2 * .pi * x)
+                - 0.021 * ripple.displacement * cos(3 * .pi * x)
+            let roll = 0.032 * tanh(tilt.velocity / 6) * cos(.pi * x)
             let echo = rebounds.reduce(0.0) { $0 + $1.height(x: x, progress: progress) }
-            return echo + progress + slope * (x - 0.5) + depth * (wave + roll) + meniscus
+            return 0.30 * echo + progress + slope * (x - 0.5) + depth * (wave + roll) + meniscus
         }
         // At the rounded ends each column loses the same arc at top and bottom.
         // Integrate only the visible area, including for very shallow fills.
@@ -136,8 +163,9 @@ private final class WaterSensor {
             guard let self, let sample, self.users > 0 else { return }
             let orientation = UIApplication.shared.connectedScenes
                 .compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }?.interfaceOrientation
+            let axes = state.screenOrientation(orientation ?? .unknown, at: sample.timestamp)
             func screen(_ vector: CMAcceleration) -> (Double, Double) {
-                switch orientation {
+                switch axes {
                 case .landscapeLeft: return (vector.y, -vector.x)
                 case .landscapeRight: return (-vector.y, vector.x)
                 case .portraitUpsideDown: return (-vector.x, -vector.y)
@@ -176,13 +204,15 @@ struct GoalWater: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     nonisolated static let cornerRadius = 11.0
 
     var body: some View {
         let tile = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .circular)
         ZStack {
-            Color(uiColor: .systemBackground).opacity(0.55)
+            Color.clear
             if progress > 0 {
                 if !reduceMotion && phase == .active && (progress < 1 || achieved) {
                     animatedWater
@@ -195,13 +225,21 @@ struct GoalWater: View {
         }
         .overlay {
             LinearGradient(
-                colors: [.white.opacity(0.075), .white.opacity(0.015), .clear, .white.opacity(0.035)],
+                colors: [.white.opacity(0.16), .white.opacity(0.025), .clear, .white.opacity(0.08)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         }
         .clipShape(tile)
         .overlay {
-            tile.strokeBorder(tint.opacity(0.45), lineWidth: 0.75)
+            if reduceTransparency || contrast == .increased {
+                tile.strokeBorder(.primary.opacity(0.55), lineWidth: 1.25)
+            } else {
+                tile.strokeBorder(
+                    LinearGradient(colors: [.white.opacity(0.62), tint.opacity(0.38), .black.opacity(0.23)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 0.85
+                )
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

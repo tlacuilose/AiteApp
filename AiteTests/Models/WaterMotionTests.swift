@@ -107,3 +107,56 @@ extension WaterMotionTests {
         }
     }
 }
+
+extension WaterMotionTests {
+    @Test func projectionWaitsForStableInterfaceAxes() {
+        var motion = WaterMotion()
+        #expect(motion.screenOrientation(.portrait, at: 0) == .portrait)
+        for i in 1...20 {
+            let axes = motion.screenOrientation(i.isMultiple(of: 2) ? .portrait : .landscapeLeft,
+                                                at: Double(i) * 0.05)
+            #expect(axes == .portrait)
+        }
+        #expect(motion.screenOrientation(.landscapeRight, at: 2.1) == .portrait)
+        #expect(motion.screenOrientation(.landscapeRight, at: 2.29) == .portrait)
+        for i in 1...4 {
+            _ = motion.screenOrientation(.landscapeRight, at: 2.29 + Double(i) * 0.05)
+        }
+        #expect(motion.screenOrientation(.landscapeRight, at: 2.5) == .landscapeRight)
+        #expect(motion.screenOrientation(.unknown, at: 2.51) == .landscapeRight)
+        #expect(motion.screenOrientation(.portraitUpsideDown, at: 2.52) == .landscapeRight)
+        for i in 1...4 {
+            _ = motion.screenOrientation(.portraitUpsideDown, at: 2.52 + Double(i) * 0.05)
+        }
+        #expect(motion.screenOrientation(.portraitUpsideDown, at: 2.73) == .portraitUpsideDown)
+    }
+
+    @Test func reversalsAndBumpsStayBounded() {
+        for rate in [30, 60, 120] {
+            var motion = WaterMotion()
+            let size = CGSize(width: 48, height: 48)
+            var peak = 0.0
+            var step = 0.0
+            var previous = [Double]()
+            for frame in 0..<(rate * 5) {
+                let t = Double(frame) / Double(rate)
+                let active = t < 2
+                let bump = active && t.truncatingRemainder(dividingBy: 0.16) < 0.05
+                motion.advance(gravity: active ? sin(8 * t) : 0,
+                               lateral: bump ? 1.5 : 0, vertical: bump ? -1.2 : 0,
+                               elapsed: frame == rate ? 0.18 : 1 / Double(rate))
+                let levels = [0.4, 0.5, 0.6].flatMap { progress in
+                    motion.heights(progress: progress, size: size, cornerRadius: GoalWater.cornerRadius)
+                        .map { $0 - progress }
+                }
+                peak = max(peak, levels.map(abs).max()!)
+                for (old, new) in zip(previous, levels) { step = max(step, abs(new - old)) }
+                previous = levels
+            }
+            #expect(peak > 0.07 && peak < 0.2)
+            #expect(step < 0.09)
+            #expect(abs(motion.tilt.displacement) < 0.001)
+            #expect(motion.rebounds.isEmpty)
+        }
+    }
+}
