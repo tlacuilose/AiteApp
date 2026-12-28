@@ -12,6 +12,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
+    @State private var visibility = GoalVisibility()
     @State private var order = GoalOrder.custom
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
@@ -177,27 +178,8 @@ struct HomeView: View {
         let panel = RoundedRectangle(cornerRadius: 32, style: .continuous)
         return VStack(spacing: 0) {
             ScreenHeader(Text("Goals")) {
-                Button {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                        order = order.next
-                    }
-                } label: {
-                    ViewThatFits(in: .horizontal) {
-                        Label(order.title, systemImage: order.icon)
-                            .font(.subheadline.weight(.medium))
-                            .fixedSize()
-                        Image(systemName: order.icon)
-                            .font(.title3)
-                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    }
-                    .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Sort goals by finish date")
-                .accessibilityValue(Text(order.title))
-                .accessibilityHint("Cycles through earliest first, latest first and custom order. Drag only in custom order.")
-                .accessibilityIdentifier("goalOrder")
-                .disabled(lift != nil)
+                GoalOrderMenu(order: $order, visibility: $visibility)
+                    .disabled(lift != nil)
 
                 Button { editor = .add } label: {
                     Image(systemName: "plus.circle.fill")
@@ -212,8 +194,8 @@ struct HomeView: View {
             .minimumScaleFactor(0.5)
             List {
                 GoalsSection(
-                    goalRows: order.ordered(goalRows, now: savings.balanceDate),
-                    allowsDrag: order == .custom,
+                    goalRows: order.ordered(goalRows, now: savings.balanceDate).filter(visibility.includes),
+                    allowsDrag: order == .custom && visibility.showsAll,
                     onEditGoal: { editor = .edit($0) },
                     lift: $lift
                 )

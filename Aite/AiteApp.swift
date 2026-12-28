@@ -41,16 +41,30 @@ struct AiteApp: App {
                     savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalSequenceTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalOrder") {
-                let bike = Goal(name: "Bike", target: .money(200), showsEstimatedCompletionDate: true)
                 AiteView(goalsService: FakeGoalsServiceForUI(goals: [
-                    bike,
-                    Goal(name: "Helmet", target: .money(400), showsEstimatedCompletionDate: true, follows: bike.id),
-                    Goal(name: "Trip", target: .timeframe(months: 4)),
-                    Goal(name: "Camp", target: .timeframe(months: 9))
+                    Goal(name: "Tent", target: .money(100)),
+                    Goal(name: "Kayak", target: .money(200), showsEstimatedCompletionDate: true),
+                    Goal(name: "Map", target: .money(20))
                 ]), savingsService: FakeSavingsServiceForUI(
-                    savingsStartDate: Date().addingTimeInterval(-86_400),
-                    savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
+                    savingsStartDate: Date().addingTimeInterval(-900),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth / 6)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalOrderTests")!)
+            } else if ProcessInfo.processInfo.arguments.contains("-testGoalVisibility") {
+                let first = Goal(name: "Boots", target: .money(10), isClaimed: true)
+                let second = Goal(name: "Pack", target: .money(20), isClaimed: true, follows: first.id)
+                let third = Goal(name: "Rope", target: .money(30), follows: second.id)
+                let history = [first, second, Goal(name: "Hike", target: .timeframe(days: 1))]
+                let mixed = [
+                    Goal(name: "Trail", target: .money(75)), first, second, third,
+                    Goal(name: "Gloves", target: .money(40), follows: third.id),
+                    Goal(name: "Hike", target: .timeframe(days: 1))
+                ]
+                let onlyHistory = ProcessInfo.processInfo.arguments.contains("-historyOnly")
+                AiteView(goalsService: FakeGoalsServiceForUI(goals: onlyHistory ? history : mixed),
+                         savingsService: FakeSavingsServiceForUI(
+                            savingsStartDate: Date().addingTimeInterval(-2 * 86_400),
+                            savingItems: [SavingItem(description: "Work", monthlyAmount: 2500)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalVisibilityTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGardenPlacement") {
                 AiteView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Trip", target: .money(100)),

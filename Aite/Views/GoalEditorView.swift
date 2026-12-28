@@ -175,7 +175,7 @@ struct GoalEditorView: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 5) {
-                Text("In a sequence, you save for and claim goals in order. In Custom order, touch and hold a money goal, then drag it onto the goal you want to claim first.")
+                Text("In a sequence, you save for and claim goals in order. In Custom order with all goals visible, touch and hold a money goal, then drag it onto the goal you want to claim first.")
                 if let result = try? goals.editing(edited, detachHead: detachHead),
                    let index = result.firstIndex(where: { $0.id == edited.id }) {
                     let group = result[result.groupRange(at: index)]
