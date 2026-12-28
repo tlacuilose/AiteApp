@@ -4,6 +4,9 @@ struct GoalsSection: View {
     @EnvironmentObject private var vm: GoalsViewModel
     @EnvironmentObject private var savings: SavingsViewModel
 
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
+
     private var pendingCredits: [Goal] {
         vm.goals.filter { $0.isCredit && !$0.isClaimed }
     }
@@ -38,7 +41,7 @@ struct GoalsSection: View {
         Section {
             if goalRows.isEmpty {
                 Text("No goals yet")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
@@ -71,7 +74,10 @@ struct GoalsSection: View {
             .overlay(alignment: .leading) {
                 if follower || continues {
                     SequenceConnector(follower: follower, continues: continues)
-                        .stroke(.secondary, style: StrokeStyle(lineWidth: 2, lineCap: .butt))
+                        .stroke(.primary.opacity(contrast == .increased ? 1 : 0.7), lineWidth: 2)
+                        .shadow(color: (scheme == .dark ? Color.black : .white).opacity(0.35),
+                                radius: 0, x: 0.75, y: 0.75)
+                        .clipped()
                         .frame(width: GoalRowLayout.followerIndent)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

@@ -7,6 +7,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
@@ -172,7 +174,8 @@ struct HomeView: View {
     }
 
     private func goalsPanel(_ goalRows: [GoalRowModel]) -> some View {
-        VStack(spacing: 0) {
+        let panel = RoundedRectangle(cornerRadius: 32, style: .continuous)
+        return VStack(spacing: 0) {
             ScreenHeader(Text("Goals")) {
                 Button {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
@@ -219,7 +222,18 @@ struct HomeView: View {
             .scrollContentBackground(.hidden)
             .scrollDisabled(lift != nil)
         }
-        .gardenGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .clipShape(panel)
+        .background {
+            if reduceTransparency {
+                panel.fill(Color(uiColor: .systemBackground))
+            } else {
+                panel.fill(contrast == .increased ? .regularMaterial : .ultraThinMaterial)
+            }
+        }
+        .overlay {
+            panel.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.16))
+                .allowsHitTesting(false)
+        }
     }
 }
 
