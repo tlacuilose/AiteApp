@@ -53,20 +53,23 @@ final class GoalOrderUITests: XCTestCase {
     func testScrollLongSequenceAndMoveLastGoal() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-testGoalSequence", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-testGoalSequence", "-goalWaterEnabled", "YES",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         func stage(_ number: Int) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Stage \(number),")).firstMatch
         }
         XCTAssertTrue(stage(1).waitForExistence(timeout: 5))
         XCTAssertEqual(stage(1).value as? String, "In Progress 0%")
+        // In landscape the list occupies only the trailing column.
+        let listX = stage(1).frame.midX / app.frame.width
         let last = stage(12)
         // The list clips above the bottom safe area even when XCTest reports a hit.
         let bottom = app.frame.maxY
         for _ in 0..<6 {
             if last.exists && last.frame.maxY < bottom && last.isHittable { break }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            app.coordinate(withNormalizedOffset: CGVector(dx: listX, dy: 0.85))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: listX, dy: 0.45)))
         }
         XCTAssertTrue(last.isHittable)
         XCTAssertLessThan(last.frame.maxY, bottom)

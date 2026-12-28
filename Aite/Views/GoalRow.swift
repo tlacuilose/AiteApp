@@ -32,6 +32,11 @@ private struct GoalProgressBackground: View {
     }
 }
 
+enum GoalRowLayout {
+    static let tileSize: CGFloat = 48
+    static let followerIndent = tileSize / 2 + 12
+}
+
 struct GoalRow: View {
     @EnvironmentObject private var vm: GoalsViewModel
 
@@ -77,7 +82,7 @@ struct GoalRow: View {
             Button(action: onEdit) {
                 HStack(spacing: 8) {
                     collection.icon(for: item.id)
-                        .frame(width: 48, height: 48)
+                        .frame(width: GoalRowLayout.tileSize, height: GoalRowLayout.tileSize)
                         .background {
                             if goalWaterEnabled {
                                 GoalWater(progress: item.progress, tint: item.progressTint,
