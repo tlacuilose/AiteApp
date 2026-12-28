@@ -346,3 +346,28 @@ extension AiteUITests {
         XCTAssertEqual(trip.value as? String, ready)
     }
 }
+
+extension AiteUITests {
+    @MainActor
+    func testWaterTileOpensGoalAndKeepsLocalizedProgress() throws {
+        for language in ["en", "es"] {
+            let app = XCUIApplication()
+            let spanish = language == "es"
+            app.launchArguments = ["-testGardenPlacement", "-goalWaterEnabled", "YES",
+                                   "-AppleLanguages", "(\(language))", "-AppleLocale", spanish ? "es_ES" : "en_US"]
+            app.launch()
+            let week = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Week,")).firstMatch
+            XCTAssertTrue(week.waitForExistence(timeout: 8))
+            let value = try XCTUnwrap(week.value as? String)
+            XCTAssertTrue(value.contains(spanish ? "Completada" : "Completed"), value)
+            XCTAssertTrue(value.contains(spanish ? "En el jardín" : "In the garden"), value)
+            XCTAssertTrue(value.contains("100"), value)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "water-" + language
+            shot.lifetime = .keepAlways
+            add(shot)
+            week.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+            XCTAssertTrue(app.textFields[spanish ? "Nombre de la meta" : "Goal Name"].waitForExistence(timeout: 5))
+        }
+    }
+}

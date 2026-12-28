@@ -2,6 +2,13 @@ import CanopyKit
 import SwiftUI
 
 extension GoalRowModel {
+    fileprivate var progressTint: Color {
+        switch goal.target {
+        case .money: Color(red: 0.02, green: 0.78, blue: 0.64)
+        case .timeframe: Color(red: 0.08, green: 0.58, blue: 1)
+        }
+    }
+
     var rowBackground: some View {
         GoalProgressBackground(item: self)
     }
@@ -12,20 +19,13 @@ private struct GoalProgressBackground: View {
     @Environment(\.colorScheme) private var scheme
     let item: GoalRowModel
 
-    private var tint: Color {
-        switch item.goal.target {
-        case .money: Color(red: 0.02, green: 0.78, blue: 0.64)
-        case .timeframe: Color(red: 0.08, green: 0.58, blue: 1)
-        }
-    }
-
     var body: some View {
         if goalWaterEnabled {
-            GoalWater(progress: item.progress, tint: tint, achieved: item.isAchieved, id: item.id)
+            Color(uiColor: .systemBackground).opacity(0.32)
         } else {
             GeometryReader { proxy in
                 // Approximate the average tint through the frosted glass.
-                tint.opacity(scheme == .dark ? 0.155 : 0.126)
+                item.progressTint.opacity(scheme == .dark ? 0.155 : 0.126)
                     .frame(width: proxy.size.width * item.progress)
             }
         }
@@ -35,6 +35,7 @@ private struct GoalProgressBackground: View {
 struct GoalRow: View {
     @EnvironmentObject private var vm: GoalsViewModel
 
+    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
     @Environment(\.goalGarden) private var collection
     let item: GoalRowModel
     private var goal: Goal { item.goal }
@@ -43,6 +44,10 @@ struct GoalRow: View {
 
     @State private var errorMessage: String?
     @State private var showingError = false
+
+    private var detailColor: Color {
+        goalWaterEnabled ? .primary.opacity(0.8) : .secondary
+    }
 
     private var resolvedTarget: ResolvedGoalTarget? {
         progressContext.flatMap { goal.resolvedTarget(context: $0) }
@@ -73,6 +78,12 @@ struct GoalRow: View {
                 HStack(spacing: 8) {
                     collection.icon(for: item.id)
                         .frame(width: 48, height: 48)
+                        .background {
+                            if goalWaterEnabled {
+                                GoalWater(progress: item.progress, tint: item.progressTint,
+                                          achieved: item.isAchieved, id: item.id)
+                            }
+                        }
                         .overlay(alignment: .bottomTrailing) {
                             if item.isAchieved {
                                 Image(systemName: "checkmark.circle.fill")
@@ -100,7 +111,7 @@ struct GoalRow: View {
                                 }
                             }
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(detailColor)
                             if let name = item.waitingFor, let progressContext,
                                goal.status(context: progressContext) == .waiting {
                                 Label("Waiting for \(name)", systemImage: "lock.fill")
@@ -110,16 +121,16 @@ struct GoalRow: View {
                                goal.status(context: progressContext) == .inProgress {
                                 completionEstimate
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(detailColor)
                             }
                         case (.timeframe, .timeframe(let date)):
                             Text(date.formatted())
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(detailColor)
                         case (.timeframe, _):
                             Text("Set a savings start date")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(detailColor)
                         }
                     }
 

@@ -80,3 +80,30 @@ extension WaterMotionTests {
         }
     }
 }
+
+extension WaterMotionTests {
+    @Test func roundedTilePreservesVisibleProgress() {
+        let side = 48.0
+        let radius = GoalWater.cornerRadius
+        let area = side * side - (4 - Double.pi) * radius * radius
+        var motion = WaterMotion()
+        for frame in 0..<60 {
+            for progress in [0.001, 0.05, 0.25, 0.5, 0.86, 0.999] {
+                let levels = motion.heights(progress: progress, size: CGSize(width: side, height: side),
+                                            cornerRadius: radius)
+                // Sample the midpoint of each segment against the circular corners.
+                let dx = side / Double(levels.count - 1)
+                var filled = 0.0
+                for i in 1..<levels.count {
+                    let x = (Double(i) - 0.5) * dx
+                    let offset = max(0, radius - min(x, side - x))
+                    let floor = radius - sqrt(radius * radius - offset * offset)
+                    let y = side * (levels[i - 1] + levels[i]) / 2
+                    filled += dx * max(0, min(side - floor, y) - floor)
+                }
+                #expect(abs(filled / area - progress) < 0.002)
+            }
+            motion.advance(gravity: frame < 30 ? 0.6 : -0.6, lateral: 0.1, vertical: 0.3, elapsed: 1/60)
+        }
+    }
+}
