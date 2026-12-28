@@ -21,7 +21,7 @@ private struct GoalProgressBackground: View {
 
     var body: some View {
         if goalWaterEnabled {
-            Color(uiColor: .systemBackground).opacity(0.32)
+            Color.clear
         } else {
             GeometryReader { proxy in
                 // Approximate the average tint through the frosted glass.
@@ -49,10 +49,6 @@ struct GoalRow: View {
 
     @State private var errorMessage: String?
     @State private var showingError = false
-
-    private var detailColor: Color {
-        goalWaterEnabled ? .primary.opacity(0.8) : .secondary
-    }
 
     private var resolvedTarget: ResolvedGoalTarget? {
         progressContext.flatMap { goal.resolvedTarget(context: $0) }
@@ -116,7 +112,6 @@ struct GoalRow: View {
                                 }
                             }
                             .font(.subheadline)
-                            .foregroundStyle(detailColor)
                             if let name = item.waitingFor, let progressContext,
                                goal.status(context: progressContext) == .waiting {
                                 Label("Waiting for \(name)", systemImage: "lock.fill")
@@ -126,23 +121,20 @@ struct GoalRow: View {
                                goal.status(context: progressContext) == .inProgress {
                                 completionEstimate
                                     .font(.caption)
-                                    .foregroundStyle(detailColor)
                             }
                         case (.timeframe, .timeframe(let date)):
                             Text(date.formatted())
                                 .font(.subheadline)
-                                .foregroundStyle(detailColor)
                         case (.timeframe, _):
                             Text("Set a savings start date")
                                 .font(.subheadline)
-                                .foregroundStyle(detailColor)
                         }
                     }
 
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
                 .contentShape(Rectangle())
             }
