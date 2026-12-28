@@ -58,14 +58,25 @@ struct AiteApp: App {
                     savingsStartDate: Date().addingTimeInterval(15 - 86_400),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth / 864)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.LiveGoalFilterTests")!)
-            } else if ProcessInfo.processInfo.arguments.contains("-testPinnedDrag") {
+            } else if ProcessInfo.processInfo.arguments.contains("-testClaimOrder") {
+                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                    Goal(name: "Tent", target: .money(100)),
+                    Goal(name: "Pack", target: .money(50)),
+                    Goal(name: "Map", target: .money(20))
+                ]), savingsService: FakeSavingsServiceForUI(
+                    savingsStartDate: Date().addingTimeInterval(-86_400),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: 1000 * Utils.secondsInMonth / 86_400)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.ClaimOrderTests")!)
+            } else if ProcessInfo.processInfo.arguments.contains("-testMixedDrag") {
                 AiteView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Map", target: .money(40)),
                     Goal(name: "Tent", target: .money(20), isClaimed: true),
                     Goal(name: "Pack", target: .money(80)),
-                    Goal(name: "Trail", target: .money(30), isClaimed: true)
-                ]), savingsService: FakeSavingsServiceForUI())
-                    .defaultAppStorage(UserDefaults(suiteName: "Aite.PinnedDragTests")!)
+                    Goal(name: "Trail", target: .money(30))
+                ]), savingsService: FakeSavingsServiceForUI(
+                    savingsStartDate: Date().addingTimeInterval(-86_400),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: 12_000)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.MixedDragTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalVisibility") {
                 let first = Goal(name: "Boots", target: .money(10), isClaimed: true)
                 let second = Goal(name: "Pack", target: .money(20), isClaimed: true, follows: first.id)

@@ -32,12 +32,11 @@ struct GoalsSection: View {
     var body: some View {
         // A drag preview can re-link the remaining goals. Keep the original funding values.
         let preview = preview
-        let display = preview?.claimedFirst
-        let rows = display.map { goals in
+        let rows = preview.map { goals in
             let byID = Dictionary(uniqueKeysWithValues: goalRows.map { ($0.id, $0) })
             return goals.compactMap { byID[$0.id] }
         } ?? goalRows
-        let links = GoalLinks(display: display ?? rows.map(\.goal), goals: vm.goals)
+        let links = GoalLinks(display: preview ?? rows.map(\.goal), goals: vm.goals)
         Section {
             if goalRows.isEmpty {
                 (vm.goals.isEmpty ? Text("No goals yet") : Text("No goals in progress. Turn off In Progress Only to see all goals."))
@@ -47,7 +46,7 @@ struct GoalsSection: View {
             }
             ForEach(rows) { item in
                 row(item, follower: links.followers.contains(item.id), continues: links.parents.contains(item.id),
-                    separatedParent: links.separated[item.id], draggable: allowsDrag && !links.split.contains(item.id))
+                    separatedParent: links.separated[item.id])
             }
         }
         .onChange(of: vm.goals) { lift = nil }
@@ -66,7 +65,7 @@ struct GoalsSection: View {
     }
 
     private func row(_ item: GoalRowModel, follower: Bool, continues: Bool,
-                     separatedParent: String?, draggable: Bool) -> some View {
+                     separatedParent: String?) -> some View {
         let goal = item.goal
         let lifted = lift?.item.id == goal.id
         let parent = lift?.placement == .follows(goal.id)
@@ -93,7 +92,7 @@ struct GoalsSection: View {
             }
             .onDisappear { frames.removeValue(forKey: goal.id) }
             .contentShape(Rectangle())
-            .gesture(GoalDrag(isEnabled: draggable) { point, translation in
+            .gesture(GoalDrag(isEnabled: allowsDrag) { point, translation in
                 if lift == nil, let bounds = frames[goal.id] {
                     lift = GoalLift(item: item, bounds: bounds, frames: frames)
                 }
@@ -103,7 +102,7 @@ struct GoalsSection: View {
             } ended: { commit in
                 guard lift?.item.id == goal.id else { return }
                 defer { lift = nil }
-                guard commit, draggable, let placement = lift?.placement,
+                guard commit, allowsDrag, let placement = lift?.placement,
                       let current = vm.goals.first(where: { $0.id == goal.id }) else { return }
                 perform {
                     try vm.replaceGoals(vm.goals.placing(current, at: placement))
@@ -146,20 +145,18 @@ struct GoalsSection: View {
     }
 }
 
-// Connect only adjacent rows in the same section. Pinning or filtering may
-// separate a real pair, in which case the child names its actual predecessor.
+// Connect adjacent rows. When the filter hides a parent, name it on the child.
 struct GoalLinks {
     var followers = Set<UUID>()
     var parents = Set<UUID>()
     var separated: [UUID: String] = [:]
-    var split = Set<UUID>()
 
     init(display: [Goal], goals: [Goal]) {
         let names = Dictionary(uniqueKeysWithValues: goals.map { ($0.id, $0.name) })
         var previous: Goal?
         for goal in display {
             if let parent = goal.follows {
-                if previous?.id == parent && previous?.isClaimed == goal.isClaimed {
+                if previous?.id == parent {
                     followers.insert(goal.id)
                     parents.insert(parent)
                 } else {
@@ -167,9 +164,6 @@ struct GoalLinks {
                 }
             }
             previous = goal
-        }
-        for i in goals.indices.dropFirst() where goals[i].follows != nil && goals[i - 1].isClaimed != goals[i].isClaimed {
-            split.formUnion(goals[goals.groupRange(at: i)].map(\.id))
         }
     }
 }

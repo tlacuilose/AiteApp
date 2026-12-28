@@ -391,7 +391,10 @@ extension AiteUITests {
         app.buttons["Claim"].tap()
         let claimed = try XCTUnwrap(trip.value as? String)
         XCTAssertTrue(claimed.contains("Claimed") && claimed.contains("In the garden"), claimed)
-        app.buttons.matching(identifier: "Undo Claim").firstMatch.tap()
+        // The covered Credit has its own Undo button above Trip in Earliest.
+        let undo = app.buttons.matching(identifier: "Undo Claim").allElementsBoundByIndex
+        let tripY = trip.frame.midY
+        try XCTUnwrap(undo.min { abs($0.frame.midY - tripY) < abs($1.frame.midY - tripY) }).tap()
         XCTAssertEqual(trip.value as? String, ready)
     }
 }
