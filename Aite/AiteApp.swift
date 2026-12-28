@@ -27,6 +27,17 @@ struct AiteApp: App {
                     savingsStartDate: Date(),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)]))
                     .defaultAppStorage(Self.liveSavingsDefaults)
+            } else if ProcessInfo.processInfo.arguments.contains("-testGoalOrder") {
+                let bike = Goal(name: "Bike", target: .money(200), showsEstimatedCompletionDate: true)
+                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                    bike,
+                    Goal(name: "Helmet", target: .money(400), showsEstimatedCompletionDate: true, follows: bike.id),
+                    Goal(name: "Trip", target: .timeframe(months: 4)),
+                    Goal(name: "Camp", target: .timeframe(months: 9))
+                ]), savingsService: FakeSavingsServiceForUI(
+                    savingsStartDate: Date().addingTimeInterval(-86_400),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalOrderTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGardenPlacement") {
                 AiteView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Trip", target: .money(100)),
