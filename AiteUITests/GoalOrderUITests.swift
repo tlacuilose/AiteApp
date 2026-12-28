@@ -3,6 +3,8 @@ import XCTest
 final class GoalOrderUITests: XCTestCase {
     @MainActor
     private func capture(_ name: String) {
+        // UIKit exposes menu elements before the compact presentation finishes animating.
+        Thread.sleep(forTimeInterval: 0.5)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
