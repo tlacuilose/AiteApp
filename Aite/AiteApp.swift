@@ -49,15 +49,34 @@ struct AiteApp: App {
                     savingsStartDate: Date().addingTimeInterval(-900),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth / 6)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalOrderTests")!)
+            } else if ProcessInfo.processInfo.arguments.contains("-testLiveGoalFilter") {
+                // The money and timeframe targets finish together 15 seconds after launch.
+                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                    Goal(name: "Tent", target: .money(100)),
+                    Goal(name: "Trip", target: .timeframe(days: 1))
+                ]), savingsService: FakeSavingsServiceForUI(
+                    savingsStartDate: Date().addingTimeInterval(15 - 86_400),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth / 864)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.LiveGoalFilterTests")!)
+            } else if ProcessInfo.processInfo.arguments.contains("-testPinnedDrag") {
+                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                    Goal(name: "Map", target: .money(40)),
+                    Goal(name: "Tent", target: .money(20), isClaimed: true),
+                    Goal(name: "Pack", target: .money(80)),
+                    Goal(name: "Trail", target: .money(30), isClaimed: true)
+                ]), savingsService: FakeSavingsServiceForUI())
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.PinnedDragTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalVisibility") {
                 let first = Goal(name: "Boots", target: .money(10), isClaimed: true)
                 let second = Goal(name: "Pack", target: .money(20), isClaimed: true, follows: first.id)
                 let third = Goal(name: "Rope", target: .money(30), follows: second.id)
-                let history = [first, second, Goal(name: "Hike", target: .timeframe(days: 1))]
+                let fourth = Goal(name: "Gloves", target: .money(40), follows: third.id)
+                let hike = Goal(name: "Hike", target: .timeframe(days: 1))
+                let history = [first, second, third, fourth, hike]
                 let mixed = [
                     Goal(name: "Trail", target: .money(75)), first, second, third,
-                    Goal(name: "Gloves", target: .money(40), follows: third.id),
-                    Goal(name: "Hike", target: .timeframe(days: 1))
+                    fourth, Goal(name: "Tent", target: .money(200), follows: fourth.id),
+                    hike, Goal(name: "Trip", target: .timeframe(days: 4))
                 ]
                 let onlyHistory = ProcessInfo.processInfo.arguments.contains("-historyOnly")
                 AiteView(goalsService: FakeGoalsServiceForUI(goals: onlyHistory ? history : mixed),

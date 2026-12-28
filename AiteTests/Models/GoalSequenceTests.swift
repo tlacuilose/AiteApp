@@ -164,4 +164,49 @@ struct GoalSequenceTests {
         let restored = try linked.placing(linked[1], at: drop)
         #expect(restored == rows)
     }
+
+    @Test func pinnedDragUsesVisibleSectionsAndKeepsMixedLinks() throws {
+        let claimed = Goal(name: "Boots", target: .money(10), isClaimed: true)
+        let head = Goal(name: "Pack", target: .money(20), isClaimed: true)
+        let tail = Goal(name: "Gloves", target: .money(40), follows: head.id)
+        let goals = [bike, claimed, trip, head, tail]
+        let display = goals.claimedFirst
+        #expect(display == [claimed, head, bike, trip, tail])
+        let links = GoalLinks(display: display, goals: goals)
+        #expect(links.split == [head.id, tail.id])
+        #expect(links.separated[tail.id] == head.name)
+        let frames = Dictionary(uniqueKeysWithValues: display.enumerated().map {
+            ($1.id, CGRect(x: 0, y: $0 * 80, width: 320, height: 80))
+        })
+        func lift(_ goal: Goal) -> GoalLift {
+            let item = GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: Date())
+            let lift = GoalLift(item: item, bounds: frames[goal.id]!, frames: frames)
+            lift.translation.height = 80
+            return lift
+        }
+        let pin = lift(claimed)
+        let free = lift(bike)
+        #expect(lift(head).proposal(at: CGPoint(x: 20, y: 5), goals: goals) == nil)
+        #expect(lift(tail).proposal(at: CGPoint(x: 20, y: 165), goals: goals) == nil)
+        #expect(pin.proposal(at: CGPoint(x: 20, y: 165), goals: goals) == nil)
+        #expect(free.proposal(at: CGPoint(x: 20, y: 5), goals: goals) == nil)
+        #expect(pin.proposal(at: CGPoint(x: 20, y: 120), goals: goals) == nil)
+        #expect(free.proposal(at: CGPoint(x: 20, y: 360), goals: goals) == nil)
+        let pinMove = try #require(pin.proposal(at: CGPoint(x: 20, y: 155), goals: goals))
+        let freeMove = try #require(free.proposal(at: CGPoint(x: 20, y: 395), goals: goals))
+        let moved = try goals.placing(claimed, at: pinMove)
+        #expect(moved.claimedFirst == [head, claimed, bike, trip, tail])
+        let both = try moved.placing(bike, at: freeMove)
+        #expect(both.claimedFirst == [head, claimed, trip, tail, bike])
+        try both.validateSequences()
+        #expect(both.first { $0.id == tail.id }?.follows == head.id)
+        // Crossing the boundary cancels a valid proposal. A projection-only
+        // no-op must not save a new underlying order.
+        pin.update(at: CGPoint(x: 20, y: 155), translation: pin.translation, goals: goals, animation: nil)
+        #expect(pin.placement == pinMove)
+        pin.update(at: CGPoint(x: 20, y: 165), translation: pin.translation, goals: goals, animation: nil)
+        #expect(pin.placement == nil)
+        free.update(at: CGPoint(x: 20, y: 245), translation: free.translation, goals: goals, animation: nil)
+        #expect(free.placement == nil)
+    }
 }
