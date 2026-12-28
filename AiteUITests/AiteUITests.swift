@@ -246,6 +246,12 @@ final class AiteUITests: XCTestCase {
             let settings = app.buttons["Settings"]
             XCTAssertTrue(settings.waitForExistence(timeout: 5))
             settings.tap()
+            if app.frame.width > app.frame.height {
+                XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                start.press(forDuration: 0.05, thenDragTo: app.coordinate(
+                    withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+            }
             XCTAssertTrue(toggle.waitForExistence(timeout: 5))
             XCTAssertEqual(toggle.value as? String, expected)
             if index == 2 { break }
