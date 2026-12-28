@@ -311,10 +311,38 @@ extension AiteUITests {
             XCTAssertTrue(firstGoal.waitForExistence(timeout: 8))
             let value = try XCTUnwrap(firstGoal.value as? String)
             XCTAssertTrue(value.contains(status), value)
+            XCTAssertTrue(value.contains(language == "en" ? "In the garden" : "En el jardín"), value)
             XCTAssertTrue(value.contains("100"), value)
             XCTAssertEqual(app.descendants(matching: .any).matching(
                 NSPredicate(format: "label CONTAINS %@", "percent grown")
             ).count, 0)
         }
+    }
+
+    @MainActor
+    func testGardenPlacementFollowsClaimAndUndo() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testGardenPlacement", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        func row(_ name: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        }
+
+        let trip = row("Trip")
+        XCTAssertTrue(trip.waitForExistence(timeout: 8))
+        let ready = try XCTUnwrap(trip.value as? String)
+        XCTAssertTrue(ready.contains("Ready") && ready.contains("100"), ready)
+        XCTAssertFalse(ready.contains("In the garden"))
+        let week = try XCTUnwrap(row("Week").value as? String)
+        XCTAssertTrue(week.contains("Completed") && week.contains("In the garden"), week)
+        let bike = try XCTUnwrap(row("Bike").value as? String)
+        XCTAssertTrue(bike.contains("Claimed") && bike.contains("In the garden"), bike)
+
+        app.buttons["Claim"].tap()
+        let claimed = try XCTUnwrap(trip.value as? String)
+        XCTAssertTrue(claimed.contains("Claimed") && claimed.contains("In the garden"), claimed)
+        app.buttons.matching(identifier: "Undo Claim").firstMatch.tap()
+        XCTAssertEqual(trip.value as? String, ready)
     }
 }

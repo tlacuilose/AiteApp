@@ -501,6 +501,16 @@
         }
       }
     },
+    "In the garden" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el jardín"
+          }
+        }
+      }
+    },
     "Keep descriptions to 18 characters or fewer" : {
       "localizations" : {
         "es" : {

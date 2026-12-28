@@ -27,6 +27,10 @@ class FakeGoalsServiceForUI: GoalsServiceProtocol {
         Goal(name: "Error Goal", target: .money(100)),
     ]
 
+    init(goals: [Goal]) {
+        self.goals = goals
+    }
+
     init(scrollableGoalCount: Int, claimed: Bool = false) {
         goals = (0..<scrollableGoalCount).map {
             Goal(name: "Test-\($0)", target: .money(100), isClaimed: claimed)

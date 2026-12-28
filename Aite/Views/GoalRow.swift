@@ -73,6 +73,16 @@ struct GoalRow: View {
                 HStack(spacing: 8) {
                     collection.icon(for: item.id)
                         .frame(width: 48, height: 48)
+                        .overlay(alignment: .bottomTrailing) {
+                            if item.isAchieved {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .symbolRenderingMode(.palette)
+                                    .foregroundStyle(.white, Color(red: 0.03, green: 0.48, blue: 0.27))
+                                    .background(.white, in: Circle())
+                                    .offset(x: 3)
+                            }
+                        }
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -122,7 +132,9 @@ struct GoalRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(progressContext.map {
-                statusLabel(goal.status(context: $0)) + Text(verbatim: " ") + Text("\(Int(item.progress * 100))%")
+                let value = statusLabel(goal.status(context: $0))
+                    + Text(verbatim: " ") + Text("\(Int(item.progress * 100))%")
+                return item.isAchieved ? value + Text(verbatim: ", ") + Text("In the garden") : value
             } ?? Text(""))
             .accessibilityHint(item.waitingFor.map { Text("Follows \($0)") } ?? Text("Edit Goal"))
 
