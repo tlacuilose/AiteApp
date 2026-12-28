@@ -10,6 +10,22 @@ import SwiftUI
 @main
 struct AiteApp: App {
     #if DEBUG
+    private static let pondDefaults: UserDefaults = {
+        let suite = "Aite.PondTests"
+        let defaults = UserDefaults(suiteName: suite)!
+        if ProcessInfo.processInfo.arguments.contains("-resetTestPond") {
+            defaults.removePersistentDomain(forName: suite)
+            // Legacy assignments for these IDs are marsh marigold and iris.
+            try! GoalsService(defaults: defaults).saveGoals([
+                Goal(id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!,
+                     name: "Map", target: .money(20)),
+                Goal(id: UUID(uuidString: "00000000-0000-0000-0000-000000000007")!,
+                     name: "Tent", target: .money(70))
+            ])
+        }
+        return defaults
+    }()
+
     private static var sequenceGoals: [Goal] {
         var goals = [Goal(name: "Bike", target: .money(200))]
         for index in 1...12 {
@@ -84,6 +100,12 @@ struct AiteApp: App {
                             savingsStartDate: Date().addingTimeInterval(-2 * 86_400),
                             savingItems: [SavingItem(description: "Work", monthlyAmount: 2500)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalVisibilityTests")!)
+            } else if ProcessInfo.processInfo.arguments.contains("-testPond") {
+                AiteView(goalsService: GoalsService(defaults: Self.pondDefaults),
+                         savingsService: FakeSavingsServiceForUI(
+                            savingsStartDate: Date().addingTimeInterval(-12 * 86_400),
+                            savingItems: [SavingItem(description: "Work", monthlyAmount: 300)]))
+                    .defaultAppStorage(Self.pondDefaults)
             } else if ProcessInfo.processInfo.arguments.contains("-testGardenPlacement") {
                 AiteView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Trip", target: .money(100)),

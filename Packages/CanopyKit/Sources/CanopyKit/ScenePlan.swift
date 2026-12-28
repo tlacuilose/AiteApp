@@ -123,7 +123,7 @@ extension Site {
 }
 
 extension Garden {
-  /// Preview another landscape while preserving every specimen, award and district.
+  /// Preview another landscape while preserving every specimen and district.
   public func reseeded(_ seed: UInt64) -> Garden {
     var copy = Garden(seed: seed, layoutVersion: layoutVersion)
     copy.history = history

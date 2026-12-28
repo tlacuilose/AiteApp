@@ -81,9 +81,9 @@ let restored = try JSONDecoder().decode(Garden.self, from: snapshot)
 
 ## Development
 
-Each ID earns a single award on first planting. A duration below 4 days gives groundcover (1 point), then 4 days gives a perennial (2), 14 a shrub (4), 60 a small tree (7) and 180 a canopy tree (12). Editing, removing or replanting the same ID never pays twice. Each award stays with its original plot when later specimens shift forward. Version 2 and later snapshots remember the opaque ID, plot and points after deletion. Versions without history start with their currently planted records. Hosts should reset the snapshot when erasing the whole collection.
+Each planted ID contributes once to its current plot and the whole garden. A duration below 4 days gives groundcover (1 point), then 4 days gives a perennial (2), 14 a shrub (4), 60 a small tree (7) and 180 a canopy tree (12). Contributions follow changes in growth form and plot membership. Undoing a planting or deleting a specimen removes its contribution immediately. Older snapshots retain founding habitats and ignore historical awards. Hosts should reset the snapshot when erasing the whole collection.
 
-The garden advances through clearing, garden, cultivated, botanical, established, grand and reserve at 0, 3, 10, 25, 50, 100 and 200 lifetime points. Each ten-place district starts with its own points. Once a district has earned 10 points, established gardens unlock local features through 18 and grand gardens through 28. This lets a full plot of small flowers keep developing.
+The garden advances through clearing, garden, cultivated, botanical, established, grand and reserve at 0, 3, 10, 25, 50, 100 and 200 current points. Each ten-place district starts with its own points. For districts with at least 10 points, established gardens unlock local features through 18 and grand gardens through 28. This lets a full plot of small flowers keep developing.
 
 | District | Local milestones |
 | --- | --- |
