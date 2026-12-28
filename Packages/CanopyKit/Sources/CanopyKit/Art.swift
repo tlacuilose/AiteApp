@@ -46,7 +46,7 @@ struct Art {
   func tree(
     _ t: Plant, _ x: Double, _ y: Double, _ progress: Double, _ zoom: Double,
     gardenRise: Double? = nil, reach: Double = 1, lean: Double = 0, frameWidth: Double = 0,
-    sightline: CGRect = .zero
+    sightline: CGRect = .zero, shadow: Bool = true
   ) {
     var d = Dice(seed: t.id)
     let p = clamp(progress)
@@ -79,8 +79,10 @@ struct Art {
     c.translateBy(x: x, y: y)
     let scale = zoom * t.size * (0.46 + 0.54 * sqrt(p))
     c.scaleBy(x: scale, y: scale)
-    oval(14, 3, 144, 19, 0x244a40, 0.16)
-    oval(0, 0, 70, 9, 0x264634, 0.23)
+    if shadow {
+      oval(14, 3, 144, 19, 0x244a40, 0.16)
+      oval(0, 0, 70, 9, 0x264634, 0.23)
+    }
     if t.tier < 3 { c.scaleBy(x: 1, y: gardenRise ?? 1) }
     if t.tier < 2 {
       herb(kind, p, &d)
@@ -112,6 +114,9 @@ struct Art {
       let eased = room * (0.7 + 0.3 * tanh(excess / (room * 0.3)))
       return value < 0 ? -eased : eased
     }
+    let stage = Growth(p)
+    let earlyBloom = kind == .willow || kind == .redbud
+    var clusters: [P] = []
     var buds: [(P, Double, UInt64)] = []
     func branch(_ base: P, _ angle: Double, _ length: Double, _ depth: Int, _ width: Double) {
       let f = measuring ? 1 : clamp((p - Double(depth) * 0.115) * 4.5 + (depth == 0 ? 0.64 : 0))
@@ -150,6 +155,7 @@ struct Art {
       let bloom =
         depth == 5 ? clamp((p - 0.575) * 4) : clamp(1 - abs(p - 0.115 * Double(depth)) * 6)
       if !measuring {
+        if depth == 4 && stage.flush > 0 { clusters.append(tip) }
         let interior = tall && (depth == 3 || depth == 4) ? clamp((p - 0.6) * 3) * 0.78 : 0
         buds.append((tip, max(bloom, interior), d.seed))
       }
@@ -173,7 +179,10 @@ struct Art {
     branch(.zero, d.jitter(0.16), trunk, 0, kind == .oak ? 24 : 15)
     for (q, b, s) in buds.sorted(by: { $0.0.y > $1.0.y }) where b > 0 {
       var r = Dice(seed: s)
-      let radius = (30 + r.jitter(11)) * b
+      // Expose the first alder forks before its narrow crown fills in.
+      let youngAlder = kind == .alder ? 1 - 0.43 * clamp(1 - abs(p - 0.45) / 0.2) : 1
+      let thinning = earlyBloom ? 1 - 0.68 * stage.flush : youngAlder
+      let radius = (30 + r.jitter(11)) * b * thinning
       let n = radius * (kind == .willow ? 0.78 : 1) * sqrt(reach)
       for i in 0..<39 {
         let a = r.unit() * 6.283
@@ -184,20 +193,39 @@ struct Art {
         let sz = n * (i < 12 ? 0.61 : 0.22 + r.jitter(0.12))
         let xx = q.x + dx * n * 1.28
         let yy = q.y + dy * n
-        let color = kind == .redbud && p < 0.78 ? 0x568954 : palette[layer]
+        let color = kind == .redbud && !stage.mature ? 0x568954 : palette[layer]
         let flat = kind == .dogwood || kind == .willow
         oval(xx, yy, sz, sz * (flat ? 0.54 : 0.86), color)
-        if i == 37 && p > 0.75 {
-          let bloom = clamp((p - 0.75) * 4)
-          switch kind {
-          case .willow: oval(xx, yy, 4 * bloom, 11 * bloom, 0xffedb4)
-          case .magnolia: flower(xx, yy, 15 * bloom, 8, 0xfff6dd, 0xffc852)
-          case .dogwood: flower(xx, yy, 12 * bloom, 4, 0xfffcf3, 0xaaac45)
-          case .redbud: flower(xx, yy, 9 * bloom, 5, 0xffb6db, 0xb22a77)
-          default: break
-          }
-        }
       }
+    }
+    // Show the reproductive structures over the foliage, at actual branch joints.
+    for (index, q) in clusters.enumerated() where earlyBloom || index.isMultiple(of: 3) {
+      c.saveGState()
+      c.translateBy(x: q.x, y: q.y)
+      let size = stage.flush * sqrt(reach)
+      c.scaleBy(x: size, y: size)
+      if stage.mature {
+        switch kind {
+        case .willow:
+          oval(0, -12, 15, 25, 0x705746)
+          oval(0, -14, 10, 20, 0xffedbb)
+        case .magnolia: flower(0, 0, 29, 8, 0xfff6dd, 0xffc852)
+        case .dogwood: flower(0, 0, 28, 4, 0xfffcf3, 0xaaac45)
+        case .redbud:
+          flower(-8, 4, 19, 5, 0xda367c, 0x942157)
+          flower(8, -4, 15, 5, 0xff93ca, 0xb22a77)
+        case .oak:
+          oval(0, 10, 16, 21, 0xf3b457)
+          oval(0, -2, 17, 8, 0x713e27)
+        case .alder:
+          for x in [-8.0, 8] { oval(x, 18, 8, 29, 0xf2b14c) }
+          oval(17, -4, 10, 14, 0x623e31)
+        default: break
+        }
+      } else {
+        oval(0, 0, 8, 12, kind == .redbud ? 0xa72560 : 0xcdbe74)
+      }
+      c.restoreGState()
     }
   }
 }

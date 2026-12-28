@@ -173,13 +173,17 @@ public struct PlantView: View {
 extension Plant {
   /// Transparent specimen in a top-left origin context.
   public func draw(in c: CGContext, size: CGSize) {
+    draw(in: c, size: size, shadow: true)
+  }
+
+  func draw(in c: CGContext, size: CGSize, shadow: Bool) {
     guard size.width > 0, size.height > 0 else { return }
     c.saveGState()
     defer { c.restoreGState() }
     c.clip(to: CGRect(origin: .zero, size: size))
     Art(c: c).tree(
       self, size.width / 2, size.height * 0.92, growth,
-      min(size.width / 620, size.height / 540) / self.size)
+      min(size.width / 620, size.height / 540) / self.size, shadow: shadow)
   }
 }
 extension Art {
