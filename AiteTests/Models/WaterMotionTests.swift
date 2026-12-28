@@ -195,3 +195,47 @@ extension WaterMotionTests {
         }
     }
 }
+
+extension WaterMotionTests {
+    @Test func rapidReversalsAdvanceBetweenSensorUpdates() {
+        // The same gravity sample can span several display frames. Deliver
+        // varying bursts of 60 Hz samples to a 120 Hz display.
+        var frames = WaterFrames()
+        var previous = 0.0
+        var previousStep = 0.0
+        var largestChange = 0.0
+        var peak = 0.0
+        var held = 0
+        for i in 0...360 {
+            let t = Double(i) / 120
+            let sampleTime = Double((i / 6) * 6) / 120
+            let angle = Double.pi / 3 * cos(5 * .pi * sampleTime)
+            let motion = frames.advance(at: t, gravity: sin(angle), gravityY: -cos(angle),
+                                        lateral: 0, vertical: 0)
+            let position = motion.inclination.displacement
+            let step = position - previous
+            if i > 60 {
+                if step == 0 { held += 1 }
+                largestChange = max(largestChange, abs(step - previousStep))
+                peak = max(peak, abs(position))
+            }
+            previous = position
+            previousStep = step
+        }
+        #expect(held == 0)
+        #expect(largestChange < 0.05)
+        #expect(peak > 0.6 && peak < 1)
+    }
+
+    @Test func displayInterruptionsHaveAContinuousBound() {
+        func inclination(after gap: Double) -> Double {
+            var frames = WaterFrames()
+            _ = frames.advance(at: 0, gravity: 0, gravityY: -1, lateral: 0, vertical: 0)
+            return frames.advance(at: gap, gravity: 1, gravityY: 0, lateral: 0, vertical: 0)
+                .inclination.displacement
+        }
+        #expect(inclination(after: 0) == 0)
+        #expect(inclination(after: 0.079) == inclination(after: 0.081))
+        #expect(inclination(after: 0.18) == inclination(after: 0.05))
+    }
+}
