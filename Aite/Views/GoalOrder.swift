@@ -20,11 +20,7 @@ enum GoalOrder: CaseIterable {
     }
 
     func ordered(_ rows: [GoalRowModel], now: Date) -> [GoalRowModel] {
-        // Claims have no recorded finish date. Preserve their manual order even
-        // when a later member of the same sequence has a forecast.
-        let claimed = rows.filter { $0.goal.isClaimed }
-        let remaining = self == .custom ? rows : byFinish(rows, now: now)
-        return claimed + remaining.filter { !$0.goal.isClaimed }
+        self == .custom ? rows : byFinish(rows, now: now)
     }
 
     private func byFinish(_ rows: [GoalRowModel], now: Date) -> [GoalRowModel] {
@@ -37,14 +33,14 @@ enum GoalOrder: CaseIterable {
             guard end == rows.count || rows[end].goal.follows == nil else { continue }
             let last = rows[index]
             if start == index, case .money(let amount) = last.goal.target,
-               let context = last.context, last.goal.status(context: context) == .ready {
+               let context = last.context, last.goal.isClaimed || last.goal.canClaim(context: context) {
                 ready.append((groups.count, amount))
             }
             groups.append((rows[start..<end], last.finishDate(now: now)))
             start = end
         }
 
-        // All standalone Ready goals finish at now. Only permute their slots, so an
+        // Standalone Ready and Claimed goals share the same sort time. Only permute their slots, so an
         // equal-time sequence or timeframe keeps its place and both sorts stay stable.
         if ready.count > 1 {
             let ranked = ready.sorted { self == .earliest ? $0.amount < $1.amount : $0.amount > $1.amount }

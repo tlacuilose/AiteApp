@@ -45,8 +45,83 @@ struct GoalOrderTests {
             row("B", seconds: 86_400), row("Past", .timeframe(days: 1), start: now.addingTimeInterval(-259_200))
         ]
         let unknown = ["Unknown", "No start"]
-        #expect(GoalOrder.earliest.ordered(rows, now: now).map(\.goal.name) == ["Claimed", "Past", "Ready", "B", "A"] + unknown)
-        #expect(GoalOrder.latest.ordered(rows, now: now).map(\.goal.name) == ["Claimed", "A", "B", "Ready", "Past"] + unknown)
+        #expect(GoalOrder.earliest.ordered(rows, now: now).map(\.goal.name) == ["Past", "Ready", "Claimed", "B", "A"] + unknown)
+        #expect(GoalOrder.latest.ordered(rows, now: now).map(\.goal.name) == ["A", "B", "Claimed", "Ready", "Past"] + unknown)
+    }
+
+    @Test func claimsShareReadySlotsIncludingCreditAndStableTies() {
+        let past = Goal(name: "Past", target: .timeframe(days: 1))
+        let future = Goal(name: "Future", target: .timeframe(days: 3))
+        let small = Goal(name: "Map", target: .money(20))
+        let large = Goal(name: "Tent", target: .money(100))
+        let later = Goal(name: "Trip", target: .money(200))
+        let equal = Goal(name: "Bag", target: .money(50))
+        for credit in [true, false] {
+            let claim = Goal(name: "Pack", target: .money(50), isClaimed: true, isCredit: credit)
+            for ties in [[claim], [claim, equal], [equal, claim]] {
+                let goals = [large, later, future] + ties + [past, small]
+                let rows = goals.map {
+                    GoalRowModel(goal: $0, availableSavings: 150, startDate: now.addingTimeInterval(-172_800),
+                                 now: now, fundingDate: $0 == later ? now.addingTimeInterval(60) : nil)
+                }
+                let first = [past, small] + ties + [large, later, future]
+                let last = [future, later, large] + ties + [small, past]
+                #expect(GoalOrder.earliest.ordered(rows, now: now).map(\.goal) == first)
+                #expect(GoalOrder.latest.ordered(rows, now: now).map(\.goal) == last)
+                #expect(GoalOrder.custom.ordered(rows, now: now).map(\.goal) == goals)
+            }
+        }
+    }
+
+    @Test func claimAndUndoPreserveOrderUnlessFundingChanges() throws {
+        let pack = Goal(name: "Pack", target: .money(50))
+        let tent = Goal(name: "Tent", target: .money(100))
+        let map = Goal(name: "Map", target: .money(20))
+        let goals = [tent, pack, map]
+        let storage = GoalsService(defaults: FakeUserDefaults())
+        try storage.saveGoals(goals)
+        let service = FakeSavingsService()
+        try service.setSavingItems([SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)])
+        try service.setSavingsStartDate(now.addingTimeInterval(-1000))
+        let savings = SavingsViewModel(savingsService: service, goalsService: storage)
+        let vm = GoalsViewModel(goalsService: storage, onGoalsChanged: savings.loadData)
+        func rows() -> [GoalRowModel] {
+            savings.update(at: now)
+            return GoalRowModel.rows(vm.goals, savings: savings, now: now)
+        }
+        for order in GoalOrder.allCases {
+            let original = order.ordered(rows(), now: now).map(\.id)
+            for _ in 0..<3 {
+                try vm.claimGoal(pack, context: try #require(rows()[1].context))
+                let claimed = rows()
+                #expect(savings.availableSavings == 950)
+                #expect(claimed[1].finishDate(now: now) == now)
+                #expect(claimed[1].pendingCompletion == nil)
+                let context = try #require(claimed[1].context)
+                #expect(!claimed[1].goal.canClaim(context: context))
+                #expect(order.ordered(claimed, now: now).map(\.id) == original)
+                let garden = GardenCollection(claimed.map(\.gardenEntry))
+                let specimen = try #require(garden.specimen(for: pack.id))
+                #expect(garden.garden.plants == [specimen])
+                try vm.undoClaimGoal(vm.goals[1])
+                let restored = rows()
+                #expect(order.ordered(restored, now: now).map(\.id) == original)
+                #expect(savings.availableSavings == 1000)
+                #expect(GardenCollection(restored.map(\.gardenEntry)).garden.plants.isEmpty)
+                #expect(storage.getAllGoals() == goals)
+            }
+        }
+        try service.setSavingsStartDate(now.addingTimeInterval(-150))
+        let trip = Goal(name: "Trip", target: .money(200))
+        try vm.replaceGoals([tent, trip, map])
+        let before = rows()
+        #expect(savings.availableSavings == 150)
+        #expect(before[1].pendingCompletion == now.addingTimeInterval(50))
+        try vm.claimGoal(tent, context: try #require(before[0].context))
+        let after = rows()
+        #expect(savings.availableSavings == 50)
+        #expect(after[1].pendingCompletion == now.addingTimeInterval(150))
+        #expect(GoalOrder.earliest.ordered(after, now: now).map(\.id) == [map.id, tent.id, trip.id])
     }
 
     @Test func sameDayReadyAndFunding() throws {
@@ -68,6 +143,22 @@ struct GoalOrderTests {
             #expect(GoalOrder.earliest.ordered(rows, now: now).map(\.id) == [2, 4, 0, 1, 3].map { goals[$0].id })
             #expect(GoalOrder.latest.ordered(rows, now: now).map(\.id) == [3, 1, 0, 2, 4].map { goals[$0].id })
             #expect(GoalOrder.custom.ordered(rows, now: now).map(\.goal) == goals)
+        }
+    }
+
+    @Test func fullyClaimedSequenceKeepsItsSlotAndLinks() {
+        let head = Goal(name: "Boots", target: .money(5), isClaimed: true)
+        let tail = Goal(name: "Pack", target: .money(500), isClaimed: true, follows: head.id)
+        let big = Goal(name: "Tent", target: .money(100), isClaimed: true)
+        let small = Goal(name: "Map", target: .money(20))
+        let goals = [big, head, tail, small]
+        let rows = goals.map { GoalRowModel(goal: $0, availableSavings: 20, startDate: nil, now: now) }
+        for order in GoalOrder.allCases {
+            let display = order.ordered(rows, now: now).map(\.goal)
+            let expected = order == .earliest ? [small, head, tail, big] : goals
+            #expect(display == expected)
+            let links = GoalLinks(display: display, goals: goals)
+            #expect(links.parents == [head.id] && links.followers == [tail.id])
         }
     }
 
@@ -125,7 +216,13 @@ struct GoalOrderTests {
         #expect(abs(date.timeIntervalSince(now) - 120 * 86_400.0 / 95) < 0.001)
         for order in GoalOrder.allCases {
             let ordered = order.ordered(original, now: now)
-            #expect(ordered.prefix(3).map(\.id) == [parent.id, child.id, credit.id])
+            let sequence = [parent, child, ready, waiting, funding]
+            let expected = switch order {
+            case .custom: [past] + sequence + [credit]
+            case .earliest: [past, credit] + sequence
+            case .latest: sequence + [credit, past]
+            }
+            #expect(ordered.map(\.id) == expected.map(\.id))
             #expect(ordered.count == original.count)
             #expect(ordered.first { $0.id == waiting.id }?.waitingFor == ready.name)
             for _ in 0..<3 {
@@ -153,7 +250,7 @@ struct GoalOrderTests {
         #expect(!visible(86_400))
     }
 
-    @Test func exactThresholdsAndPinningSurviveRepeatedTransitions() throws {
+    @Test func exactThresholdsAndClaimOrderSurviveRepeatedTransitions() throws {
         let filter = GoalVisibility(inProgressOnly: true)
         let money = Goal(name: "Map", target: .money(100))
         let claimed = Goal(name: "Bag", target: .money(10), isClaimed: true)
@@ -182,11 +279,17 @@ struct GoalOrderTests {
                 #expect(Set(before.filter(filter.includes).map(\.id)) == [money.id, time.id, later.id])
                 try vm.autoClaimCredits(availableSavings: summary.availableSavings)
                 let after = timeline(86_401)
-                #expect(after.prefix(2).map(\.id) == [claimed.id, credit.id])
+                let expected = switch order {
+                case .custom: goals
+                case .earliest: [time, claimed, credit, money, later]
+                case .latest: [later, money, credit, claimed, time]
+                }
+                #expect(after.map(\.id) == expected.map(\.id))
+                #expect(after.first { $0.id == credit.id }?.goal.isClaimed == true)
                 #expect(after.filter(filter.includes).map(\.id) == [later.id])
                 let ready = try #require(after.first { $0.id == money.id })
                 try vm.claimGoal(money, context: try #require(ready.context))
-                #expect(timeline(86_401).first?.id == money.id)
+                #expect(timeline(86_401).map(\.id) == after.map(\.id))
                 try vm.undoClaimGoal(vm.goals[0])
                 #expect(timeline(86_401).map(\.id) == after.map(\.id))
                 #expect(service.getAllGoals().map(\.id) == goals.map(\.id))
@@ -194,7 +297,7 @@ struct GoalOrderTests {
         }
     }
 
-    @Test func pinningAndFilteringConnectOnlyVisibleNeighbors() throws {
+    @Test func filteringConnectsOnlyVisibleNeighbors() throws {
         let claim = Goal(name: "Boots", target: .money(10), isClaimed: true)
         let ready = Goal(name: "Pack", target: .money(20), follows: claim.id)
         let full = Goal(name: "Map", target: .money(30), follows: ready.id)
@@ -215,10 +318,11 @@ struct GoalOrderTests {
         for order in GoalOrder.allCases {
             let all = order.ordered(rows, now: now)
             let links = GoalLinks(display: all.map(\.goal), goals: goals)
-            #expect(all.first?.id == claim.id)
-            #expect(links.parents == [ready.id, full.id])
-            #expect(links.followers == [full.id, partial.id])
-            #expect(links.separated[ready.id] == claim.name)
+            let expected = order == .earliest ? [claim, ready, full, partial, other] : goals
+            #expect(all.map(\.goal) == expected)
+            #expect(links.parents == [claim.id, ready.id, full.id])
+            #expect(links.followers == [ready.id, full.id, partial.id])
+            #expect(links.separated.isEmpty)
             let visible = all.filter(filter.includes)
             #expect(Set(visible.map(\.id)) == [other.id, partial.id])
             let reduced = GoalLinks(display: visible.map(\.goal), goals: goals)

@@ -125,7 +125,7 @@ final class GoalOrderUITests: XCTestCase {
             let boots = row("Boots", in: app)
             let pack = row("Pack", in: app)
             XCTAssertLessThan(boots.frame.minY, pack.frame.minY)
-            capture("en-pinned-" + mode)
+            capture("en-sequence-" + mode)
             select("In Progress Only", in: app)
             XCTAssertEqual(menu.value as? String, mode + ", In Progress Only")
             for name in ["Boots", "Pack", "Rope", "Trail", "Gloves", "Hike"] {
@@ -149,10 +149,10 @@ final class GoalOrderUITests: XCTestCase {
     }
 
     @MainActor
-    func testPinnedDrag() {
+    func testMixedDrag() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-testPinnedDrag", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-testMixedDrag", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let tent = row("Tent", in: app)
         let trail = row("Trail", in: app)
@@ -165,15 +165,44 @@ final class GoalOrderUITests: XCTestCase {
                 .press(forDuration: 0.7, thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)),
                        withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        XCTAssertLessThan(trail.frame.minY, map.frame.minY)
-        move(map, before: tent)
-        XCTAssertLessThan(trail.frame.minY, map.frame.minY)
+        capture("en-before-drag")
+        move(tent, before: map)
+        XCTAssertLessThan(tent.frame.minY, map.frame.minY)
         move(trail, before: tent)
         XCTAssertLessThan(trail.frame.minY, tent.frame.minY)
-        move(pack, before: map)
-        XCTAssertLessThan(pack.frame.minY, map.frame.minY)
-        XCTAssertLessThan(tent.frame.minY, pack.frame.minY)
-        capture("en-pinned-reorder")
+        move(pack, before: tent)
+        XCTAssertLessThan(trail.frame.minY, pack.frame.minY)
+        XCTAssertLessThan(pack.frame.minY, tent.frame.minY)
+        XCTAssertLessThan(tent.frame.minY, map.frame.minY)
+        capture("en-cross-status")
+    }
+
+    @MainActor
+    func testClaimOrder() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-testClaimOrder", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 7))
+        for mode in ["Earliest", "Latest", "Custom"] {
+            if mode != "Earliest" { select(mode, in: app) }
+            let first = row(mode == "Earliest" ? "Map" : "Tent", in: app)
+            let middle = row("Pack", in: app)
+            let last = row(mode == "Earliest" ? "Tent" : "Map", in: app)
+            func check(_ stage: String) {
+                XCTAssertLessThan(first.frame.minY, middle.frame.minY)
+                XCTAssertLessThan(middle.frame.minY, last.frame.minY)
+                capture("en-" + mode + "-" + stage)
+            }
+            check("ready")
+            app.buttons.matching(identifier: "Claim").element(boundBy: 1).tap()
+            XCTAssertTrue(app.buttons["Undo Claim"].waitForExistence(timeout: 3))
+            XCTAssertEqual(app.buttons.matching(identifier: "Claim").count, 2)
+            check("claimed")
+            app.buttons["Undo Claim"].tap()
+            XCTAssertTrue(app.buttons["Undo Claim"].waitForNonExistence(timeout: 3))
+            check("restored")
+        }
     }
 
     @MainActor
@@ -227,7 +256,7 @@ final class GoalOrderUITests: XCTestCase {
         claim.tap()
         let map = row("Map", in: app)
         let tent = row("Tent", in: app)
-        XCTAssertLessThan(tent.frame.minY, map.frame.minY)
+        XCTAssertGreaterThan(tent.frame.minY, map.frame.minY)
         XCTAssertTrue(app.buttons["Undo Claim"].exists)
         app.buttons["Undo Claim"].tap()
         XCTAssertGreaterThan(tent.frame.minY, map.frame.minY)
