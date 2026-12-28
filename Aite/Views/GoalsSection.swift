@@ -36,17 +36,18 @@ struct GoalsSection: View {
             let byID = Dictionary(uniqueKeysWithValues: goalRows.map { ($0.id, $0) })
             return goals.compactMap { byID[$0.id] }
         } ?? goalRows
+        let visibleIDs = Set(rows.map(\.id))
         let parents = Set(preview?.compactMap(\.follows) ?? rows.compactMap(\.goal.follows))
         let followers = preview.map { Set($0.filter { $0.follows != nil }.map(\.id)) }
         Section {
             if goalRows.isEmpty {
-                Text("No goals yet")
+                (vm.goals.isEmpty ? Text("No goals yet") : Text("All goals hidden. Change visibility in the sort menu."))
                     .foregroundStyle(.primary)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
             ForEach(rows) { item in
-                let follower = followers?.contains(item.id) ?? (item.goal.follows != nil)
+                let follower = followers?.contains(item.id) ?? (item.goal.follows.map(visibleIDs.contains) ?? false)
                 row(item, follower: follower, continues: parents.contains(item.id))
             }
         }

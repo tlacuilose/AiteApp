@@ -93,8 +93,17 @@ final class AiteUITests: XCTestCase {
         let follows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Claim after")).firstMatch
         XCTAssertTrue(follows.waitForExistence(timeout: 4))
         let help = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "drag it onto")).firstMatch
+        // In landscape the sequence help can start below the visible form.
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        if !help.exists {
+            lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         XCTAssertTrue(help.waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["Sequence"].exists)
+        if !app.segmentedControls.buttons["Timeframe"].exists {
+            upper.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         app.segmentedControls.buttons["Timeframe"].tap()
         XCTAssertTrue(follows.waitForNonExistence(timeout: 3))
         XCTAssertFalse(help.exists)

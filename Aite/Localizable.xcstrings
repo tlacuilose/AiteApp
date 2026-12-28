@@ -901,12 +901,12 @@
         }
       }
     },
-    "In a sequence, you save for and claim goals in order. In Custom order, touch and hold a money goal, then drag it onto the goal you want to claim first." : {
+    "In a sequence, you save for and claim goals in order. In Custom order with all goals visible, touch and hold a money goal, then drag it onto the goal you want to claim first." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. Con el orden personalizado, mantén presionada una meta de dinero y arrástrala sobre la que quieras reclamar primero."
+            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. Con el orden personalizado y todas las metas visibles, mantén presionada una meta de dinero y arrástrala sobre la que quieras reclamar primero."
           }
         }
       }
@@ -941,22 +941,72 @@
         }
       }
     },
-    "Sort goals by finish date" : {
+    "Sort and filter goals" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ordenar metas por fecha de finalización"
+            "value" : "Ordenar y filtrar metas"
           }
         }
       }
     },
-    "Cycles through earliest first, latest first and custom order. Drag only in custom order." : {
+    "Sort by finish date" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alterna entre las más próximas primero, las más lejanas primero y el orden personalizado. Solo puedes arrastrar metas con el orden personalizado."
+            "value" : "Ordenar por fecha de finalización"
+          }
+        }
+      }
+    },
+    "To drag goals, use Custom order and show all goals." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para arrastrar metas, usa el orden personalizado y muestra todas las metas."
+          }
+        }
+      }
+    },
+    "Visibility" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibilidad"
+          }
+        }
+      }
+    },
+    "Show Claimed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar reclamadas"
+          }
+        }
+      }
+    },
+    "Show Completed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar completadas"
+          }
+        }
+      }
+    },
+    "All goals hidden. Change visibility in the sort menu." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las metas están ocultas. Cambia la visibilidad en el menú de orden."
           }
         }
       }

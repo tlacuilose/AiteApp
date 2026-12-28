@@ -29,7 +29,7 @@ struct GoalRowModel: Identifiable {
     func finishDate(now: Date) -> Date? {
         guard let context else { return nil }
         if case .timeframe(let date) = goal.resolvedTarget(context: context) { return date }
-        // Claims have no recorded date. A fully funded, unclaimed goal can finish today.
+        // Claims have no recorded date. A fully funded, unclaimed goal can finish now.
         if goal.isClaimed { return nil }
         return progress == 1 ? now : fundingDate
     }
