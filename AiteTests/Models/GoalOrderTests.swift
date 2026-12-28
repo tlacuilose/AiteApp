@@ -19,7 +19,7 @@ struct GoalOrderTests {
         try service.setSavingItems([SavingItem(description: "Work", monthlyAmount: 100)])
         let savings = SavingsViewModel(savingsService: service, goalsService: GoalsService(defaults: FakeUserDefaults()))
         let first = Goal(name: "First", target: .money(100))
-        let last = Goal(name: "Last", target: .money(200), follows: first.id)
+        let last = Goal(name: "Last", target: .money(200), showsEstimatedCompletionDate: false, follows: first.id)
         let middle = Goal(name: "Middle", target: .timeframe(months: 2))
         let rows = GoalRowModel.rows([first, last, middle], savings: savings, now: savings.balanceDate)
         let sorted = GoalOrder.earliest.ordered(rows, now: savings.balanceDate)

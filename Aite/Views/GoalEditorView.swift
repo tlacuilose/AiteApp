@@ -33,7 +33,7 @@ struct GoalEditorView: View {
         self.onSave = onSave
         _name = State(initialValue: goal?.name ?? "")
         _isCredit = State(initialValue: goal?.isCredit ?? false)
-        _showsEstimatedCompletionDate = State(initialValue: goal?.showsEstimatedCompletionDate ?? false)
+        _showsEstimatedCompletionDate = State(initialValue: goal?.showsEstimatedCompletionDate ?? true)
         switch goal?.target {
         case .money(let value):
             _targetType = State(initialValue: .money)
@@ -108,10 +108,15 @@ struct GoalEditorView: View {
 
                 if targetType == .money {
                     sequenceSection
-                    Section {
-                        Toggle("Show estimated completion date", isOn: $showsEstimatedCompletionDate)
-                    } footer: {
+                }
+
+                Section {
+                    Toggle("Show estimated completion date", isOn: $showsEstimatedCompletionDate)
+                } footer: {
+                    if targetType == .money {
                         Text("Uses available savings and monthly savings to estimate when you’ll reach this goal.")
+                    } else {
+                        Text("Adds the timeframe to your savings start date.")
                     }
                 }
             }
@@ -145,7 +150,7 @@ struct GoalEditorView: View {
             isClaimed: goal?.isClaimed == true && goal?.target == target
                 && goal?.isCredit == isCredit,
             isCredit: targetType == .money && isCredit,
-            showsEstimatedCompletionDate: targetType == .money && showsEstimatedCompletionDate,
+            showsEstimatedCompletionDate: showsEstimatedCompletionDate,
             follows: targetType == .money ? follows : nil
         )
     }

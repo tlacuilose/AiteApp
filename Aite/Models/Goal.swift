@@ -10,6 +10,12 @@ import Foundation
 enum GoalTarget: Codable, Equatable {
     case timeframe(days: Int = 0, weeks: Int = 0, months: Int = 0, years: Int = 0)
     case money(Double)
+
+    // Keep the selected units intact for both display and calendar arithmetic.
+    var timeframeComponents: DateComponents? {
+        guard case .timeframe(let days, let weeks, let months, let years) = self else { return nil }
+        return DateComponents(year: years, month: months, day: days, weekOfMonth: weeks)
+    }
 }
 
 enum ResolvedGoalTarget {
@@ -59,7 +65,7 @@ struct Goal: Identifiable, Codable, Equatable {
     init(
         id: UUID = UUID(), name: String, target: GoalTarget,
         isClaimed: Bool = false, isCredit: Bool = false,
-        showsEstimatedCompletionDate: Bool = false, follows: UUID? = nil
+        showsEstimatedCompletionDate: Bool = true, follows: UUID? = nil
     ) {
         self.follows = follows
         self.id = id
@@ -86,15 +92,9 @@ struct Goal: Identifiable, Codable, Equatable {
 
     func resolvedTarget(context: GoalProgressContext) -> ResolvedGoalTarget? {
         switch (target, context) {
-        case (.timeframe(let days, let weeks, let months, let years), .timeframe(let startDate, _)):
-            var dateComponents = DateComponents()
-            dateComponents.day = days
-            dateComponents.weekOfMonth = weeks
-            dateComponents.month = months
-            dateComponents.year = years
-
-            let calendar = Calendar.current
-            if let targetDate = calendar.date(byAdding: dateComponents, to: startDate) {
+        case (.timeframe, .timeframe(let startDate, _)):
+            if let components = target.timeframeComponents,
+               let targetDate = Calendar.current.date(byAdding: components, to: startDate) {
                 return .timeframe(targetDate)
             }
             return nil
