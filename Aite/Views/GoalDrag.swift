@@ -9,6 +9,7 @@ import SwiftUI
 
 // A swipe belongs to the list. Only a stationary hold starts reordering.
 struct GoalDrag: UIGestureRecognizerRepresentable {
+    let isEnabled: Bool
     let changed: (CGPoint, CGSize) -> Void
     let ended: (_ commit: Bool) -> Void
 
@@ -32,8 +33,13 @@ struct GoalDrag: UIGestureRecognizerRepresentable {
         let press = UILongPressGestureRecognizer()
         press.minimumPressDuration = 0.45
         press.allowableMovement = 8
+        press.isEnabled = isEnabled
         press.delegate = context.coordinator
         return press
+    }
+
+    func updateUIGestureRecognizer(_ press: UILongPressGestureRecognizer, context: Context) {
+        press.isEnabled = isEnabled
     }
 
     func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {

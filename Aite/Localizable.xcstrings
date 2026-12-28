@@ -901,12 +901,62 @@
         }
       }
     },
-    "In a sequence, you save for and claim goals in order. In the list, touch and hold a money goal, then drag it onto the goal you want to claim first." : {
+    "In a sequence, you save for and claim goals in order. In Custom order, touch and hold a money goal, then drag it onto the goal you want to claim first." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. En la lista, mantén presionada una meta de dinero y arrástrala sobre la que quieras reclamar primero."
+            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. Con el orden personalizado, mantén presionada una meta de dinero y arrástrala sobre la que quieras reclamar primero."
+          }
+        }
+      }
+    },
+    "Custom" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizado"
+          }
+        }
+      }
+    },
+    "Earliest first" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más próximas"
+          }
+        }
+      }
+    },
+    "Latest first" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más lejanas"
+          }
+        }
+      }
+    },
+    "Sort goals by finish date" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenar metas por fecha de finalización"
+          }
+        }
+      }
+    },
+    "Cycles through earliest first, latest first and custom order. Drag only in custom order." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterna entre las más próximas primero, las más lejanas primero y el orden personalizado. Solo puedes arrastrar metas con el orden personalizado."
           }
         }
       }

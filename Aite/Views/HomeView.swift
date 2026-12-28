@@ -10,6 +10,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
+    @State private var order = GoalOrder.custom
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
 
@@ -173,17 +174,43 @@ struct HomeView: View {
     private func goalsPanel(_ goalRows: [GoalRowModel]) -> some View {
         VStack(spacing: 0) {
             ScreenHeader(Text("Goals")) {
+                Button {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                        order = order.next
+                    }
+                } label: {
+                    ViewThatFits(in: .horizontal) {
+                        Label(order.title, systemImage: order.icon)
+                            .font(.subheadline.weight(.medium))
+                            .fixedSize()
+                        Image(systemName: order.icon)
+                            .font(.title3)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Sort goals by finish date")
+                .accessibilityValue(Text(order.title))
+                .accessibilityHint("Cycles through earliest first, latest first and custom order. Drag only in custom order.")
+                .accessibilityIdentifier("goalOrder")
+                .disabled(lift != nil)
+
                 Button { editor = .add } label: {
                     Image(systemName: "plus.circle.fill")
                         .font(.title)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add Goal")
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             List {
                 GoalsSection(
-                    goalRows: goalRows,
+                    goalRows: order.ordered(goalRows, now: savings.balanceDate),
+                    allowsDrag: order == .custom,
                     onEditGoal: { editor = .edit($0) },
                     lift: $lift
                 )

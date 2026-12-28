@@ -9,6 +9,7 @@ struct GoalsSection: View {
     }
 
     let goalRows: [GoalRowModel]
+    let allowsDrag: Bool
     let onEditGoal: (Goal) -> Void
 
     @State private var errorMessage: String?
@@ -68,7 +69,7 @@ struct GoalsSection: View {
             }
             .onDisappear { frames.removeValue(forKey: goal.id) }
             .contentShape(Rectangle())
-            .gesture(GoalDrag { point, translation in
+            .gesture(GoalDrag(isEnabled: allowsDrag) { point, translation in
                 if lift == nil, let bounds = frames[goal.id] {
                     lift = GoalLift(item: item, bounds: bounds, frames: frames)
                 }
