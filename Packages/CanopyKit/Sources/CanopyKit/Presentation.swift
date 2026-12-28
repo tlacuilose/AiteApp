@@ -75,6 +75,7 @@ public struct PlantIcon: View {
     private let pageLabel: Text?
     private let viewport: GardenViewport
     private let selection: Binding<Int>?
+    @Environment(\.locale) private var locale
     @State private var localPage = 0
     public init(_ garden: Garden, pageLabel: Text? = nil, avoiding overlay: CGRect? = nil) {
       self.init(
@@ -100,7 +101,12 @@ public struct PlantIcon: View {
     @ViewBuilder private func page(_ index: Int) -> some View {
       let view = pageView(index)
       if let pageLabel {
-        view.accessibilityElement(children: .ignore).accessibilityLabel(pageLabel)
+        TimelineView(.everyMinute) { tick in
+          let light = Light(tick.date)
+          let phase = light.moonVisible ? light.lunarPhase?.name(GuideLanguage(locale)) : nil
+          view.accessibilityElement(children: .ignore).accessibilityLabel(pageLabel)
+            .accessibilityValue(Text(verbatim: phase ?? ""))
+        }
       } else {
         view
       }
