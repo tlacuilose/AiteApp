@@ -48,4 +48,43 @@ final class GoalOrderUITests: XCTestCase {
             }
         }
     }
+
+    @MainActor
+    func testScrollLongSequenceAndMoveLastGoal() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-testGoalSequence", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        func stage(_ number: Int) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Stage \(number),")).firstMatch
+        }
+        XCTAssertTrue(stage(1).waitForExistence(timeout: 5))
+        XCTAssertEqual(stage(1).value as? String, "In Progress 0%")
+        let last = stage(12)
+        // The list clips above the bottom safe area even when XCTest reports a hit.
+        let bottom = app.frame.maxY
+        for _ in 0..<6 {
+            if last.exists && last.frame.maxY < bottom && last.isHittable { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        }
+        XCTAssertTrue(last.isHittable)
+        XCTAssertLessThan(last.frame.maxY, bottom)
+        XCTAssertEqual(last.frame.minX, stage(11).frame.minX, accuracy: 1)
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        capture("en-sequence-end")
+        let center = CGVector(dx: 0.5, dy: 0.5)
+        last.coordinate(withNormalizedOffset: center)
+            .press(forDuration: 0.8, thenDragTo: stage(10).coordinate(withNormalizedOffset: center),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
+        let moved = NSPredicate { _, _ in last.frame.minY < stage(11).frame.minY }
+        let reordered = XCTNSPredicateExpectation(predicate: moved, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [reordered], timeout: 3), .completed)
+        capture("en-after-drag")
+    }
 }

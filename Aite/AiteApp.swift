@@ -10,6 +10,14 @@ import SwiftUI
 @main
 struct AiteApp: App {
     #if DEBUG
+    private static var sequenceGoals: [Goal] {
+        var goals = [Goal(name: "Bike", target: .money(200))]
+        for index in 1...12 {
+            goals.append(Goal(name: "Stage \(index)", target: .money(25), follows: goals.last?.id))
+        }
+        return goals
+    }
+
     private static let liveSavingsDefaults: UserDefaults = {
         let defaults = UserDefaults(suiteName: "Aite.LiveSavingsTests")!
         if ProcessInfo.processInfo.arguments.contains("-resetTestWaterEffect") {
@@ -27,6 +35,11 @@ struct AiteApp: App {
                     savingsStartDate: Date(),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)]))
                     .defaultAppStorage(Self.liveSavingsDefaults)
+            } else if ProcessInfo.processInfo.arguments.contains("-testGoalSequence") {
+                AiteView(goalsService: FakeGoalsServiceForUI(goals: Self.sequenceGoals), savingsService: FakeSavingsServiceForUI(
+                    savingsStartDate: Date().addingTimeInterval(-86_400),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalSequenceTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalOrder") {
                 let bike = Goal(name: "Bike", target: .money(200), showsEstimatedCompletionDate: true)
                 AiteView(goalsService: FakeGoalsServiceForUI(goals: [
