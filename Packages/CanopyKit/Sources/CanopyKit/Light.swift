@@ -3,15 +3,22 @@ import Foundation
 
 struct Light {
   let hour: Double
+  let lunarPhase: LunarPhase?
   init(_ date: Date, calendar: Calendar = .autoupdatingCurrent) {
+    lunarPhase = LunarPhase(date)
     let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
     hour =
       Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60 + Double(parts.second ?? 0) / 3600
   }
-  init(hour: Double) { self.hour = hour }
+  init(hour: Double) {
+    self.hour = hour
+    // Hour-only Studio samples historically show a full moon.
+    lunarPhase = nil
+  }
 
   var night: Double { clamp((abs(hour - 12) - 5.25) / 1.75) }
   var warmth: Double { clamp(1 - abs(abs(hour - 12) - 6) / 1.5) }
+  var moonVisible: Bool { -arc > 0.04 }
   var arc: Double { sin((hour - 6) * .pi / 12) }
 
   func tint(_ day: Int, _ dawn: Int, _ dusk: Int, _ dark: Int) -> Int {
@@ -46,22 +53,35 @@ extension Art {
     for moon in [false, true] {
       let phase = moon ? (light.hour + 12).truncatingRemainder(dividingBy: 24) : light.hour
       let altitude = moon ? -light.arc : light.arc
-      guard altitude > (moon ? 0.04 : -0.18) else { continue }
+      guard moon ? light.moonVisible : altitude > -0.18 else { continue }
       let x = w * (0.5 + (phase - 12) * 0.058)
-      let y = h * (0.575 - 0.155 * altitude)
-      let r = (moon ? 18 : 27) * u
+      // Clear the central ridge at midnight while keeping the sun on its original arc.
+      let y = h * (0.575 - (moon ? 0.22 : 0.155) * altitude)
+      let r = (moon ? 16 : 27) * u
       let color = moon ? 0xe2edff : 0xfff4b8
       let opacity = clamp(altitude * 5 + (moon ? -0.2 : 0.9))
+      let lunar = moon ? light.lunarPhase : nil
+      let glow = opacity * (lunar?.illuminated ?? 1)
       if r > 0,
         let halo = CGGradient(
           colorsSpace: CGColorSpaceCreateDeviceRGB(),
-          colors: [rgb(color, 0.38 * opacity), rgb(color, 0)] as CFArray, locations: nil)
+          colors: [rgb(color, 0.38 * glow), rgb(color, 0)] as CFArray, locations: nil)
       {
         c.drawRadialGradient(
           halo, startCenter: pt(x, y), startRadius: r, endCenter: pt(x, y),
           endRadius: r * 2.8, options: [])
       }
-      oval(x, y, r, r, color, opacity)
+      if let lunar {
+        oval(x, y, r, r, 0x152445, opacity)
+        c.saveGState()
+        c.translateBy(x: x, y: y)
+        c.addPath(lunar.litPath(radius: r))
+        c.setFillColor(rgb(color, opacity))
+        c.fillPath()
+        c.restoreGState()
+      } else {
+        oval(x, y, r, r, color, opacity)
+      }
     }
     var clouds = Dice(seed: site.seed)
     for _ in 0..<9 {
