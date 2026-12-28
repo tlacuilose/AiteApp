@@ -65,7 +65,7 @@ final class GoalOrderUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 7))
         XCTAssertEqual(menu.label, "Ordenar y filtrar metas")
         select("Solo en curso", in: app, screenshot: "es-large")
-        XCTAssertEqual(menu.value as? String, "Manual, Solo en curso")
+        XCTAssertEqual(menu.value as? String, "Antes, Solo en curso")
         select("Después", in: app, screenshot: "es-large-on")
         XCTAssertEqual(menu.value as? String, "Después, Solo en curso")
     }
@@ -92,6 +92,8 @@ final class GoalOrderUITests: XCTestCase {
                 XCTAssertLessThan(positions[0], positions[1])
                 XCTAssertLessThan(positions[1], positions[2])
             }
+            check(early, ["Map", "Tent", "Kayak"])
+            select(custom, in: app, screenshot: language + "-default")
             check(custom, ["Tent", "Kayak", "Map"])
             capture(language + "-custom")
             for cycle in 0..<(spanish ? 1 : 3) {
@@ -119,7 +121,7 @@ final class GoalOrderUITests: XCTestCase {
         let menu = app.buttons["goalOrder"]
         XCTAssertTrue(menu.waitForExistence(timeout: 7))
         for mode in ["Custom", "Earliest", "Latest"] {
-            if mode != "Custom" { select(mode, in: app) }
+            select(mode, in: app)
             let boots = row("Boots", in: app)
             let pack = row("Pack", in: app)
             XCTAssertLessThan(boots.frame.minY, pack.frame.minY)
@@ -157,6 +159,7 @@ final class GoalOrderUITests: XCTestCase {
         let map = row("Map", in: app)
         let pack = row("Pack", in: app)
         XCTAssertTrue(tent.waitForExistence(timeout: 7))
+        select("Custom", in: app)
         func move(_ source: XCUIElement, before target: XCUIElement) {
             source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 .press(forDuration: 0.7, thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)),
@@ -224,10 +227,10 @@ final class GoalOrderUITests: XCTestCase {
         claim.tap()
         let map = row("Map", in: app)
         let tent = row("Tent", in: app)
-        XCTAssertLessThan(map.frame.minY, tent.frame.minY)
+        XCTAssertLessThan(tent.frame.minY, map.frame.minY)
         XCTAssertTrue(app.buttons["Undo Claim"].exists)
         app.buttons["Undo Claim"].tap()
-        XCTAssertGreaterThan(map.frame.minY, tent.frame.minY)
+        XCTAssertGreaterThan(tent.frame.minY, map.frame.minY)
     }
 
     @MainActor
@@ -241,6 +244,7 @@ final class GoalOrderUITests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Stage \(number),")).firstMatch
         }
         XCTAssertTrue(stage(1).waitForExistence(timeout: 5))
+        select("Custom", in: app)
         XCTAssertEqual(stage(1).value as? String, "In Progress 0%")
         // In landscape the list occupies only the trailing column.
         let listX = stage(1).frame.midX / app.frame.width

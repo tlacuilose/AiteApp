@@ -13,7 +13,7 @@ enum GoalOrder: CaseIterable {
 
     var icon: String {
         switch self {
-        case .custom: "line.3.horizontal"
+        case .custom: "arrow.up.arrow.down"
         case .earliest: "hourglass.bottomhalf.filled"
         case .latest: "hourglass.tophalf.filled"
         }

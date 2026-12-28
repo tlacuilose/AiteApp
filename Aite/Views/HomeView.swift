@@ -13,7 +13,7 @@ struct HomeView: View {
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
     @State private var visibility = GoalVisibility()
-    @State private var order = GoalOrder.custom
+    @State private var order = GoalOrder.earliest
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
 

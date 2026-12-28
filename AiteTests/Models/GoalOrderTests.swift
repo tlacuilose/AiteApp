@@ -6,6 +6,13 @@ import Testing
 struct GoalOrderTests {
     let now = Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 10))!
 
+    @Test func menuKeepsEarliestBetweenCustomAndLatest() {
+        #expect(GoalOrder.allCases == [.custom, .earliest, .latest])
+        #expect(GoalOrder.allCases.map(\.icon) == [
+            "arrow.up.arrow.down", "hourglass.bottomhalf.filled", "hourglass.tophalf.filled"
+        ])
+    }
+
     @Test func sequenceUsesFinalFundingTimeWithoutChangingAllocation() throws {
         let service = FakeSavingsService()
         try service.setSavingsStartDate(Date().addingTimeInterval(-86_400))
