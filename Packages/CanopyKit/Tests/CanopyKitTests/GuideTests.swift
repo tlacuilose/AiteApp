@@ -18,7 +18,7 @@ final class GuideTests: XCTestCase {
       let entry = try XCTUnwrap(guide.entries.first)
       XCTAssertNotEqual(entry.description, species.notes.description)
       XCTAssertNotEqual(entry.name, species.name)
-      XCTAssertTrue(guide.summary.contains(entry.name))
+      XCTAssertTrue(guide.summary.localizedCaseInsensitiveContains(entry.name))
       XCTAssertEqual(entry.latin, species.latin)
       XCTAssertFalse(entry.photograph.author.isEmpty)
       let url = try XCTUnwrap(entry.photograph.url)
@@ -42,11 +42,65 @@ final class GuideTests: XCTestCase {
     for id in 1...12 { garden.plant(Plant(id: UInt64(id), species: .crocus)) }
     let guide = garden.scene(size: size, plot: 1).guide(locale: english)
     XCTAssertEqual(Set(guide.entries.map(\.id)), [11, 12])
-    XCTAssertTrue(guide.summary.contains("2 plantings"))
+    XCTAssertTrue(guide.summary.contains("2 plants"))
     garden.remove(id: 11)
     let updated = garden.scene(size: size, plot: 1).guide(locale: english)
     XCTAssertEqual(updated.entries.map(\.id), [12])
-    XCTAssertFalse(updated.summary.contains("2 plantings"))
+    XCTAssertFalse(updated.summary.contains("2 plants"))
+  }
+
+  func testEmptyPlotDoesNotPromiseAParticularHabitat() {
+    var garden = Garden(seed: 19)
+    garden.plant(Plant(id: 1, species: .alder))
+    garden.remove(id: 1)
+    let scene = garden.scene(size: size)
+    XCTAssertTrue(scene.guide(locale: english).summary.hasPrefix("This plot is empty."))
+    XCTAssertTrue(scene.guide(locale: spanish).summary.hasPrefix("Esta parcela está vacía."))
+  }
+
+  func testAlignedRootsDoNotImplyADirection() {
+    let site = Garden(seed: 7).site(size, 0)
+    let scene = site.plan([
+      .init(plant: Plant(id: 1, species: .crocus), x: 50, y: 220, zoom: 1, radius: 10, height: 20),
+      .init(
+        plant: Plant(id: 2, species: .snowdrop), x: 50, y: 300, zoom: 1, radius: 10, height: 20),
+    ])
+    XCTAssertTrue(
+      scene.guide(locale: english).summary.contains("the woodland crocus and the snowdrop"))
+    XCTAssertTrue(
+      scene.guide(locale: spanish).summary.contains(
+        "el azafrán de bosque y la campanilla de invierno"))
+  }
+
+  func testSummaryFollowsRootOrderAcrossPlotsAndSizes() throws {
+    for seed: UInt64 in [1, 19, 701] {
+      var garden = Garden(seed: seed)
+      for id in 0..<24 {
+        garden.plant(
+          Plant(id: UInt64(id + 1), species: Species.allCases[id % Species.allCases.count]))
+      }
+      for plot in 0..<garden.plotCount {
+        for frame in [CGSize(width: 375, height: 240), size, CGSize(width: 430, height: 480)] {
+          let scene = garden.scene(size: frame, plot: plot, viewport: .centered)
+          let ordered = scene.placements.sorted { ($0.x, $0.plant.id) < ($1.x, $1.plant.id) }
+          let first = try XCTUnwrap(ordered.first)
+          let last = try XCTUnwrap(ordered.last { $0.plant.species != first.plant.species })
+          for locale in [english, spanish] {
+            let guide = scene.guide(locale: locale)
+            let text = GuideLanguage(locale)
+            XCTAssertEqual(guide.entries.map(\.id), ordered.map { $0.plant.id })
+            let left = try XCTUnwrap(
+              guide.summary.range(
+                of: text(first.plant.species.name), options: .caseInsensitive))
+            let right = try XCTUnwrap(
+              guide.summary.range(
+                of: text(last.plant.species.name), options: .caseInsensitive))
+            XCTAssertLessThan(left.lowerBound, right.lowerBound)
+            XCTAssertTrue(guide.summary.contains(String(ordered.count)))
+          }
+        }
+      }
+    }
   }
 
   func testNarrativeReflectsRealizedSceneAndIsRepeatable() {
