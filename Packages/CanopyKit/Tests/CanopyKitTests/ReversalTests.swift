@@ -8,6 +8,40 @@ final class ReversalTests: XCTestCase {
   private let flower = UUID(uuidString: "00000000-0000-0000-0000-000000000004")!
   private let iris = UUID(uuidString: "00000000-0000-0000-0000-000000000007")!
 
+  func testMainSnapshotSurvivesUpgradeUndoEditAndRestart() throws {
+    // GardenCollection encoded by 50d7b11. Keep this independent of the current encoder.
+    let saved = Data("""
+      {"assignments":[{"id":17805558732620058692,"species":8},{"id":17805558732620058695,"species":7}],
+       "history":{"awards":{"17805558732620058692":{"plot":0,"points":4},
+                            "17805558732620058695":{"plot":0,"points":4}},"habitats":[2]},
+       "layout":2,"order":[17805558732620058692,17805558732620058695],"seed":913,"version":3}
+      """.utf8)
+    let a = Entry(id: flower, growth: 1, planted: true)
+    let b = Entry(id: iris, growth: 1, planted: true)
+    let upgraded = GardenCollection([b, a], snapshot: saved)
+    XCTAssertEqual(upgraded.garden.plants.map(\.species), [.osier, .hydrangea])
+    XCTAssertEqual(upgraded.garden.developmentPoints, 8)
+    let preview = Entry(id: flower, growth: 1, planted: false)
+    let undo = GardenCollection([preview, b], snapshot: try XCTUnwrap(upgraded.snapshot))
+    XCTAssertEqual(undo.garden.developmentPoints, 4)
+    let tree = Entry(id: iris, progress: 1, completed: true, durationInDays: 200)
+    let edit = GardenCollection([preview, tree], snapshot: try XCTUnwrap(undo.snapshot))
+    let bytes = try XCTUnwrap(edit.snapshot)
+    let restart = GardenCollection([tree, preview], snapshot: bytes)
+    XCTAssertEqual(restart.snapshot, bytes)
+    XCTAssertEqual(restart.garden.seed, 913)
+    XCTAssertEqual(restart.garden.layoutVersion, .regional)
+    XCTAssertEqual(restart.garden.habitat, .bank)
+    XCTAssertEqual(restart.garden.developmentPoints, 12)
+    XCTAssertEqual(restart.specimen(for: flower), upgraded.specimen(for: flower))
+    let restored = GardenCollection([a, b], snapshot: bytes)
+    XCTAssertEqual(restored.garden.plants, Array(upgraded.garden.plants.reversed()))
+    // Main requires a dictionary even when no historical awards are retained.
+    let json = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+    let history = try XCTUnwrap(json["history"] as? [String: Any])
+    XCTAssertTrue(try XCTUnwrap(history["awards"] as? [String: Any]).isEmpty)
+  }
+
   func testBankAcrossRepeatedClaimsUndoAndRestoration() throws {
     var saved: Data?
     var original: ScenePlan?

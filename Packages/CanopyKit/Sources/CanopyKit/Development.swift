@@ -102,6 +102,15 @@ public struct GardenDistrict: Equatable, Sendable {
 struct DevelopmentHistory: Codable, Equatable, Sendable {
   private var habitats: [Habitat] = []
 
+  // Older v3 readers require this key and rebuild missing awards from live plants.
+  private enum OutputKeys: CodingKey { case habitats, awards }
+
+  func encode(to encoder: Encoder) throws {
+    var values = encoder.container(keyedBy: OutputKeys.self)
+    try values.encode(habitats, forKey: .habitats)
+    try values.encode([String: Int](), forKey: .awards)
+  }
+
   mutating func record(_ plant: Plant, plot: Int) {
     guard plot == habitats.count else { return }
     var habitat = plant.species.habitat

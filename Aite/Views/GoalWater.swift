@@ -165,14 +165,18 @@ struct WaterFrames {
 }
 
 @MainActor @Observable
-private final class WaterSensor {
-    static let shared = WaterSensor()
-    private let manager = CMMotionManager()
+final class WaterSensor {
+    static let shared = WaterSensor(manager: CMMotionManager())
+    private let manager: CMMotionManager
     private var users = 0
     private var frames = WaterFrames()
     private var displayLink: CADisplayLink?
     private(set) var surface = WaterMotion()
     private(set) var displayRotation = 0.0
+
+    init(manager: CMMotionManager) {
+        self.manager = manager
+    }
 
     func start() {
         users += 1
