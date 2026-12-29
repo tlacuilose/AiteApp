@@ -1,0 +1,162 @@
+import CloudKit
+import Foundation
+
+extension AiteSession {
+    func outgoing() throws -> CloudSnapshot {
+        let journal = store.journal
+        let revision = journal.base?.revision ?? 0
+        guard revision < Int64.max else { throw ReplicaError.incompatible }
+        return CloudSnapshot(epoch: journal.epoch, revision: revision + 1, data: data,
+                             retired: journal.retired, generations: journal.generations)
+    }
+
+    func receive(_ remote: CloudSnapshot, metadata: Data, sent: CloudSnapshot? = nil) throws {
+        var journal = store.journal
+        try remote.validate()
+        if let base = journal.base {
+            guard base.epoch == remote.epoch else { throw ReplicaError.missingRecord }
+            if remote.revision <= base.revision { return }
+        }
+        let local = try outgoing()
+        let merged: CloudSnapshot
+        if journal.pending {
+            merged = try remote.merging(local, since: sent ?? journal.base)
+        } else { merged = remote }
+        journal.base = remote
+        journal.metadata = metadata
+        journal.epoch = remote.epoch
+        journal.retired = merged.retired
+        journal.generations = merged.generations
+        journal.pending = merged != remote
+        journal.version = UUID()
+        try publish(merged.data, checkpoint: journal)
+    }
+}
+
+@MainActor final class PrivateSync: CKSyncEngineDelegate {
+    private let session: AiteSession
+    private let container: CKContainer
+    private let owner: CKRecord.ID
+    private var engine: CKSyncEngine?
+    private var ready = false
+    private var sent: CloudSnapshot?
+    private var starting = false
+    var accountChanged: (() -> Void)?
+    var failed: ((Error) -> Void)?
+
+    init(session: AiteSession, container: CKContainer, owner: CKRecord.ID) {
+        self.session = session
+        self.container = container
+        self.owner = owner
+    }
+
+    func stop() {
+        ready = false
+        session.didCommit = nil
+        let previous = engine
+        engine = nil
+        Task { await previous?.cancelOperations() }
+    }
+
+    func start() async {
+        guard !starting, engine == nil else { return }
+        starting = true
+        defer { starting = false }
+        let journal = session.store.journal
+        let state = journal.engine.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
+        let database = container.privateCloudDatabase
+        let sync = CKSyncEngine(.init(database: database, stateSerialization: state, delegate: self))
+        engine = sync
+        do {
+            guard try await container.userRecordID() == owner, engine === sync else { return }
+            do {
+                let record = try await database.record(for: CloudSnapshot.id)
+                guard engine === sync else { return }
+                try accept(record)
+            } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+                guard engine === sync else { return }
+                guard session.store.journal.base == nil else { throw ReplicaError.missingRecord }
+                if error.code == .zoneNotFound {
+                    _ = try await database.save(CKRecordZone(zoneID: CloudSnapshot.zone))
+                }
+            }
+            guard engine === sync else { return }
+            ready = true
+            session.didCommit = { [weak self] in self?.enqueue() }
+            enqueue()
+        } catch {
+            guard engine === sync else { return }
+            stop()
+            failed?(error)
+        }
+    }
+
+    private func enqueue() {
+        guard ready, session.store.journal.pending else { return }
+        engine?.state.add(pendingRecordZoneChanges: [.saveRecord(CloudSnapshot.id)])
+    }
+
+    func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext,
+                                   syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
+        guard ready, engine === syncEngine, context.options.scope.contains(CloudSnapshot.id),
+              session.store.journal.pending else { return nil }
+        do {
+            guard try await container.userRecordID() == owner, engine === syncEngine else { return nil }
+            let snapshot = try session.outgoing()
+            let record = try snapshot.record(metadata: session.store.journal.metadata)
+            sent = snapshot
+            return .init(recordsToSave: [record], atomicByZone: true)
+        } catch {
+            if engine === syncEngine { failed?(error) }
+            return nil
+        }
+    }
+
+    private func accept(_ record: CKRecord, acknowledged: Bool = false) throws {
+        let snapshot = try CloudSnapshot.read(record)
+        try session.receive(snapshot, metadata: CloudSnapshot.metadata(record),
+                            sent: acknowledged && sent == snapshot ? sent : nil)
+        enqueue()
+    }
+
+    func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
+        guard engine === syncEngine else { return }
+        do {
+            switch event {
+            case .accountChange:
+                stop()
+                accountChanged?()
+            case .stateUpdate(let update):
+                var journal = session.store.journal
+                journal.engine = try JSONEncoder().encode(update.stateSerialization)
+                try session.store.commit(session.data, journal: journal)
+            case .fetchedDatabaseChanges(let changes):
+                if changes.deletions.contains(where: { $0.zoneID == CloudSnapshot.zone }) {
+                    throw ReplicaError.missingRecord
+                }
+            case .fetchedRecordZoneChanges(let changes):
+                if changes.deletions.contains(where: { $0.recordID == CloudSnapshot.id }) {
+                    throw ReplicaError.missingRecord
+                }
+                for change in changes.modifications where change.record.recordID == CloudSnapshot.id {
+                    try accept(change.record)
+                }
+            case .sentRecordZoneChanges(let changes):
+                for record in changes.savedRecords where record.recordID == CloudSnapshot.id {
+                    try accept(record, acknowledged: true)
+                }
+                sent = nil
+                for failure in changes.failedRecordSaves {
+                    guard failure.error.code == .serverRecordChanged, let server = failure.error.serverRecord
+                    else { throw failure.error }
+                    try accept(server)
+                }
+                enqueue()
+            default: break
+            }
+        } catch {
+            stop()
+            failed?(error)
+        }
+    }
+}
