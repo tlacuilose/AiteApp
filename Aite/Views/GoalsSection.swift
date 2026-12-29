@@ -33,7 +33,7 @@ struct GoalsSection: View {
         // A drag preview can re-link the remaining goals. Keep the original funding values.
         let preview = preview
         let rows = preview.map { goals in
-            let byID = Dictionary(uniqueKeysWithValues: goalRows.map { ($0.id, $0) })
+            let byID = Dictionary(goalRows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             return goals.compactMap { byID[$0.id] }
         } ?? goalRows
         let links = GoalLinks(display: preview ?? rows.map(\.goal), goals: vm.goals)
@@ -152,7 +152,8 @@ struct GoalLinks {
     var separated: [UUID: String] = [:]
 
     init(display: [Goal], goals: [Goal]) {
-        let names = Dictionary(uniqueKeysWithValues: goals.map { ($0.id, $0.name) })
+        // Only filtered links need a lookup. Decoded records can predate write validation.
+        lazy var names = Dictionary(goals.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         var previous: Goal?
         for goal in display {
             if let parent = goal.follows {

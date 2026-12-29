@@ -3,6 +3,33 @@ import Testing
 @testable import Aite
 
 struct GoalEstimateTests {
+    @Test func mainPreferencesSurviveUpgradeAndResave() throws {
+        // Goal encoded by 50d7b11. A legacy timeframe false also represents a deliberate opt-out on dev.
+        let bytes = Data("""
+        [{"id":"00000000-0000-0000-0000-000000000004","isClaimed":false,"isCredit":false,
+         "name":"Map","showsEstimatedCompletionDate":false,
+         "target":{"timeframe":{"days":0,"months":3,"weeks":0,"years":0}}},
+        {"id":"00000000-0000-0000-0000-000000000007","isClaimed":false,"isCredit":false,
+         "name":"Tent","showsEstimatedCompletionDate":false,
+         "target":{"money":{"_0":30}}},
+        {"id":"00000000-0000-0000-0000-000000000008","isClaimed":false,"isCredit":false,
+         "name":"Boots","showsEstimatedCompletionDate":true,
+         "target":{"money":{"_0":40}}}]
+        """.utf8)
+        let defaults = FakeUserDefaults()
+        defaults.set(bytes, forKey: GoalsService.DefaultsKeys.goals)
+        let service = GoalsService(defaults: defaults)
+        let goals = service.getAllGoals()
+        #expect(goals.map(\.showsEstimatedCompletionDate) == [false, false, true])
+        let first = try #require(goals.first)
+        let start = Date()
+        let row = GoalRowModel(goal: first, availableSavings: 0, startDate: start, now: start)
+        #expect(row.estimatedCompletionDate == nil)
+        #expect(row.pendingCompletion == Calendar.current.date(byAdding: .month, value: 3, to: start))
+        try service.saveGoals(goals)
+        #expect(service.getAllGoals() == goals)
+    }
+
     @Test(arguments: [GoalTarget.money(50), .timeframe(months: 3)])
     func defaultsAndPersistence(target: GoalTarget) throws {
         let goal = Goal(name: "Trip", target: target)

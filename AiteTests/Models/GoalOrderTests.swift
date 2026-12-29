@@ -297,6 +297,19 @@ struct GoalOrderTests {
         }
     }
 
+    @Test func duplicateStoredIDsDoNotTrapWhenResolvingHiddenParents() throws {
+        let parent = Goal(name: "Pack", target: .money(10))
+        let duplicate = Goal(id: parent.id, name: "Map", target: .money(20))
+        let child = Goal(name: "Rope", target: .money(30), follows: parent.id)
+        let defaults = FakeUserDefaults()
+        let bytes = try JSONEncoder().encode([parent, duplicate, child])
+        defaults.set(bytes, forKey: GoalsService.DefaultsKeys.goals)
+        let goals = GoalsService(defaults: defaults).getAllGoals()
+        let links = GoalLinks(display: [child], goals: goals)
+        #expect(links.separated[child.id] == parent.name)
+        #expect(defaults.data(forKey: GoalsService.DefaultsKeys.goals) == bytes)
+    }
+
     @Test func filteringConnectsOnlyVisibleNeighbors() throws {
         let claim = Goal(name: "Boots", target: .money(10), isClaimed: true)
         let ready = Goal(name: "Pack", target: .money(20), follows: claim.id)
