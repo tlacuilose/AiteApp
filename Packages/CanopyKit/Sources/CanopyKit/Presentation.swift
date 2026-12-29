@@ -15,16 +15,20 @@ public struct PlantIcon: View {
 
   public var body: some View {
     Canvas { graphics, size in
-      graphics.withCGContext { context in
-        let bounds = Self.visibleBounds(of: plant)
-        let scale = 0.9 * min(size.width / bounds.width, size.height / bounds.height)
-        context.clip(to: CGRect(origin: .zero, size: size))
-        context.translateBy(x: size.width / 2, y: size.height / 2)
-        context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -bounds.midX, y: -bounds.midY)
-        plant.draw(in: context, size: Self.sampleSize)
-      }
+      graphics.withCGContext { draw(in: $0, size: size) }
     }
+  }
+
+  func draw(in context: CGContext, size: CGSize) {
+    context.saveGState()
+    defer { context.restoreGState() }
+    let bounds = Self.visibleBounds(of: plant)
+    let scale = plant.iconExtent * min(size.width / bounds.width, size.height / bounds.height)
+    context.clip(to: CGRect(origin: .zero, size: size))
+    context.translateBy(x: size.width / 2, y: size.height / 2)
+    context.scaleBy(x: scale, y: scale)
+    context.translateBy(x: -bounds.midX, y: -bounds.midY)
+    plant.draw(in: context, size: Self.sampleSize, shadow: false)
   }
 
   // Measure a small opacity mask, then redraw the original artwork at display resolution.
@@ -44,9 +48,8 @@ public struct PlantIcon: View {
     mask.clear(full)
     mask.translateBy(x: 0, y: sampleSize.height)
     mask.scaleBy(x: 1, y: -1)
-    plant.draw(in: mask, size: sampleSize)
+    plant.draw(in: mask, size: sampleSize, shadow: false)
 
-    // Ignore the faint ground shadow so it doesn't shrink a narrow seedling.
     var left = side
     var top = side
     var right = -1
@@ -72,6 +75,7 @@ public struct PlantIcon: View {
     private let pageLabel: Text?
     private let viewport: GardenViewport
     private let selection: Binding<Int>?
+    @Environment(\.locale) private var locale
     @State private var localPage = 0
     public init(_ garden: Garden, pageLabel: Text? = nil, avoiding overlay: CGRect? = nil) {
       self.init(
@@ -97,7 +101,12 @@ public struct PlantIcon: View {
     @ViewBuilder private func page(_ index: Int) -> some View {
       let view = pageView(index)
       if let pageLabel {
-        view.accessibilityElement(children: .ignore).accessibilityLabel(pageLabel)
+        TimelineView(.everyMinute) { tick in
+          let light = Light(tick.date)
+          let phase = light.moonVisible ? light.lunarPhase?.name(GuideLanguage(locale)) : nil
+          view.accessibilityElement(children: .ignore).accessibilityLabel(pageLabel)
+            .accessibilityValue(Text(verbatim: phase ?? ""))
+        }
       } else {
         view
       }

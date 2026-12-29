@@ -4,11 +4,15 @@ struct GoalsSection: View {
     @EnvironmentObject private var vm: GoalsViewModel
     @EnvironmentObject private var savings: SavingsViewModel
 
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
+
     private var pendingCredits: [Goal] {
         vm.goals.filter { $0.isCredit && !$0.isClaimed }
     }
 
     let goalRows: [GoalRowModel]
+    let allowsDrag: Bool
     let onEditGoal: (Goal) -> Void
 
     @State private var errorMessage: String?
@@ -18,27 +22,34 @@ struct GoalsSection: View {
     @State private var frames: [UUID: CGRect] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var displayedRows: [GoalRowModel] {
-        guard let lift, let placement = lift.placement else { return goalRows }
+    private var preview: [Goal]? {
+        guard let lift, let placement = lift.placement else { return nil }
         // Highlight a parent in place. Only reordering opens a new gap.
-        if case .follows = placement { return goalRows }
-        guard let reordered = try? vm.goals.placing(lift.item.goal, at: placement) else { return goalRows }
-        let rows = Dictionary(uniqueKeysWithValues: goalRows.map { ($0.id, $0) })
-        return reordered.compactMap { rows[$0.id] }
+        if case .follows = placement { return nil }
+        return try? vm.goals.placing(lift.item.goal, at: placement)
     }
 
     var body: some View {
+        // A drag preview can re-link the remaining goals. Keep the original funding values.
+        let preview = preview
+        let rows = preview.map { goals in
+            let byID = Dictionary(goalRows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            return goals.compactMap { byID[$0.id] }
+        } ?? goalRows
+        let links = GoalLinks(display: preview ?? rows.map(\.goal), goals: vm.goals)
         Section {
             if goalRows.isEmpty {
-                Text("No goals yet")
-                    .foregroundStyle(.secondary)
+                (vm.goals.isEmpty ? Text("No goals yet") : Text("No goals in progress. Turn off In Progress Only to see all goals."))
+                    .foregroundStyle(.primary)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            ForEach(displayedRows) { item in
-                row(item)
+            ForEach(rows) { item in
+                row(item, follower: links.followers.contains(item.id), continues: links.parents.contains(item.id),
+                    separatedParent: links.separated[item.id])
             }
         }
+        .onChange(of: vm.goals) { lift = nil }
         .sensoryFeedback(.impact(weight: .light), trigger: lift != nil) { _, lifted in lifted }
         .onChange(of: pendingCredits, initial: true) { _, _ in
             claimCoveredCredits()
@@ -53,14 +64,27 @@ struct GoalsSection: View {
         }
     }
 
-    private func row(_ item: GoalRowModel) -> some View {
+    private func row(_ item: GoalRowModel, follower: Bool, continues: Bool,
+                     separatedParent: String?) -> some View {
         let goal = item.goal
         let lifted = lift?.item.id == goal.id
         let parent = lift?.placement == .follows(goal.id)
-        return GoalRow(item: item, onEdit: { onEditGoal(goal) })
-            .padding(.leading, goal.follows == nil ? 0 : 24)
-            .padding(.horizontal, 16)
+        return GoalRow(item: item, separatedParent: separatedParent, onEdit: { onEditGoal(goal) })
+            .padding(.leading, follower ? GoalRowLayout.followerIndent : 0)
             .padding(.vertical, 11)
+            .overlay(alignment: .leading) {
+                if follower || continues {
+                    SequenceConnector(follower: follower, continues: continues)
+                        .stroke(.primary.opacity(contrast == .increased ? 1 : 0.7), lineWidth: 2)
+                        .shadow(color: (scheme == .dark ? Color.black : .white).opacity(0.35),
+                                radius: 0, x: 0.75, y: 0.75)
+                        .clipped()
+                        .frame(width: GoalRowLayout.followerIndent)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 16)
             .disabled(lifted)
             .opacity(lifted ? 0 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
@@ -68,7 +92,7 @@ struct GoalsSection: View {
             }
             .onDisappear { frames.removeValue(forKey: goal.id) }
             .contentShape(Rectangle())
-            .gesture(GoalDrag { point, translation in
+            .gesture(GoalDrag(isEnabled: allowsDrag) { point, translation in
                 if lift == nil, let bounds = frames[goal.id] {
                     lift = GoalLift(item: item, bounds: bounds, frames: frames)
                 }
@@ -78,7 +102,7 @@ struct GoalsSection: View {
             } ended: { commit in
                 guard lift?.item.id == goal.id else { return }
                 defer { lift = nil }
-                guard commit, let placement = lift?.placement,
+                guard commit, allowsDrag, let placement = lift?.placement,
                       let current = vm.goals.first(where: { $0.id == goal.id }) else { return }
                 perform {
                     try vm.replaceGoals(vm.goals.placing(current, at: placement))
@@ -118,6 +142,55 @@ struct GoalsSection: View {
             errorMessage = error.localizedDescription
             showingError = true
         }
+    }
+}
+
+// Connect adjacent rows. When the filter hides a parent, name it on the child.
+struct GoalLinks {
+    var followers = Set<UUID>()
+    var parents = Set<UUID>()
+    var separated: [UUID: String] = [:]
+
+    init(display: [Goal], goals: [Goal]) {
+        // Only filtered links need a lookup. Decoded records can predate write validation.
+        lazy var names = Dictionary(goals.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        var previous: Goal?
+        for goal in display {
+            if let parent = goal.follows {
+                if previous?.id == parent {
+                    followers.insert(goal.id)
+                    parents.insert(parent)
+                } else {
+                    separated[goal.id] = names[parent]
+                }
+            }
+            previous = goal
+        }
+    }
+}
+
+struct SequenceConnector: Shape {
+    let follower: Bool
+    let continues: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let halfTile = GoalRowLayout.tileSize / 2
+        let x = rect.minX + halfTile
+        let edge = CGPoint(x: rect.maxX, y: rect.midY)
+        path.move(to: CGPoint(x: x, y: follower ? rect.minY : rect.midY + halfTile))
+        if continues {
+            path.addLine(to: CGPoint(x: x, y: rect.maxY))
+            if follower {
+                path.move(to: CGPoint(x: x, y: rect.midY))
+                path.addLine(to: edge)
+            }
+        } else {
+            let radius = edge.x - x
+            path.addLine(to: CGPoint(x: x, y: rect.midY - radius))
+            path.addQuadCurve(to: edge, control: CGPoint(x: x, y: rect.midY))
+        }
+        return path
     }
 }
 

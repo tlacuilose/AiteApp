@@ -101,6 +101,25 @@ struct GoalRowModelTests {
         #expect(GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: Date()).isAchieved)
     }
 
+    @Test func creditPlacementTracksGardenAcrossSnapshots() {
+        var goal = Goal(name: "Trip", target: .money(500), isCredit: true)
+        var snapshot: Data?
+        func checkPlacement(_ expected: Bool, balance: Double) {
+            let row = GoalRowModel(goal: goal, availableSavings: balance, startDate: nil, now: Date())
+            let collection = GardenCollection([row.gardenEntry], snapshot: snapshot)
+            snapshot = collection.snapshot
+            #expect(collection.garden.developmentPoints == (expected ? 1 : 0))
+            #expect(row.isAchieved == expected)
+            #expect(collection.garden.plants.count == (expected ? 1 : 0))
+        }
+        checkPlacement(false, balance: -1)
+        _ = goal.autoClaimIfCovered(availableSavings: 0)
+        checkPlacement(true, balance: 0)
+        checkPlacement(true, balance: -1)
+        goal.undoClaim()
+        checkPlacement(false, balance: 500)
+    }
+
     @Test func timeframeEntersGardenAtDeadline() throws {
         let goal = Goal(name: "Wait", target: .timeframe(days: 1))
         let start = Date()
@@ -112,6 +131,10 @@ struct GoalRowModelTests {
         let finished = GoalRowModel(goal: goal, availableSavings: 0, startDate: start, now: deadline)
         #expect(finished.isAchieved)
         #expect(finished.pendingCompletion == nil)
+        let completed = GardenCollection([finished.gardenEntry])
+        #expect(completed.garden.developmentPoints == 1)
+        let pending = GardenCollection([before.gardenEntry], snapshot: completed.snapshot)
+        #expect(pending.garden.developmentPoints == 0)
         #expect(!GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: deadline).isAchieved)
     }
 

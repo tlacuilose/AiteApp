@@ -41,9 +41,12 @@ final class DevelopmentTests: XCTestCase {
       [.init(id: id, progress: 1, completed: true, durationInDays: 180)],
       snapshot: deleted.snapshot)
     for garden in [undo.garden, deleted.garden, replay.garden] {
-      XCTAssertEqual(garden.district(in: 0), migrated.garden.district(in: 0))
-      XCTAssertEqual(garden.developmentPoints, 7)
+      XCTAssertEqual(garden.habitat, migrated.garden.habitat)
     }
+    for garden in [undo.garden, deleted.garden] {
+      XCTAssertEqual(garden.developmentPoints, 0)
+    }
+    XCTAssertEqual(replay.garden.developmentPoints, 12)
     XCTAssertEqual(replay.garden.plants.first?.species.form, .canopy)
     old["version"] = 4
     XCTAssertNil(
@@ -62,10 +65,12 @@ final class DevelopmentTests: XCTestCase {
     XCTAssertEqual(next.points, 1)
     for i in 0..<10 { g.remove(id: UInt64(i)) }
     XCTAssertEqual(g.plotCount, 1)
-    XCTAssertEqual(g.district(in: 0), first)
+    XCTAssertEqual(g.habitat, first.habitat)
+    XCTAssertEqual(g.district(in: 0).points, 1)
+    XCTAssertTrue(g.features.isEmpty)
     XCTAssertEqual(try JSONDecoder().decode(Garden.self, from: JSONEncoder().encode(g)), g)
     let replacement = g.plant()
-    XCTAssertEqual(g.developmentPoints, 121 + replacement.species.form.contribution)
+    XCTAssertEqual(g.developmentPoints, 1 + replacement.species.form.contribution)
   }
 
   func testProceduralComposition() {

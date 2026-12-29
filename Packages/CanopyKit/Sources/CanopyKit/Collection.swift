@@ -59,12 +59,15 @@ public struct Garden: Codable, Equatable, Sendable {
     for plant in try values.decode([Plant].self, forKey: .plants) { self.plant(plant) }
   }
 
-  public var developmentPoints: Int { history.points }
+  public var developmentPoints: Int { plants.developmentPoints }
   public var tier: GardenTier {
     let points = developmentPoints
     return GardenTier.allCases.last { $0.rawValue <= points } ?? .clearing
   }
-  public func district(in plot: Int) -> GardenDistrict { history.district(plot, tier: tier) }
+  public func district(in plot: Int) -> GardenDistrict {
+    GardenDistrict(
+      habitat: history.habitat(in: plot), points: specimens(in: plot).developmentPoints, tier: tier)
+  }
   public var habitat: Habitat { district(in: 0).habitat }
   public var features: [GardenFeature] { district(in: 0).features }
   public var plotCount: Int { max(1, (plants.count + 9) / 10) }
@@ -103,7 +106,7 @@ public struct Garden: Codable, Equatable, Sendable {
   @discardableResult public mutating func plant(_ form: GrowthForm, growth: Double = 1) -> Plant {
     var random = Dice(seed: seed &+ UInt64(plants.count))
     var id = random.next()
-    while history.contains(id) { id = random.next() }
+    while plants.contains(where: { $0.id == id }) { id = random.next() }
     let options = Species.allCases.filter { $0.form == form && $0 != plants.last?.species }
     let preferred = Habitat.dominant(plants)
     let pool = options + (plants.isEmpty ? [] : options.filter { $0.habitat == preferred })
@@ -112,4 +115,8 @@ public struct Garden: Codable, Equatable, Sendable {
     return p
   }
   public mutating func remove(id: UInt64) { plants.removeAll { $0.id == id } }
+}
+
+private extension Array where Element == Plant {
+  var developmentPoints: Int { reduce(0) { $0 + $1.species.form.contribution } }
 }

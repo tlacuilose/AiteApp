@@ -2,56 +2,61 @@ import CanopyKit
 import SwiftUI
 
 extension GoalRowModel {
+    fileprivate var progressTint: Color {
+        switch goal.target {
+        case .money: Color(red: 0.02, green: 0.78, blue: 0.64)
+        case .timeframe: Color(red: 0.08, green: 0.58, blue: 1)
+        }
+    }
+
     var rowBackground: some View {
         GoalProgressBackground(item: self)
     }
 }
 
 private struct GoalProgressBackground: View {
-    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
+    @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     @Environment(\.colorScheme) private var scheme
     let item: GoalRowModel
 
-    private var tint: Color {
-        switch item.goal.target {
-        case .money: Color(red: 0.02, green: 0.78, blue: 0.64)
-        case .timeframe: Color(red: 0.08, green: 0.58, blue: 1)
-        }
-    }
-
     var body: some View {
         if goalWaterEnabled {
-            GoalWater(progress: item.progress, tint: tint, achieved: item.isAchieved, id: item.id)
+            Color.clear
         } else {
             GeometryReader { proxy in
                 // Approximate the average tint through the frosted glass.
-                tint.opacity(scheme == .dark ? 0.155 : 0.126)
+                item.progressTint.opacity(scheme == .dark ? 0.155 : 0.126)
                     .frame(width: proxy.size.width * item.progress)
             }
         }
     }
 }
 
+enum GoalRowLayout {
+    static let tileSize: CGFloat = 48
+    static let followerIndent = tileSize / 2 + 12
+}
+
 struct GoalRow: View {
     @EnvironmentObject private var vm: GoalsViewModel
 
+    @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     @Environment(\.goalGarden) private var collection
     let item: GoalRowModel
     private var goal: Goal { item.goal }
     private var progressContext: GoalProgressContext? { item.context }
+    var separatedParent: String? = nil
     let onEdit: () -> Void
 
     @State private var errorMessage: String?
     @State private var showingError = false
 
-    private var resolvedTarget: ResolvedGoalTarget? {
-        progressContext.flatMap { goal.resolvedTarget(context: $0) }
-    }
-
     @ViewBuilder
     private var completionEstimate: some View {
         if let date = item.estimatedCompletionDate {
             Text("Estimated \(date.formatted(date: .abbreviated, time: .omitted))")
+        } else if progressContext == nil {
+            Text("Set a savings start date")
         } else {
             Text("Estimate unavailable")
         }
@@ -72,15 +77,31 @@ struct GoalRow: View {
             Button(action: onEdit) {
                 HStack(spacing: 8) {
                     collection.icon(for: item.id)
-                        .frame(width: 48, height: 48)
+                        .frame(width: GoalRowLayout.tileSize, height: GoalRowLayout.tileSize)
+                        .background {
+                            if goalWaterEnabled {
+                                GoalWater(progress: item.progress, tint: item.progressTint,
+                                          achieved: item.isAchieved, id: item.id)
+                            }
+                        }
+                        .overlay(alignment: .bottomTrailing) {
+                            if item.isAchieved {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .symbolRenderingMode(.palette)
+                                    .foregroundStyle(.white, Color(red: 0.03, green: 0.48, blue: 0.27))
+                                    .background(.white, in: Circle())
+                                    .offset(x: 3)
+                            }
+                        }
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(goal.name)
                             .font(.headline)
 
-                        switch (goal.target, resolvedTarget) {
-                        case (.money(let amount), _):
+                        switch goal.target {
+                        case .money(let amount):
                             HStack(spacing: 8) {
                                 Text(amount, format: .currency(
                                     code: Locale.current.currency?.identifier ?? "USD"))
@@ -90,8 +111,10 @@ struct GoalRow: View {
                                 }
                             }
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            if let name = item.waitingFor, let progressContext,
+                            if let name = separatedParent {
+                                Label("Follows \(name)", systemImage: "link")
+                                    .font(.caption)
+                            } else if let name = item.waitingFor, let progressContext,
                                goal.status(context: progressContext) == .waiting {
                                 Label("Waiting for \(name)", systemImage: "lock.fill")
                                     .font(.caption)
@@ -100,29 +123,31 @@ struct GoalRow: View {
                                goal.status(context: progressContext) == .inProgress {
                                 completionEstimate
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
                             }
-                        case (.timeframe, .timeframe(let date)):
-                            Text(date.formatted())
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        case (.timeframe, _):
-                            Text("Set a savings start date")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                        case .timeframe:
+                            if let components = goal.target.timeframeComponents {
+                                Text(Utils.durationString(components))
+                                    .font(.subheadline)
+                            }
+                            if goal.showsEstimatedCompletionDate {
+                                completionEstimate
+                                    .font(.caption)
+                            }
                         }
                     }
 
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityValue(progressContext.map {
-                statusLabel(goal.status(context: $0)) + Text(verbatim: " ") + Text("\(Int(item.progress * 100))%")
+                let value = statusLabel(goal.status(context: $0))
+                    + Text(verbatim: " ") + Text("\(Int(item.progress * 100))%")
+                return item.isAchieved ? value + Text(verbatim: ", ") + Text("In the garden") : value
             } ?? Text(""))
             .accessibilityHint(item.waitingFor.map { Text("Follows \($0)") } ?? Text("Edit Goal"))
 

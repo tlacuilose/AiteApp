@@ -33,7 +33,7 @@ struct GoalEditorView: View {
         self.onSave = onSave
         _name = State(initialValue: goal?.name ?? "")
         _isCredit = State(initialValue: goal?.isCredit ?? false)
-        _showsEstimatedCompletionDate = State(initialValue: goal?.showsEstimatedCompletionDate ?? false)
+        _showsEstimatedCompletionDate = State(initialValue: goal?.showsEstimatedCompletionDate ?? true)
         switch goal?.target {
         case .money(let value):
             _targetType = State(initialValue: .money)
@@ -108,10 +108,15 @@ struct GoalEditorView: View {
 
                 if targetType == .money {
                     sequenceSection
-                    Section {
-                        Toggle("Show estimated completion date", isOn: $showsEstimatedCompletionDate)
-                    } footer: {
+                }
+
+                Section {
+                    Toggle("Show estimated completion date", isOn: $showsEstimatedCompletionDate)
+                } footer: {
+                    if targetType == .money {
                         Text("Uses available savings and monthly savings to estimate when you’ll reach this goal.")
+                    } else {
+                        Text("Adds the timeframe to your savings start date.")
                     }
                 }
             }
@@ -145,7 +150,7 @@ struct GoalEditorView: View {
             isClaimed: goal?.isClaimed == true && goal?.target == target
                 && goal?.isCredit == isCredit,
             isCredit: targetType == .money && isCredit,
-            showsEstimatedCompletionDate: targetType == .money && showsEstimatedCompletionDate,
+            showsEstimatedCompletionDate: showsEstimatedCompletionDate,
             follows: targetType == .money ? follows : nil
         )
     }
@@ -175,7 +180,7 @@ struct GoalEditorView: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 5) {
-                Text("In a sequence, you save for and claim goals in order. In the list, touch and hold a money goal, then drag it onto the goal you want to claim first.")
+                Text("In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a money goal and drag it onto another to link them.")
                 if let result = try? goals.editing(edited, detachHead: detachHead),
                    let index = result.firstIndex(where: { $0.id == edited.id }) {
                     let group = result[result.groupRange(at: index)]

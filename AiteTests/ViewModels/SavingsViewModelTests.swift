@@ -41,7 +41,7 @@ struct SavingsViewModelTests {
         vm.loadData()
         #expect(vm.estimatedCompletionDate(for: trip) != nil)
         for goal in [
-            Goal(name: "Default", target: .money(200)),
+            Goal(name: "Hidden", target: .money(200), showsEstimatedCompletionDate: false),
             Goal(name: "Ready", target: .money(50), showsEstimatedCompletionDate: true),
             Goal(name: "Claimed", target: .money(200), isClaimed: true, showsEstimatedCompletionDate: true),
             Goal(name: "Time", target: .timeframe(days: 5), showsEstimatedCompletionDate: true)
@@ -76,8 +76,8 @@ struct SavingsViewModelTests {
         let start = Date()
         try service.setSavingsStartDate(start)
         try service.setSavingItems([SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)])
-        let credit = Goal(name: "Bike", target: .money(0.25), isCredit: true)
-        let trip = Goal(name: "Trip", target: .money(1))
+        let credit = Goal(name: "Bike", target: .money(0.25), isCredit: true, showsEstimatedCompletionDate: false)
+        let trip = Goal(name: "Trip", target: .money(1), showsEstimatedCompletionDate: false)
         try goals.addGoal(credit)
         let vm = SavingsViewModel(savingsService: service, goalsService: goals)
         vm.update(at: start)

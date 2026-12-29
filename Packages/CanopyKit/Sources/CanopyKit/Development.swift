@@ -98,34 +98,29 @@ public struct GardenDistrict: Equatable, Sendable {
   }
 }
 
-/// Freeze contributions on first planting. Deleted records leave only an ID and its award.
+/// Only founding habitats persist. Decoding older histories ignores their obsolete awards.
 struct DevelopmentHistory: Codable, Equatable, Sendable {
-  private struct Award: Codable, Equatable, Sendable {
-    let plot: Int
-    let points: Int
-  }
-  private var awards: [String: Award] = [:]
   private var habitats: [Habitat] = []
 
-  func contains(_ id: UInt64) -> Bool { awards[String(id)] != nil }
+  // Older v3 readers require this key and rebuild missing awards from live plants.
+  private enum OutputKeys: CodingKey { case habitats, awards }
 
-  mutating func record(_ plant: Plant, plot: Int) {
-    if plot == habitats.count {
-      var habitat = plant.species.habitat
-      if habitat == habitats.last {
-        habitat = Habitat.allCases[(habitat.rawValue + 1) % Habitat.allCases.count]
-      }
-      habitats.append(habitat)
-    }
-    guard !contains(plant.id) else { return }
-    awards[String(plant.id)] = Award(plot: plot, points: plant.species.form.contribution)
+  func encode(to encoder: Encoder) throws {
+    var values = encoder.container(keyedBy: OutputKeys.self)
+    try values.encode(habitats, forKey: .habitats)
+    try values.encode([String: Int](), forKey: .awards)
   }
 
-  var points: Int { awards.values.reduce(0) { $0 + $1.points } }
-  func district(_ plot: Int, tier: GardenTier) -> GardenDistrict {
-    let points = awards.values.reduce(0) { $0 + ($1.plot == plot ? $1.points : 0) }
-    return GardenDistrict(
-      habitat: habitats.indices.contains(plot) ? habitats[plot] : .meadow,
-      points: points, tier: tier)
+  mutating func record(_ plant: Plant, plot: Int) {
+    guard plot == habitats.count else { return }
+    var habitat = plant.species.habitat
+    if habitat == habitats.last {
+      habitat = Habitat.allCases[(habitat.rawValue + 1) % Habitat.allCases.count]
+    }
+    habitats.append(habitat)
+  }
+
+  func habitat(in plot: Int) -> Habitat {
+    habitats.indices.contains(plot) ? habitats[plot] : .meadow
   }
 }

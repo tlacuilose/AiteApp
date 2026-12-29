@@ -271,6 +271,16 @@
         }
       }
     },
+    "Adds the timeframe to your savings start date." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suma el plazo a la fecha de inicio del ahorro."
+          }
+        }
+      }
+    },
     "Available Savings" : {
       "localizations" : {
         "es" : {
@@ -497,6 +507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En curso"
+          }
+        }
+      }
+    },
+    "In the garden" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el jardín"
           }
         }
       }
@@ -891,12 +911,82 @@
         }
       }
     },
-    "In a sequence, you save for and claim goals in order. In the list, touch and hold a money goal, then drag it onto the goal you want to claim first." : {
+    "In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a money goal and drag it onto another to link them." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. En la lista, mantén presionada una meta de dinero y arrástrala sobre la que quieras reclamar primero."
+            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. En Manual, con todas las metas visibles, mantén presionada una meta de dinero y arrástrala sobre otra para vincularlas."
+          }
+        }
+      }
+    },
+    "Custom" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual"
+          }
+        }
+      }
+    },
+    "Earliest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes"
+          }
+        }
+      }
+    },
+    "Latest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después"
+          }
+        }
+      }
+    },
+    "Sort and filter goals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenar y filtrar metas"
+          }
+        }
+      }
+    },
+    "In Progress Only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en curso"
+          }
+        }
+      }
+    },
+    "Drag in Custom with the filter off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra en Manual sin filtro."
+          }
+        }
+      }
+    },
+    "No goals in progress. Turn off In Progress Only to see all goals." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay metas en curso. Desactiva «Solo en curso» para ver todas las metas."
           }
         }
       }

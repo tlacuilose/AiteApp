@@ -7,9 +7,13 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("gardenCollection") private var snapshot: Data?
     @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
+    @State private var visibility = GoalVisibility()
+    @State private var order = GoalOrder.earliest
     @State private var lift: GoalLift?
     @State private var editor: EditorDestination<Goal>?
 
@@ -79,7 +83,7 @@ struct HomeView: View {
                 GeometryReader { proxy in
                     let frame = proxy.frame(in: .global)
                     GoalRow(item: lift.item, onEdit: {})
-                        .padding(.leading, lift.item.goal.follows == nil ? 0 : 24)
+                        .padding(.leading, lift.item.goal.follows == nil ? 0 : GoalRowLayout.followerIndent)
                         .padding(.horizontal, 16)
                         .frame(width: lift.bounds.width, height: lift.bounds.height)
                         .background(lift.item.rowBackground)
@@ -171,19 +175,36 @@ struct HomeView: View {
     }
 
     private func goalsPanel(_ goalRows: [GoalRowModel]) -> some View {
-        VStack(spacing: 0) {
+        let panel = RoundedRectangle(cornerRadius: 32, style: .continuous)
+        return VStack(spacing: 0) {
             ScreenHeader(Text("Goals")) {
+                GoalOrderMenu(order: $order, visibility: $visibility)
+                    .frame(width: 44, height: 44)
+                    .overlay(alignment: .topTrailing) {
+                        if visibility.inProgressOnly {
+                            Circle().fill(.primary).frame(width: 7, height: 7)
+                                .padding(5)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .disabled(lift != nil)
+
                 Button { editor = .add } label: {
                     Image(systemName: "plus.circle.fill")
                         .font(.title)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add Goal")
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             List {
                 GoalsSection(
-                    goalRows: goalRows,
+                    goalRows: order.ordered(goalRows, now: savings.balanceDate).filter(visibility.includes),
+                    allowsDrag: order == .custom && !visibility.inProgressOnly,
                     onEditGoal: { editor = .edit($0) },
                     lift: $lift
                 )
@@ -192,7 +213,18 @@ struct HomeView: View {
             .scrollContentBackground(.hidden)
             .scrollDisabled(lift != nil)
         }
-        .gardenGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .clipShape(panel)
+        .background {
+            if reduceTransparency {
+                panel.fill(Color(uiColor: .systemBackground))
+            } else {
+                panel.fill(contrast == .increased ? .regularMaterial : .ultraThinMaterial)
+            }
+        }
+        .overlay {
+            panel.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.16))
+                .allowsHitTesting(false)
+        }
     }
 }
 

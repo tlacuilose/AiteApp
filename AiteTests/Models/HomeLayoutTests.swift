@@ -3,6 +3,24 @@ import Testing
 @testable import Aite
 
 struct HomeLayoutTests {
+    @Test func sequenceBranchesMeetTileEdges() {
+        let center = GoalRowLayout.tileSize / 2
+        let indent = GoalRowLayout.followerIndent
+        #expect(indent > center)
+        for height in [CGFloat(70), 119] {
+            let row = CGRect(x: 0, y: 0, width: indent, height: height)
+            let head = SequenceConnector(follower: false, continues: true).path(in: row)
+            #expect(head.boundingRect.minY == row.midY + center)
+            #expect(head.currentPoint == CGPoint(x: center, y: height))
+            for continues in [true, false] {
+                let path = SequenceConnector(follower: true, continues: continues).path(in: row)
+                #expect(path.currentPoint == CGPoint(x: indent, y: row.midY))
+                #expect(path.boundingRect == CGRect(x: center, y: 0, width: indent - center,
+                                                    height: continues ? height : row.midY))
+            }
+        }
+    }
+
     @Test func usesSafeWidthAndKeepsArtworkFullBleed() {
         let phone = HomeLayout(size: CGSize(width: 734, height: 372),
                                insets: EdgeInsets(top: 0, leading: 59, bottom: 21, trailing: 59),

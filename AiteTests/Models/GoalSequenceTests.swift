@@ -164,4 +164,47 @@ struct GoalSequenceTests {
         let restored = try linked.placing(linked[1], at: drop)
         #expect(restored == rows)
     }
+
+    @Test func customDragCrossesClaimStatesAndValidatesLinks() throws {
+        let claimed = Goal(name: "Boots", target: .money(10), isClaimed: true)
+        let head = Goal(name: "Pack", target: .money(20), isClaimed: true)
+        let tail = Goal(name: "Gloves", target: .money(40), follows: head.id)
+        let goals = [bike, claimed, trip, head, tail]
+        let frames = Dictionary(uniqueKeysWithValues: goals.enumerated().map {
+            ($1.id, CGRect(x: 0, y: $0 * 80, width: 320, height: 80))
+        })
+        func lift(_ goal: Goal) -> GoalLift {
+            let item = GoalRowModel(goal: goal, availableSavings: 0, startDate: nil, now: Date())
+            let lift = GoalLift(item: item, bounds: frames[goal.id]!, frames: frames)
+            lift.translation.height = 80
+            return lift
+        }
+        let drag = lift(claimed)
+        func move(to y: CGFloat) {
+            drag.update(at: CGPoint(x: 20, y: y), translation: drag.translation, goals: goals, animation: nil)
+        }
+        move(to: 5)
+        #expect(drag.placement == .beforeGroup(bike.id))
+        move(to: 40) // A claim cannot depend on an unclaimed goal.
+        #expect(drag.placement == nil)
+        move(to: 395)
+        let moved = try goals.placing(claimed, at: #require(drag.placement))
+        #expect(moved == [bike, trip, head, tail, claimed])
+        try moved.validateSequences()
+        let storage = GoalsService(defaults: FakeUserDefaults())
+        try storage.saveGoals(goals)
+        let vm = GoalsViewModel(goalsService: storage)
+        move(to: -80)
+        #expect(drag.placement == nil)
+        #expect(vm.goals == goals)
+        try vm.replaceGoals(moved)
+        let restored = GoalsViewModel(goalsService: storage)
+        #expect(restored.goals == moved)
+        let follower = lift(tail)
+        follower.update(at: CGPoint(x: 20, y: 120), translation: follower.translation, goals: goals, animation: nil)
+        #expect(follower.placement == .follows(claimed.id))
+        let relinked = try goals.placing(tail, at: #require(follower.placement))
+        #expect(relinked[2].id == tail.id && relinked[2].follows == claimed.id)
+        try relinked.validateSequences()
+    }
 }

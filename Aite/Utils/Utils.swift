@@ -12,6 +12,10 @@ struct Utils {
         let components = calendar.dateComponents(
             [.year, .month, .weekOfMonth, .day, .hour], from: from, to: to)
 
+        return durationString(components)
+    }
+
+    static func durationString(_ components: DateComponents) -> String {
         let timeComponents: [(component: Int?, writer: (Int) -> String)] = [
             (components.year, { (value: Int) -> String in String(localized: "\(value) Year") }),
             (components.month, { (value: Int) -> String in String(localized: "\(value) Month") }),

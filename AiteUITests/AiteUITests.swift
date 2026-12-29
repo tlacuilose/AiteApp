@@ -93,8 +93,17 @@ final class AiteUITests: XCTestCase {
         let follows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Claim after")).firstMatch
         XCTAssertTrue(follows.waitForExistence(timeout: 4))
         let help = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "drag it onto")).firstMatch
+        // In landscape the sequence help can start below the visible form.
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        if !help.exists {
+            lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         XCTAssertTrue(help.waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["Sequence"].exists)
+        if !app.segmentedControls.buttons["Timeframe"].exists {
+            upper.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         app.segmentedControls.buttons["Timeframe"].tap()
         XCTAssertTrue(follows.waitForNonExistence(timeout: 3))
         XCTAssertFalse(help.exists)
@@ -119,6 +128,40 @@ final class AiteUITests: XCTestCase {
         XCTAssertNotEqual(first, pages.value as? String)
         end.press(forDuration: 0.1, thenDragTo: start)
         XCTAssertEqual(first, pages.value as? String)
+    }
+
+    @MainActor
+    func testGuideSummaryFollowsPlotInBothLanguages() {
+        for spanish in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-testGoalScrolling", "-testGardenPaging",
+                                   "-AppleLanguages", spanish ? "(es)" : "(en)",
+                                   "-AppleLocale", spanish ? "es_MX" : "en_US"]
+            if spanish {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+            }
+            app.launch()
+            let guide = app.buttons[spanish ? "Guía del jardín" : "Garden guide"]
+            XCTAssertTrue(guide.waitForExistence(timeout: 8))
+            guide.tap()
+            let summary = app.staticTexts["guideSummary"]
+            for (plot, count) in [(1, 10), (2, 4)] {
+                if plot == 2 {
+                    app.buttons["guidePlots"].tap()
+                    app.buttons[spanish ? "Parcela 2" : "Plot 2"].tap()
+                }
+                let phrase = "\(count) " + (spanish ? "plantas" : "plants")
+                let updated = NSPredicate(format: "label CONTAINS %@", phrase)
+                let ready = expectation(for: updated, evaluatedWith: summary)
+                wait(for: [ready], timeout: 6)
+                XCTAssertFalse(summary.label.contains("%"))
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Guide-\(spanish ? "es" : "en")-\(plot)"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            app.terminate()
+        }
     }
 
     @MainActor
@@ -205,13 +248,27 @@ final class AiteUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-testLiveSavings"]
         let toggle = app.switches["goalWaterToggle"].firstMatch
-        for (index, expected) in ["0", "1", "0"].enumerated() {
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        // Only the first launch clears the isolated preference. Both later launches read saved values.
+        for (index, expected) in ["1", "0", "1"].enumerated() {
             if index == 0 { app.launchArguments.append("-resetTestWaterEffect") }
             app.launch()
             app.launchArguments.removeAll { $0 == "-resetTestWaterEffect" }
             let settings = app.buttons["Settings"]
             XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            capture("water-launch-\(index)")
             settings.tap()
+            if app.frame.width > app.frame.height {
+                XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                start.press(forDuration: 0.05, thenDragTo: app.coordinate(
+                    withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+            }
             XCTAssertTrue(toggle.waitForExistence(timeout: 5))
             XCTAssertEqual(toggle.value as? String, expected)
             if index == 2 { break }
@@ -219,6 +276,9 @@ final class AiteUITests: XCTestCase {
             XCTAssertEqual(toggle.value as? String, expected == "1" ? "0" : "1")
             app.buttons["Done"].tap()
             XCTAssertTrue(app.buttons["Add Goal"].waitForExistence(timeout: 5))
+            XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            capture("water-changed-\(index)")
+            app.terminate()
         }
     }
 
@@ -231,7 +291,11 @@ final class AiteUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Savings"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add Goal"].exists)
         app.buttons["Settings"].tap()
-        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 3))
+        let bar = app.navigationBars["Settings"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 3))
+        let title = bar.staticTexts["Settings"]
+        XCTAssertEqual(title.frame.midX, bar.frame.midX, accuracy: 1)
+        XCTAssertTrue(bar.buttons["Done"].isHittable)
         // A sheet keeps Home mounted behind Settings.
         XCTAssertFalse(app.buttons["Add Goal"].isHittable)
         XCTAssertFalse(app.staticTexts["Available Savings"].isHittable)
@@ -252,15 +316,15 @@ final class AiteUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(app.textFields["Description"].waitForExistence(timeout: 3))
         app.buttons["Cancel"].tap()
-        app.buttons["Done"].tap()
+        bar.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Add Goal"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Add Saving Item"].waitForNonExistence(timeout: 3))
         app.buttons["Settings"].tap()
         XCTAssertTrue(add.waitForExistence(timeout: 3))
-        let header = app.staticTexts["Settings"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let header = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9))
         header.press(forDuration: 0.1, thenDragTo: bottom)
-        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 3))
         app.buttons["Add Goal"].tap()
         XCTAssertTrue(app.textFields["Goal Name"].waitForExistence(timeout: 3))
         app.buttons["Cancel"].tap()
@@ -291,6 +355,86 @@ final class AiteUITests: XCTestCase {
             measure(metrics: [XCTApplicationLaunchMetric()]) {
                 XCUIApplication().launch()
             }
+        }
+    }
+}
+
+extension AiteUITests {
+    @MainActor
+    func testGrowthKeepsLocalizedGoalValue() throws {
+        for (language, status) in [("en", "Claimed"), ("es", "Reclamada")] {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-testGoalScrolling", "-testGardenPaging", "-AppleLanguages", "(\(language))",
+                "-AppleLocale", language == "en" ? "en_US" : "es_ES"
+            ]
+            app.launch()
+            let firstGoal = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@", "Test-0")
+            ).firstMatch
+            XCTAssertTrue(firstGoal.waitForExistence(timeout: 8))
+            let value = try XCTUnwrap(firstGoal.value as? String)
+            XCTAssertTrue(value.contains(status), value)
+            XCTAssertTrue(value.contains(language == "en" ? "In the garden" : "En el jardín"), value)
+            XCTAssertTrue(value.contains("100"), value)
+            XCTAssertEqual(app.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS %@", "percent grown")
+            ).count, 0)
+        }
+    }
+
+    @MainActor
+    func testGardenPlacementFollowsClaimAndUndo() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-testGardenPlacement", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        func row(_ name: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        }
+
+        let trip = row("Trip")
+        XCTAssertTrue(trip.waitForExistence(timeout: 8))
+        let ready = try XCTUnwrap(trip.value as? String)
+        XCTAssertTrue(ready.contains("Ready") && ready.contains("100"), ready)
+        XCTAssertFalse(ready.contains("In the garden"))
+        let week = try XCTUnwrap(row("Week").value as? String)
+        XCTAssertTrue(week.contains("Completed") && week.contains("In the garden"), week)
+        let bike = try XCTUnwrap(row("Bike").value as? String)
+        XCTAssertTrue(bike.contains("Claimed") && bike.contains("In the garden"), bike)
+
+        app.buttons["Claim"].tap()
+        let claimed = try XCTUnwrap(trip.value as? String)
+        XCTAssertTrue(claimed.contains("Claimed") && claimed.contains("In the garden"), claimed)
+        // The covered Credit has its own Undo button above Trip in Earliest.
+        let undo = app.buttons.matching(identifier: "Undo Claim").allElementsBoundByIndex
+        let tripY = trip.frame.midY
+        try XCTUnwrap(undo.min { abs($0.frame.midY - tripY) < abs($1.frame.midY - tripY) }).tap()
+        XCTAssertEqual(trip.value as? String, ready)
+    }
+}
+
+extension AiteUITests {
+    @MainActor
+    func testWaterTileOpensGoalAndKeepsLocalizedProgress() throws {
+        for language in ["en", "es"] {
+            let app = XCUIApplication()
+            let spanish = language == "es"
+            app.launchArguments = ["-testGardenPlacement", "-goalWaterEnabled", "YES",
+                                   "-AppleLanguages", "(\(language))", "-AppleLocale", spanish ? "es_ES" : "en_US"]
+            app.launch()
+            let week = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Week,")).firstMatch
+            XCTAssertTrue(week.waitForExistence(timeout: 8))
+            let value = try XCTUnwrap(week.value as? String)
+            XCTAssertTrue(value.contains(spanish ? "Completada" : "Completed"), value)
+            XCTAssertTrue(value.contains(spanish ? "En el jardín" : "In the garden"), value)
+            XCTAssertTrue(value.contains("100"), value)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "water-" + language
+            shot.lifetime = .keepAlways
+            add(shot)
+            week.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+            XCTAssertTrue(app.textFields[spanish ? "Nombre de la meta" : "Goal Name"].waitForExistence(timeout: 5))
         }
     }
 }
