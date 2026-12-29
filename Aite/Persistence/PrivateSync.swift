@@ -29,7 +29,7 @@ extension AiteSession {
         let local = try outgoing()
         let merged: CloudSnapshot
         if journal.pending {
-            merged = try remote.merging(local, since: accepted ?? journal.base)
+            merged = try remote.merging(local, since: accepted ?? journal.base, claims: journal.claims)
         } else { merged = remote }
         journal.base = remote
         journal.metadata = metadata

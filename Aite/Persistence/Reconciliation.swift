@@ -1,9 +1,23 @@
 import Foundation
 
+/// Only unaccepted changes already in force when this claim was made can
+/// invalidate it. Later rate changes must not reverse an earlier claim.
+struct ClaimInputs: Codable, Equatable, Sendable {
+    let start: Date?
+    let amounts: [UUID: Double]
+
+    init(_ data: AiteData, base: AiteData?) {
+        start = data.start == base?.start ? nil : data.start
+        let old = Dictionary(uniqueKeysWithValues: (base?.items ?? []).map { ($0.id, $0.monthlyAmount) })
+        amounts = Dictionary(uniqueKeysWithValues: data.items.filter { $0.monthlyAmount != old[$0.id] }
+            .map { ($0.id, $0.monthlyAmount) })
+    }
+}
+
 extension CloudSnapshot {
     /// Replay local edits over the accepted revision. Missing ancestors are
     /// creations only when they were never deleted. Resolve conflicts by field.
-    func merging(_ local: CloudSnapshot, since base: CloudSnapshot?) throws -> CloudSnapshot {
+    func merging(_ local: CloudSnapshot, since base: CloudSnapshot?, claims: [UUID: ClaimInputs] = [:]) throws -> CloudSnapshot {
         try validate()
         try local.validate()
         try base?.validate()
@@ -28,13 +42,20 @@ extension CloudSnapshot {
         if data.start == old.start { result.data.start = local.data.start }
         // A change made only on the other device does not invalidate an
         // already valid offline claim. A rejected local prerequisite does.
-        let inputsSurvived = (old.start == local.data.start || result.data.start == local.data.start) &&
-            local.data.items.allSatisfy { item in
-                previous[item.id]?.monthlyAmount == item.monthlyAmount ||
-                    items.contains { $0.id == item.id && $0.monthlyAmount == item.monthlyAmount }
+        let mergedStart = result.data.start
+        func inputsSurvived(_ id: UUID) -> Bool {
+            guard let inputs = claims[id] else { return true }
+            if let start = inputs.start, start == local.data.start && old.start != start && mergedStart != start {
+                return false
             }
+            return inputs.amounts.allSatisfy { id, amount in
+                previous[id]?.monthlyAmount == amount ||
+                    !local.data.items.contains { $0.id == id && $0.monthlyAmount == amount } ||
+                    items.contains { $0.id == id && $0.monthlyAmount == amount }
+            }
+        }
         func contingent(_ goal: Goal) -> Goal {
-            guard goal.isClaimed && !inputsSurvived else { return goal }
+            guard goal.isClaimed && !inputsSurvived(goal.id) else { return goal }
             return Goal(id: goal.id, name: goal.name, target: goal.target, isCredit: goal.isCredit,
                         showsEstimatedCompletionDate: goal.showsEstimatedCompletionDate, follows: goal.follows)
         }
@@ -55,7 +76,7 @@ extension CloudSnapshot {
             let useLocal = localChanged && !remoteChanged
             let financial = useLocal ? contingent(edit) : server
             let sameTarget = !localChanged && !remoteChanged
-            let preserveClaim = sameTarget && edit.isClaimed && (inputsSurvived || before.isClaimed)
+            let preserveClaim = sameTarget && edit.isClaimed && (inputsSurvived(id) || before.isClaimed)
             let claimed = financial.isClaimed || preserveClaim
             if useLocal { result.generations[id] = local.generations[id] }
             live[id] = Goal(id: id, name: before.name == server.name ? edit.name : server.name,

@@ -71,6 +71,13 @@ extension AiteData {
             next.garden = bytes
         }
         var journal = checkpoint
+        let previousClaims = Set(data.goals.filter(\.isClaimed).map(\.id))
+        let acceptedClaims = Set((journal.base?.data.goals ?? []).filter(\.isClaimed).map(\.id))
+        let outstanding = Set(next.goals.filter(\.isClaimed).map(\.id)).subtracting(acceptedClaims)
+        journal.claims = journal.claims.filter { outstanding.contains($0.key) }
+        for id in outstanding.subtracting(previousClaims) {
+            journal.claims[id] = ClaimInputs(next, base: journal.base?.data)
+        }
         if next != input {
             journal.pending = true
             journal.version = UUID()

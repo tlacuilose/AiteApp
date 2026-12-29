@@ -64,9 +64,12 @@ extension ReplicationTests {
         #expect(merged.data.goals.map(\.id) == [p.id, x.id, q.id, y.id])
         #expect(merged.data.goals[1].follows == p.id)
         #expect(merged.data.goals[2].isClaimed)
+        let first = ClaimInputs(local.data, base: base.data)
         local.data.items[0].monthlyAmount = 200
         try local.data.goals[2].claim(context: .money(availableSavings: 100))
-        #expect(try server.merging(local, since: base).data.goals.allSatisfy { !$0.isClaimed })
+        let inputs = [q.id: first, y.id: ClaimInputs(local.data, base: base.data)]
+        let after = try server.merging(local, since: base, claims: inputs)
+        #expect(after.data.goals.filter(\.isClaimed).map(\.id) == [q.id])
     }
 
     @Test func fetchedOwnWriteAfterLostAcknowledgmentPreservesLaterRename() throws {
