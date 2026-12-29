@@ -1,0 +1,121 @@
+import CloudKit
+import Foundation
+import Testing
+@testable import Aite
+
+@MainActor struct PrivacyTests {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let suite = UUID().uuidString
+
+    func workspace() -> Workspace {
+        Workspace(directory: directory, defaults: UserDefaults(suiteName: suite)!)
+    }
+
+    func cleanup() {
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    @Test func defaultOffDeclineIsDurable() async throws {
+        defer { cleanup() }
+        let first = workspace()
+        await first.resolve()
+        #expect(!first.enabled && !first.paused)
+        first.offerIfNeeded()
+        #expect(!first.offer)
+        try first.session?.addSavingItem(description: "Work", monthlyAmount: 30)
+        first.offerIfNeeded()
+        #expect(first.offer)
+        first.stayLocal()
+        let second = workspace()
+        await second.resolve()
+        second.offerIfNeeded()
+        #expect(!second.enabled && !second.offer)
+        #expect(second.session?.savingItems.first?.monthlyAmount == 30)
+    }
+
+    @Test func disableKeepsAccountCopyAndPendingEdits() async throws {
+        defer { cleanup() }
+        let owner = Workspace.key(CKRecord.ID(recordName: "test"))
+        let first = workspace()
+        try first.select(owner)
+        try first.session?.addSavingItem(description: "Bus", monthlyAmount: 25)
+        first.disable()
+        try first.session?.addGoal(Goal(name: "Trip", target: .money(40)))
+        let second = workspace()
+        await second.resolve()
+        second.resetAccount()
+        #expect(!second.enabled && !second.paused)
+        #expect(second.session?.savingItems.first?.description == "Bus")
+        #expect(second.session?.goals.first?.name == "Trip")
+    }
+
+    @Test func disabledWhileVerifyingDoesNotResume() async throws {
+        defer { cleanup() }
+        let w = workspace()
+        var checks = 0
+        w.verifyTestAccount = {
+            checks += 1
+            w.disable()
+            return CKRecord.ID(recordName: "test")
+        }
+        await w.resolve()
+        #expect(checks == 0)
+        await w.enable()
+        #expect(checks == 1 && !w.enabled && !w.connecting)
+        await w.resolve()
+        #expect(checks == 1 && !workspace().enabled)
+    }
+}
+
+extension PrivacyTests {
+    @Test func optInDisableAndReenableRespectOriginalOwner() async throws {
+        defer { cleanup() }
+        let owner = CKRecord.ID(recordName: "owner")
+        let w = workspace()
+        await w.resolve()
+        try w.session?.addSavingItem(description: "Work", monthlyAmount: 100)
+        w.verifyTestAccount = { owner }
+        await w.enable()
+        #expect(w.enabled && w.session?.monthlySavings == 100)
+        w.disable()
+        try w.session?.addSavingItem(description: "Extra", monthlyAmount: 10)
+        let reopened = workspace()
+        await reopened.resolve()
+        #expect(!reopened.enabled && reopened.session?.monthlySavings == 110)
+        reopened.verifyTestAccount = { CKRecord.ID(recordName: "other") }
+        await reopened.enable()
+        #expect(!reopened.enabled && reopened.unavailable)
+        reopened.verifyTestAccount = { owner }
+        await reopened.enable()
+        #expect(reopened.enabled && reopened.session?.monthlySavings == 110)
+    }
+
+    @Test func interruptedAdoptionCompletesBeforeEditing() async throws {
+        defer { cleanup() }
+        let owner = CKRecord.ID(recordName: "original")
+        let first = workspace()
+        await first.resolve()
+        let local = try #require(first.session)
+        try local.addGoal(Goal(name: "Bike", target: .money(250)))
+        var binding = local.store.journal
+        binding.binding = Workspace.key(owner)
+        try local.store.commit(local.data, journal: binding)
+        let recovering = workspace()
+        await recovering.resolve()
+        #expect(recovering.failed && recovering.session == nil)
+        recovering.verifyTestAccount = { CKRecord.ID(recordName: "other") }
+        await recovering.enable()
+        #expect(!recovering.enabled && recovering.unavailable && recovering.session == nil)
+        #expect(!workspace().enabled && local.goals.count == 1)
+        recovering.verifyTestAccount = { owner }
+        await recovering.enable()
+        #expect(recovering.enabled && !recovering.unavailable && !recovering.failed)
+        #expect(recovering.session?.goals.count == 1)
+        #expect(recovering.session?.goals.first?.id == local.goals.first?.id)
+        let relaunched = workspace()
+        relaunched.verifyTestAccount = { owner }
+        await relaunched.resolve()
+        #expect(relaunched.session?.goals.count == 1 && !relaunched.askingToCombine)
+    }
+}

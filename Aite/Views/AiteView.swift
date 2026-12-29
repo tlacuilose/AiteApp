@@ -3,6 +3,7 @@ import CloudKit
 import CanopyKit
 
 struct AiteView: View {
+    @Environment(Workspace.self) private var workspace
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingSettings = false
     @State private var failure: String?
@@ -11,7 +12,7 @@ struct AiteView: View {
     var body: some View {
         HomeView(openSettings: { showingSettings = true })
             .environment(session)
-            .sheet(isPresented: $showingSettings, onDismiss: refresh) {
+            .sheet(isPresented: $showingSettings, onDismiss: { refresh(); workspace.offerIfNeeded() }) {
                 SettingsView(configuration: session, onDone: { showingSettings = false })
                     .presentationDragIndicator(.visible)
             }
@@ -40,19 +41,32 @@ struct WorkspaceView: View {
             if let session = workspace.session {
                 AiteView(session: session)
                     .id(ObjectIdentifier(session))
-                    .environment(\.syncPaused, workspace.paused)
+                    .environment(workspace)
             } else if workspace.failed {
-                ContentUnavailableView("Error", systemImage: "externaldrive.badge.exclamationmark")
+                ContentUnavailableView {
+                    Label("Error", systemImage: "externaldrive.badge.exclamationmark")
+                } description: {
+                    Text("Your saved data couldn’t be opened. If a transfer was interrupted, use the original iCloud account.")
+                } actions: {
+                    if workspace.enabled {
+                        Button("Retry") { Task { await workspace.resolve() } }
+                    } else if workspace.supported {
+                        Button("Sync with iCloud") { Task { await workspace.enable() } }
+                    }
+                }
             } else { ProgressView() }
         }
-        .task {
-            #if !AITE_LOCAL_ONLY
-            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil &&
-                !ProcessInfo.processInfo.arguments.contains("-isolatedUI") {
-                UIApplication.shared.registerForRemoteNotifications()
-            }
-            #endif
-            await workspace.resolve()
+        .task { await workspace.resolve() }
+        .alert("Sync with iCloud?", isPresented: $workspace.offer) {
+            Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
+            Button("Sync with iCloud") { Task { await workspace.enable() } }
+        } message: {
+            Text("Sync your goals, savings and garden with your private iCloud account. Changes and deletions appear on your other devices. You can change this in Settings.")
+        }
+        .alert("iCloud unavailable", isPresented: $workspace.unavailable) {
+            Button("Ok", role: .cancel) {}
+        } message: {
+            Text("Your data stays on this device. Check your iCloud account and try again in Settings.")
         }
         .onChange(of: phase) { _, value in
             if value == .active { Task { await workspace.resolve() } }
@@ -69,19 +83,16 @@ struct WorkspaceView: View {
     }
 }
 
-extension EnvironmentValues {
-    @Entry var syncPaused = false
-}
-
 #if DEBUG
 struct FixtureView: View {
     @State private var session: AiteSession?
+    @State private var workspace = Workspace(fixture: true)
     let goalsService: GoalsServiceProtocol
     let savingsService: SavingsServiceProtocol
 
     var body: some View {
         Group {
-            if let session { AiteView(session: session) } else { ProgressView() }
+            if let session { AiteView(session: session).environment(workspace) } else { ProgressView() }
         }
         .onAppear {
             guard session == nil else { return }
