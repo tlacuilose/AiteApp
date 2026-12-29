@@ -75,6 +75,7 @@ final class GoalEstimateUITests: XCTestCase {
     }
 
     func testNewGoalsAndRelaunch() {
+        XCUIDevice.shared.orientation = .portrait
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-testEstimates", "-resetEstimates", "-emptyGoals", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
