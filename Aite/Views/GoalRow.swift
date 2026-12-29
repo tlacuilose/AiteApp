@@ -9,7 +9,7 @@ extension GoalRowModel {
         }
     }
 
-    var rowBackground: some View {
+    @MainActor var rowBackground: some View {
         GoalProgressBackground(item: self)
     }
 }
