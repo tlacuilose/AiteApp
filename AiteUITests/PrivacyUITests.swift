@@ -12,6 +12,10 @@ import XCTest
             let settings = app.buttons["gearshape"].firstMatch
             XCTAssertTrue(settings.waitForExistence(timeout: 8))
             settings.tap()
+            let explanation = app.staticTexts["savingsExplanation"].firstMatch
+            XCTAssertTrue(explanation.waitForExistence(timeout: 4))
+            XCTAssertTrue(explanation.label.contains(spanish ? "30,44" : "30.44"))
+            XCTAssertTrue(explanation.isHittable)
             let toggle = app.switches["cloudSync"].firstMatch
             if !toggle.waitForExistence(timeout: 2) || !toggle.isHittable { app.swipeUp() }
             XCTAssertEqual(toggle.value as? String, "0")

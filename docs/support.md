@@ -12,8 +12,8 @@ Email [cuentas.andar@outlook.com](mailto:cuentas.andar@outlook.com) for help, fe
 
 Escribe a [cuentas.andar@outlook.com](mailto:cuentas.andar@outlook.com) para pedir ayuda, enviar comentarios o sugerir funciones. Incluye la versión de la app, el modelo del dispositivo, la versión de iOS y los pasos para reproducir el problema. Omite saldos personales, datos de tu cuenta y contraseñas.
 
-- **Primeros pasos** — En Configuración, elige una fecha de inicio y agrega un concepto de ahorro mensual. Usa + en Metas para agregar un objetivo.
+- **Primeros pasos** — En Ajustes, elige una fecha de inicio y agrega un concepto de ahorro mensual. Usa + en Metas para agregar un objetivo.
 - **Importes inesperados** — El importe mensual actual se aplica desde la fecha de inicio. Una meta se descuenta una sola vez aunque esté reclamada y a crédito. Aite usa la moneda del dispositivo sin convertir importes.
-- **Sincronización en pausa** — Conserva tu copia local. Revisa la cuenta de iCloud, el espacio disponible y la conexión. Vuelve a intentarlo en Configuración. Si tienes cambios sin sincronizar, contacta con soporte antes de reinstalar la app.
+- **Sincronización en pausa** — Conserva tu copia local. Revisa la cuenta de iCloud, el espacio disponible y la conexión. Vuelve a intentarlo en Ajustes. Si tienes cambios sin sincronizar, contacta con soporte antes de reinstalar la app.
 
 [Política de privacidad](privacy.md)

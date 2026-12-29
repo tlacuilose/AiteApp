@@ -135,6 +135,15 @@ extension PrivacyTests {
             #expect(w.paused && w.syncProblem == expected)
             #expect(w.session?.monthlySavings == 30)
         }
+        let malformed = CKRecord(recordType: "AiteState", recordID: CloudSnapshot.id)
+        malformed.encryptedValues["payload"] = Data([0xff]) as NSData
+        do {
+            _ = try CloudSnapshot.read(malformed)
+            Issue.record("Accepted a malformed snapshot")
+        } catch {
+            w.handleSyncFailure(error)
+            #expect(w.syncProblem == .unreadable && w.session?.monthlySavings == 30)
+        }
         w.handleSyncFailure(CKError(.quotaExceeded))
         #expect(w.syncProblem == .quota)
         w.disable()

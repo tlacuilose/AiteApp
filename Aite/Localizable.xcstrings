@@ -36,7 +36,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desactiva la sincronización en Configuración para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app."
+            "value" : "Desactiva la sincronización en Ajustes para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app."
           }
         }
       }
@@ -156,7 +156,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus datos permanecen en este dispositivo. Revisa tu cuenta de iCloud y vuelve a intentarlo en Configuración."
+            "value" : "Tus datos permanecen en este dispositivo. Revisa tu cuenta de iCloud y vuelve a intentarlo en Ajustes."
           }
         }
       }
@@ -1276,7 +1276,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. Usa la misma moneda en todos. Aite no convierte los importes. Puedes desactivar la sincronización en Configuración."
+            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. Usa la misma moneda en todos. Aite no convierte los importes. Puedes desactivar la sincronización en Ajustes."
           }
         }
       }

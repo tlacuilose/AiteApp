@@ -104,8 +104,11 @@ struct SavingsConfigurationView: View {
                 .textCase(nil)
         } footer: {
             let amount = vm.monthlySavings.formatted(.currency(code: currencyCode))
-            Text("You’re saving \(amount) every month.")
-            Text("Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans.")
+            VStack(alignment: .leading, spacing: 5) {
+                Text("You’re saving \(amount) every month.")
+                Text("Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans.")
+                    .accessibilityIdentifier("savingsExplanation")
+            }
         }
         .alert("Error", isPresented: $showingError) {
             Button("Ok", role: .cancel) {}

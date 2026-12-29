@@ -23,16 +23,18 @@ struct PrivacyView: View {
 }
 
 struct SupportSection: View {
+    private let email = "cuentas.andar@outlook.com"
+
     var body: some View {
         Section {
-            Link(destination: URL(string: "mailto:cuentas.andar@outlook.com")!) {
-                Text(verbatim: "cuentas.andar@outlook.com")
+            Link(destination: URL(string: "mailto:\(email)")!) {
+                Text(verbatim: email)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityIdentifier("supportEmail")
             .contextMenu {
                 Button {
-                    UIPasteboard.general.string = "cuentas.andar@outlook.com"
+                    UIPasteboard.general.string = email
                 } label: {
                     Label("Copy Email Address", systemImage: "doc.on.doc")
                 }

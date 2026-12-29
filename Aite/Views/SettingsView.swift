@@ -46,15 +46,17 @@ struct SettingsView: View {
                     if !workspace.supported {
                         Text("This build saves data on this device only.")
                     } else if workspace.paused {
-                        switch workspace.syncProblem {
-                        case .oversized: Text("Your data is too large to sync. Keep this local copy and contact support before deleting anything.")
-                        case .quota: Text("iCloud storage is full. Free up space in iCloud, then retry. Your changes are saved on this device.")
-                        case .missing: Text("The original iCloud copy is missing. Keep this local copy and contact support before reinstalling.")
-                        case .unreadable: Text("Aite can’t read the iCloud copy. Check for an app update or contact support. Keep this local copy.")
-                        case nil: Text("iCloud sync is paused. Changes are saved on this device.")
+                        VStack(alignment: .leading, spacing: 5) {
+                            switch workspace.syncProblem {
+                            case .oversized: Text("Your data is too large to sync. Keep this local copy and contact support before deleting anything.")
+                            case .quota: Text("iCloud storage is full. Free up space in iCloud, then retry. Your changes are saved on this device.")
+                            case .missing: Text("The original iCloud copy is missing. Keep this local copy and contact support before reinstalling.")
+                            case .unreadable: Text("Aite can’t read the iCloud copy. Check for an app update or contact support. Keep this local copy.")
+                            case nil: Text("iCloud sync is paused. Changes are saved on this device.")
+                            }
+                            Button("Retry") { Task { await workspace.resolve() } }
+                                .disabled(workspace.connecting)
                         }
-                        Button("Retry") { Task { await workspace.resolve() } }
-                            .disabled(workspace.connecting)
                     } else {
                         Text("Keep your goals, savings and garden up to date across your devices.")
                     }

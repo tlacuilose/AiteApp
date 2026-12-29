@@ -32,7 +32,7 @@ Si activas la sincronización, Aite guarda tus metas, ahorros, reclamos y jardí
 
 ## Tus opciones
 
-Desactiva la sincronización en Configuración para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app.
+Desactiva la sincronización en Ajustes para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app.
 
 ## Eliminar datos
 

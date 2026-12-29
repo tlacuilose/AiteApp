@@ -12,9 +12,10 @@ struct AiteView: View {
     var body: some View {
         HomeView(openSettings: { showingSettings = true })
             .environment(session)
-            .sheet(isPresented: $showingSettings, onDismiss: { workspace.settingsPresented = false; refresh(); workspace.offerIfNeeded() }) {
+            .sheet(isPresented: $showingSettings, onDismiss: { refresh(); workspace.offerIfNeeded() }) {
                 SettingsView(configuration: session, onDone: { showingSettings = false })
                     .onAppear { workspace.settingsPresented = true }
+                    .onDisappear { workspace.settingsPresented = false }
                     .presentationDragIndicator(.visible)
             }
             .onChange(of: scenePhase) { _, phase in
