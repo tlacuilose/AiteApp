@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.syncPaused) private var syncPaused
     @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     let configuration: AiteSession
     @State private var editor: EditorDestination<SavingItem>?
@@ -22,6 +23,9 @@ struct SettingsView: View {
                     onEditItem: { editor = .edit($0) }
                 )
 
+                if syncPaused {
+                    Section { Text("iCloud sync is paused. Changes are saved on this device.") }
+                }
                 Section {
                     Toggle("Water Effect", isOn: $goalWaterEnabled)
                         .accessibilityIdentifier("goalWaterToggle")

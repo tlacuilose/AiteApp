@@ -9,6 +9,7 @@ import SwiftUI
 
 @main
 struct AiteApp: App {
+    @State private var workspace = Workspace()
     #if DEBUG
     private static let estimateDefaults: UserDefaults = {
         let suite = "Aite.EstimateTests"
@@ -158,10 +159,10 @@ struct AiteApp: App {
                          savingsService: FakeSavingsServiceForUI())
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalScrollingTests")!)
             } else {
-                WorkspaceView()
+                WorkspaceView(workspace: workspace)
             }
             #else
-            WorkspaceView()
+            WorkspaceView(workspace: workspace)
             #endif
         }
     }
