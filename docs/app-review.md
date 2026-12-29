@@ -21,3 +21,30 @@ Use isolated fixtures. Start without a login, try invalid and valid amounts, add
 - Validate a clean distribution archive, icon, version, signing, privacy report, deployment target and entitlements. Verify the production CloudKit schema before TestFlight. Test offline edits, account switches, two devices, deletion and restore with disposable records. Never reset production data.
 - Supply working public support and privacy URLs and appropriate contact details. Check localized listing, current app screenshots, age rating, content rights, export answers, review contact and privacy questionnaire against the final binary and any support handling. Review the photo attributions and keep license evidence. Do not infer approval or a privacy label from a manifest.
 - Suggested reviewer notes follow. Aite is a personal goal planner. It does not connect to banks, transfer money, make loans or offer investments. No login is required. Open Settings, choose an earlier start date and add a monthly saving item. Add a small goal, claim it, inspect the garden and undo the claim. Credit is a planning deduction. Optional private iCloud sync requires an Apple Account in device Settings. Declining sync leaves the planner usable. The water effect can be switched off.
+
+## Reassessment · PR 51
+
+**Internal result** — Approve the tested simulator changes for integration. **Distribution result** — Hold. The evidence below cannot certify live CloudKit or an App Store binary.
+
+| Run | Evidence | Outcome |
+| --- | --- | --- |
+| Baseline, iPhone 16, iOS 18.3.1 | Unit suite plus settings, decimal and euro entry, claim/undo garden placement, bilingual garden guide, goal creation/relaunch fixture, privacy | 177 passed, zero skipped |
+| First adversarial case | Create a $150 Bike goal, choose device storage, try unavailable iCloud in Settings, dismiss warning | Failed. The goal survived but Settings closed unexpectedly. The root and sheet both handled the same alert. |
+| Retest | Only the active presentation handles the alert. Test checks the switch stays off, Settings remains open and Bike survives. | Passed. Screenshot inspection also found that the explanation was missing below the rate. |
+| Final iPhone focused suite | Grouped footer content, asserted visibility and localized month length in English and Spanish. Verified support label, policy navigation, cancellation, offline decision and Settings round trip alongside the unit suite. | 174 passed, zero skipped |
+| iPad Pro 13-inch M4, iPadOS 18.3.1 | Bilingual Settings and policy, declining first sync and unavailable account recovery | 2 passed, zero skipped |
+| Final unit rerun | Strengthened malformed snapshot assertion by starting with an unrelated quota error | 171 passed, zero skipped |
+
+Test counts overlap. Relaunch coverage uses an isolated fixture. SwiftData reopen and account ownership use disposable stores with simulated account responses. No real customer records were sent. The iPad mini 27.2 simulator stalled during startup. Interrupted runs are excluded. Repeat on the latest OS before submission. Physical signing failed because Xcode still offered only Personal Team capabilities.
+
+![English Settings](screenshots/review/settings-en.png) ![Spanish Settings](screenshots/review/settings-es.png)
+
+![iPad consent sheet](screenshots/review/ipad-consent.png)
+
+### Review findings resolved
+
+- Added a visible support address, a mail link and a copy action. No message is sent automatically. [Support](support.md) and [privacy](privacy.md) cover both languages. Confirm the support inbox receives mail and honor correspondence deletion requests. No test email was sent.
+- Settings describes the estimate, single deduction and absence of financial services. The sync prompt warns about the device currency. Values still follow the regional currency with no exchange calculation. Use matching currencies on all devices.
+- Settings explains retained local copies. The policy covers local access after account changes, optional sync, deletion and backups. Recovery offers a local retry. Missing, unreadable, oversized and quota failures have distinct guidance. An oversized snapshot still cannot sync until addressed. Never discard its local copy to force recovery.
+- Checked both app icons and reviewed attribution metadata for 15 garden photographs against their linked source pages. Keep proof of rights for submitted assets. Attribution review cannot prove ownership of artwork.
+- Independent source review accepted these changes for integration subject to simulator checks. Keep the submission checklist above open until a signed release candidate and App Store Connect metadata are available.
