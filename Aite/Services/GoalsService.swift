@@ -36,7 +36,6 @@ enum GoalCodingError: Error, LocalizedError {
 }
 
 class GoalsService: GoalsServiceProtocol {
-    static let shared = GoalsService()
 
     private let defaults: UserDefaults
 

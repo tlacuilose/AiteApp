@@ -15,8 +15,8 @@ struct AiteView: View {
     private let savingsService: SavingsServiceProtocol
 
     init(
-        goalsService: GoalsServiceProtocol = GoalsService.shared,
-        savingsService: SavingsServiceProtocol = SavingsService.shared
+        goalsService: GoalsServiceProtocol = GoalsService(),
+        savingsService: SavingsServiceProtocol = SavingsService()
     ) {
         self.savingsService = savingsService
         let savingsViewModel = SavingsViewModel(

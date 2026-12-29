@@ -12,8 +12,8 @@ final class SavingsViewModel: ObservableObject {
     private(set) var availableSavings: Double = 0
 
     init(
-        savingsService: SavingsServiceProtocol = SavingsService.shared,
-        goalsService: GoalsServiceProtocol = GoalsService.shared
+        savingsService: SavingsServiceProtocol = SavingsService(),
+        goalsService: GoalsServiceProtocol = GoalsService()
     ) {
         self.savingsService = savingsService
         self.goalsService = goalsService
