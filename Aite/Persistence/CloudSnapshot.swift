@@ -29,7 +29,7 @@ struct CloudSnapshot: Codable, Equatable, Sendable {
         let ids = data.goals.map(\.id) + data.items.map(\.id)
         guard revision >= 0, ids.count == Set(ids).count, retired.isDisjoint(with: ids)
         else { throw ReplicaError.invalid }
-        try data.goals.validateSequences()
+        try data.validate()
     }
 
     func record(metadata: Data?) throws -> CKRecord {
