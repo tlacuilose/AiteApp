@@ -1,8 +1,37 @@
+import CoreMotion
 import Foundation
 import Testing
 @testable import Aite
 
 struct WaterMotionTests {
+    private final class MotionManager: CMMotionManager {
+        var starts = 0
+        var stops = 0
+        override var isDeviceMotionAvailable: Bool { true }
+        override func startDeviceMotionUpdates() { starts += 1 }
+        override func stopDeviceMotionUpdates() { stops += 1 }
+    }
+
+    @MainActor @Test func lastWaterTileReleasesDisplayLink() {
+        let manager = MotionManager()
+        weak var released: WaterSensor?
+        autoreleasepool {
+            let sensor = WaterSensor(manager: manager)
+            released = sensor
+            for cycle in 1...3 {
+                sensor.start()
+                sensor.start()
+                sensor.stop()
+                #expect(manager.starts == cycle)
+                #expect(manager.stops == cycle - 1)
+                sensor.stop()
+                #expect(manager.stops == cycle)
+            }
+        }
+        // An active CADisplayLink retains its target even after all rows leave.
+        #expect(released == nil)
+    }
+
     @Test func conservesVolumeAtWalls() {
         var motion = WaterMotion()
         for i in 0..<100 {
