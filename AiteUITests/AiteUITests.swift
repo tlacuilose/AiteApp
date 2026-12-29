@@ -248,12 +248,20 @@ final class AiteUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-testLiveSavings"]
         let toggle = app.switches["goalWaterToggle"].firstMatch
-        for (index, expected) in ["0", "1", "0"].enumerated() {
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        // Only the first launch clears the isolated preference. Both later launches read saved values.
+        for (index, expected) in ["1", "0", "1"].enumerated() {
             if index == 0 { app.launchArguments.append("-resetTestWaterEffect") }
             app.launch()
             app.launchArguments.removeAll { $0 == "-resetTestWaterEffect" }
             let settings = app.buttons["Settings"]
             XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            capture("water-launch-\(index)")
             settings.tap()
             if app.frame.width > app.frame.height {
                 XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
@@ -268,6 +276,9 @@ final class AiteUITests: XCTestCase {
             XCTAssertEqual(toggle.value as? String, expected == "1" ? "0" : "1")
             app.buttons["Done"].tap()
             XCTAssertTrue(app.buttons["Add Goal"].waitForExistence(timeout: 5))
+            XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            capture("water-changed-\(index)")
+            app.terminate()
         }
     }
 

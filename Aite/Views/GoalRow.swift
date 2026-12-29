@@ -15,7 +15,7 @@ extension GoalRowModel {
 }
 
 private struct GoalProgressBackground: View {
-    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
+    @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     @Environment(\.colorScheme) private var scheme
     let item: GoalRowModel
 
@@ -40,7 +40,7 @@ enum GoalRowLayout {
 struct GoalRow: View {
     @EnvironmentObject private var vm: GoalsViewModel
 
-    @AppStorage("goalWaterEnabled") private var goalWaterEnabled = false
+    @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     @Environment(\.goalGarden) private var collection
     let item: GoalRowModel
     private var goal: Goal { item.goal }

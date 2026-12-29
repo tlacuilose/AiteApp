@@ -16,7 +16,6 @@ struct AiteApp: App {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-resetEstimates") {
             defaults.removePersistentDomain(forName: suite)
-            defaults.set(arguments.contains("-water"), forKey: "goalWaterEnabled")
             if !arguments.contains("-emptyGoals") {
                 try! GoalsService(defaults: defaults).saveGoals([
                     Goal(name: "Piano", target: .timeframe(months: 3)),
@@ -56,7 +55,7 @@ struct AiteApp: App {
     private static let liveSavingsDefaults: UserDefaults = {
         let defaults = UserDefaults(suiteName: "Aite.LiveSavingsTests")!
         if ProcessInfo.processInfo.arguments.contains("-resetTestWaterEffect") {
-            defaults.removeObject(forKey: "goalWaterEnabled")
+            defaults.removeObject(forKey: GoalWater.preferenceKey)
         }
         return defaults
     }()

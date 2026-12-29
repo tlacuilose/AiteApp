@@ -1,9 +1,36 @@
 import CoreMotion
 import Foundation
+import SwiftUI
 import Testing
 @testable import Aite
 
 struct WaterMotionTests {
+    @MainActor @Test func existingWaterPreferencesTakePrecedence() throws {
+        let suite = "Aite.WaterTests.\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        func enabled() -> Bool {
+            AppStorage(wrappedValue: GoalWater.enabledByDefault, GoalWater.preferenceKey, store: store).wrappedValue
+        }
+        #expect(enabled())
+        for saved in [false, true] {
+            store.set(saved, forKey: "goalWaterEnabled")
+            #expect(enabled() == saved)
+            #expect(store.object(forKey: "goalWaterEnabled") as? Bool == saved)
+        }
+    }
+
+    @MainActor @Test func waterRespectsReduceMotionAndSceneActivity() {
+        for (progress, achieved, animated) in [(0.0, false, false), (0.5, false, true),
+                                               (1.0, false, false), (1.0, true, true)] {
+            let tile = GoalWater(progress: progress, tint: .blue, achieved: achieved, id: UUID())
+            #expect(tile.shouldAnimate(phase: .active, reduceMotion: false) == animated)
+            #expect(!tile.shouldAnimate(phase: .active, reduceMotion: true))
+            #expect(!tile.shouldAnimate(phase: .inactive, reduceMotion: false))
+            #expect(!tile.shouldAnimate(phase: .background, reduceMotion: false))
+        }
+    }
+
     private final class MotionManager: CMMotionManager {
         var starts = 0
         var stops = 0
