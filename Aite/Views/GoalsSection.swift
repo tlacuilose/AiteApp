@@ -1,15 +1,9 @@
 import SwiftUI
 
 struct GoalsSection: View {
-    @EnvironmentObject private var vm: GoalsViewModel
-    @EnvironmentObject private var savings: SavingsViewModel
-
+    @Environment(AiteSession.self) private var vm
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var scheme
-
-    private var pendingCredits: [Goal] {
-        vm.goals.filter { $0.isCredit && !$0.isClaimed }
-    }
 
     let goalRows: [GoalRowModel]
     let allowsDrag: Bool
@@ -51,12 +45,6 @@ struct GoalsSection: View {
         }
         .onChange(of: vm.goals) { lift = nil }
         .sensoryFeedback(.impact(weight: .light), trigger: lift != nil) { _, lifted in lifted }
-        .onChange(of: pendingCredits, initial: true) { _, _ in
-            claimCoveredCredits()
-        }
-        .onChange(of: savings.availableSavings) { _, _ in
-            claimCoveredCredits()
-        }
         .alert("Error", isPresented: $showingError) {
             Button("Ok", role: .cancel) {}
         } message: {
@@ -128,11 +116,6 @@ struct GoalsSection: View {
                     .opacity(lifted ? 0 : 1)
             )
             .listRowSeparator(lifted ? .hidden : .automatic)
-    }
-
-    private func claimCoveredCredits() {
-        guard savings.savingsStartDate != nil, !pendingCredits.isEmpty else { return }
-        perform { try vm.autoClaimCredits(availableSavings: savings.availableSavings) }
     }
 
     private func perform(_ action: () throws -> Void) {

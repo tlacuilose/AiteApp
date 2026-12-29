@@ -8,30 +8,16 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
-    @StateObject private var configuration: SavingsConfigurationViewModel
+    let configuration: AiteSession
     @State private var editor: EditorDestination<SavingItem>?
-    let onUpdate: () -> Void
     let onDone: () -> Void
-
-    init(
-        savingsService: SavingsServiceProtocol,
-        onUpdate: @escaping () -> Void,
-        onDone: @escaping () -> Void
-    ) {
-        _configuration = StateObject(
-            wrappedValue: SavingsConfigurationViewModel(savingsService: savingsService))
-        self.onUpdate = onUpdate
-        self.onDone = onDone
-    }
 
     var body: some View {
         NavigationStack {
             List {
                 SavingsConfigurationView(
                     vm: configuration,
-                    onUpdate: onUpdate,
                     onAddItem: { editor = .add },
                     onEditItem: { editor = .edit($0) }
                 )
@@ -55,9 +41,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { configuration.loadData() }
-        }
         .sheet(item: $editor) { destination in
             SavingItemEditorView(item: destination.item) { description, amount in
                 switch destination {
@@ -65,14 +48,13 @@ struct SettingsView: View {
                     try configuration.addSavingItem(description: description, monthlyAmount: amount)
                 case .edit(let item):
                     try configuration.updateSavingItem(
-                        id: item.id, description: description, monthlyAmount: amount)
+                        original: item, description: description, monthlyAmount: amount)
                 }
-                onUpdate()
             }
         }
     }
 }
 
 #Preview {
-    SettingsView(savingsService: FakeSavingsServiceForUI(), onUpdate: {}, onDone: {})
+    SettingsView(configuration: try! AiteSession(store: AiteStore()), onDone: {})
 }

@@ -1,3 +1,4 @@
+#if DEBUG
 //
 //  GoalsServiceProtocol.swift
 //  Aite
@@ -16,3 +17,5 @@ protocol GoalsServiceProtocol {
     func moveGoals(from: IndexSet, to: Int) throws
     func updateGoal(goalId: UUID, newGoal: Goal) throws
 }
+
+#endif
