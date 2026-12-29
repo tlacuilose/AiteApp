@@ -6,7 +6,11 @@ extension AiteSession {
         let journal = store.journal
         let revision = journal.base?.revision ?? 0
         guard revision < Int64.max else { throw ReplicaError.incompatible }
-        return CloudSnapshot(epoch: journal.epoch, revision: revision + 1, data: data,
+        var receipts = journal.base?.receipts ?? []
+        if let previous = journal.lastReceipt { receipts.remove(previous) }
+        receipts.insert(journal.version)
+        return CloudSnapshot(epoch: journal.epoch, revision: revision + 1,
+                             writeID: journal.version, receipts: receipts, data: data,
                              retired: journal.retired, generations: journal.generations)
     }
 
@@ -17,7 +21,10 @@ extension AiteSession {
             guard base.epoch == remote.epoch else { throw ReplicaError.missingRecord }
             if remote.revision <= base.revision { return }
         }
-        let accepted = journal.inFlight == remote ? journal.inFlight : sent
+        // A peer may already have committed the next revision before our
+        // acknowledgment arrives. Only the issuing writer retires its receipt.
+        let accepted = journal.inFlight.flatMap { remote.receipts.contains($0.writeID) ? $0 : nil } ?? sent
+        if let accepted { journal.lastReceipt = accepted.writeID }
         journal.inFlight = nil
         let local = try outgoing()
         let merged: CloudSnapshot
@@ -86,7 +93,6 @@ extension AiteSession {
         let sync = CKSyncEngine(.init(database: database, stateSerialization: state, delegate: self))
         engine = sync
         do {
-
             do {
                 let record = try await database.record(for: CloudSnapshot.id)
                 guard engine === sync else { return }

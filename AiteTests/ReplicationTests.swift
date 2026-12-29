@@ -77,7 +77,13 @@ extension ReplicationTests {
         journal.inFlight = sent
         try session.store.commit(session.data, journal: journal)
         try session.updateSavingItem(original: session.savingItems[0], description: "B", monthlyAmount: 100)
-        try session.receive(sent, metadata: Data())
+        var later = sent
+        later.revision += 1
+        later.writeID = UUID()
+        later.receipts.insert(later.writeID)
+        later.data.items[0].monthlyAmount = 200
+        try session.receive(later, metadata: Data())
+        #expect(session.savingItems[0].monthlyAmount == 200)
         #expect(session.savingItems[0].description == "B")
         #expect(session.store.journal.pending)
     }
