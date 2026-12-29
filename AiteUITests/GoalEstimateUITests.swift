@@ -34,8 +34,10 @@ final class GoalEstimateUITests: XCTestCase {
             app.launchArguments = ["-testEstimates", "-resetEstimates", "-AppleLanguages", "(\(language))",
                                    "-AppleLocale", es ? "es_ES" : "en_GB"]
             if large {
-                app.launchArguments += ["-water", "-UIPreferredContentSizeCategoryName",
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName",
                                         "UICTContentSizeCategoryAccessibilityM"]
+            } else {
+                app.launchArguments += ["-goalWaterEnabled", "NO"]
             }
             let prefix = language + (large ? "-large-water" : "")
             app.launch()

@@ -229,6 +229,9 @@ final class WaterSensor {
 }
 
 struct GoalWater: View {
+    static let preferenceKey = "goalWaterEnabled"
+    static let enabledByDefault = true
+
     let progress: Double
     let tint: Color
     let achieved: Bool
@@ -241,20 +244,22 @@ struct GoalWater: View {
 
     nonisolated static let cornerRadius = 11.0
 
+    func shouldAnimate(phase: ScenePhase, reduceMotion: Bool) -> Bool {
+        !reduceMotion && phase == .active && progress > 0 && (progress < 1 || achieved)
+    }
+
     var body: some View {
         let tile = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .circular)
         ZStack {
             Color.clear
-            if progress > 0 {
-                if !reduceMotion && phase == .active && (progress < 1 || achieved) {
-                    animatedWater
-                        .rotationEffect(.radians(WaterSensor.shared.displayRotation - WaterSensor.shared.surface.wallAngle))
-                        .transaction { $0.animation = nil }
-                        .onAppear { WaterSensor.shared.start() }
-                        .onDisappear { WaterSensor.shared.stop() }
-                } else {
-                    water(WaterMotion())
-                }
+            if shouldAnimate(phase: phase, reduceMotion: reduceMotion) {
+                animatedWater
+                    .rotationEffect(.radians(WaterSensor.shared.displayRotation - WaterSensor.shared.surface.wallAngle))
+                    .transaction { $0.animation = nil }
+                    .onAppear { WaterSensor.shared.start() }
+                    .onDisappear { WaterSensor.shared.stop() }
+            } else if progress > 0 {
+                water(WaterMotion())
             }
         }
         .overlay {
