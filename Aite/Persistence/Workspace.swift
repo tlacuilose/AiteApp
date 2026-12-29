@@ -17,23 +17,16 @@ import Observation
     private var retry: Task<Void, Never>?
     private var declined = false
     private let directory: URL
-    private let defaults: UserDefaults
     private let localKey = "Local"
     private var cloud: CKContainer?
     private var hasLocalData: Bool { session?.data != AiteData() }
 
-    init(directory: URL = .applicationSupportDirectory, defaults: UserDefaults = .standard) {
+    init(directory: URL = .applicationSupportDirectory) {
         self.directory = directory
-        self.defaults = defaults
     }
 
     static func key(_ owner: CKRecord.ID) -> String {
         SHA256.hash(data: Data(owner.recordName.utf8)).map { String(format: "%02x", $0) }.joined()
-    }
-
-    private var identity: Data? {
-        guard let token = FileManager.default.ubiquityIdentityToken else { return nil }
-        return try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true)
     }
 
     private func open(_ key: String) throws -> AiteSession {
@@ -52,6 +45,8 @@ import Observation
         session = nil
         activeKey = nil
         let opened = try open(key)
+        if key == localKey, let binding = opened.store.journal.binding,
+           account.map(Self.key) != binding { throw ReplicaError.changedAccount }
         session = opened
         activeKey = key
         failed = false
@@ -66,8 +61,6 @@ import Observation
         account = nil
         declined = false
         askingToCombine = false
-        defaults.removeObject(forKey: "verifiedIdentity")
-        defaults.removeObject(forKey: "verifiedWorkspace")
         Task { await resolve() }
     }
 
@@ -97,37 +90,29 @@ import Observation
             #if AITE_LOCAL_ONLY
             try select(localKey)
             #else
-            if let activeKey, activeKey != localKey,
-               let previous = defaults.data(forKey: "verifiedIdentity"), previous != identity {
-                resetAccount()
-                return
-            }
             let container = cloud ?? CKContainer(identifier: "iCloud.mx.andar.Aite")
             cloud = container
-            if session == nil {
-                if let identity, identity == defaults.data(forKey: "verifiedIdentity"),
-                   let cached = defaults.string(forKey: "verifiedWorkspace") {
-                    try select(cached)
-                } else {
-                    try select(localKey)
-                }
-            }
             let status = try await container.accountStatus()
             guard request == token else { return }
             if status == .noAccount || status == .restricted {
-                defaults.removeObject(forKey: "verifiedIdentity")
-                defaults.removeObject(forKey: "verifiedWorkspace")
                 account = nil
                 try select(localKey)
                 paused = true
                 return
             }
-            guard status == .available else { retryLater(); return }
+            guard status == .available else { throw ReplicaError.changedAccount }
             let owner = try await container.userRecordID()
             guard request == token else { return }
             let key = Self.key(owner)
             if let account, account != owner { resetAccount(); return }
             account = owner
+            if session == nil {
+                let local = try open(localKey)
+                if local.data != AiteData() && (local.store.journal.binding == nil || local.store.journal.binding == key) {
+                    session = local
+                    activeKey = localKey
+                }
+            }
             if activeKey == localKey, let binding = session?.store.journal.binding, binding != key {
                 try select(key)
             }
@@ -137,8 +122,6 @@ import Observation
                 return
             }
             try select(key)
-            defaults.set(identity, forKey: "verifiedIdentity")
-            defaults.set(key, forKey: "verifiedWorkspace")
             guard let session, sync == nil else { return }
             let transport = PrivateSync(session: session, container: container, owner: owner)
             sync = transport
@@ -153,6 +136,11 @@ import Observation
             #endif
         } catch {
             guard request == token else { return }
+            // A lookup failure must never become a deletion or an upload.
+            if activeKey != localKey {
+                account = nil
+                do { try select(localKey) } catch { failed = true }
+            }
             failed = session == nil
             retryLater()
         }
@@ -173,8 +161,8 @@ import Observation
             var binding = local.store.journal
             guard binding.binding == nil || binding.binding == key else { throw ReplicaError.changedAccount }
             binding.binding = key
-            try local.store.commit(local.data, journal: binding)
             let destination = try open(key)
+            try local.store.commit(local.data, journal: binding)
             try destination.change { data in
                 let excluded = destination.store.journal.retired
                 let ids = Set(data.goals.map(\.id) + data.items.map(\.id)).union(excluded)
