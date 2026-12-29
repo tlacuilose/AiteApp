@@ -1,6 +1,196 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Delete goals and saving items in Aite. While sync is on, deletions also sync. Deleting the app removes local data. Manage stored iCloud data and backups in your Apple Account settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las metas y los conceptos de ahorro en Aite. Si la sincronización está activa, las eliminaciones también se sincronizan. Al eliminar la app se borran los datos locales. Administra los datos y respaldos de iCloud en la configuración de tu cuenta de Apple."
+          }
+        }
+      }
+    },
+    "Removing data" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar datos"
+          }
+        }
+      }
+    },
+    "Turn off sync in Settings to keep future changes on this device. Turning it off leaves the existing iCloud copy in place. Device backups may still include app data." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva la sincronización en Configuración para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app."
+          }
+        }
+      }
+    },
+    "Your choices" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus opciones"
+          }
+        }
+      }
+    },
+    "If you turn on sync, Aite stores your goals, savings, claims and garden in your private iCloud database. Apple provides this service. The developer has no access to that database. Your preferences stay on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si activas la sincronización, Aite guarda tus metas, ahorros, reclamos y jardín en tu base de datos privada de iCloud. Apple proporciona este servicio. El desarrollador no tiene acceso a esa base de datos. Tus preferencias se quedan en este dispositivo."
+          }
+        }
+      }
+    },
+    "Optional iCloud sync" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronización opcional con iCloud"
+          }
+        }
+      }
+    },
+    "Aite saves your goals, savings, claims, garden and preferences on this device. Motion data animates the water effect on your device. Aite has no ads, analytics or tracking." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aite guarda tus metas, ahorros, reclamos, jardín y preferencias en este dispositivo. Los datos de movimiento animan el efecto de agua en tu dispositivo. Aite no incluye anuncios, análisis de uso ni rastreo."
+          }
+        }
+      }
+    },
+    "On this device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En este dispositivo"
+          }
+        }
+      }
+    },
+    "Keep your data on this device. Future edits won’t sync. The existing copy in iCloud will remain there." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos se conservarán en este dispositivo. Los cambios futuros no se sincronizarán. La copia de iCloud se conservará."
+          }
+        }
+      }
+    },
+    "Turn Off Sync" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar sincronización"
+          }
+        }
+      }
+    },
+    "Turn Off iCloud Sync?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Desactivar la sincronización con iCloud?"
+          }
+        }
+      }
+    },
+    "Privacy Policy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad"
+          }
+        }
+      }
+    },
+    "Keep your goals, savings and garden up to date across your devices." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén tus metas, ahorros y jardín al día en todos tus dispositivos."
+          }
+        }
+      }
+    },
+    "This build saves data on this device only." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión guarda los datos solo en este dispositivo."
+          }
+        }
+      }
+    },
+    "iCloud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "Your data stays on this device. Check your iCloud account and try again in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos permanecen en este dispositivo. Revisa tu cuenta de iCloud y vuelve a intentarlo en Configuración."
+          }
+        }
+      }
+    },
+    "iCloud unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud no está disponible"
+          }
+        }
+      }
+    },
+    "Sync your goals, savings and garden with your private iCloud account. Changes and deletions appear on your other devices. You can change this in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se reflejan en tus otros dispositivos. Puedes cambiar esta opción en Configuración."
+          }
+        }
+      }
+    },
+    "Sync with iCloud?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sincronizar con iCloud?"
+          }
+        }
+      }
+    },
     "iCloud sync is paused. Changes are saved on this device." : {
       "localizations" : {
         "es" : {

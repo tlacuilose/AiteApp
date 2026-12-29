@@ -2,6 +2,7 @@ import CloudKit
 import CryptoKit
 import Foundation
 import Observation
+import UIKit
 
 /// Each verified account has a separate store, including its pending writes.
 /// No stored account name or email is needed.
@@ -15,14 +16,76 @@ import Observation
     private var sync: PrivateSync?
     private var request = UUID()
     private var retry: Task<Void, Never>?
-    private var declined = false
+    private let defaults: UserDefaults
+    private let choiceKey = "Aite.iCloudChoice.v1"
+    private(set) var enabled = false
+    private(set) var connecting = false
+    var unavailable = false
+    var offer = false
+    private var retained = "Local"
+    private var approvedOwner: String?
+    private var registered = false
+
+    var supported: Bool {
+        #if AITE_LOCAL_ONLY
+        false
+        #else
+        true
+        #endif
+    }
+
+    func offerIfNeeded() {
+        guard supported, !enabled, !connecting, session != nil, hasLocalData,
+              defaults.string(forKey: choiceKey) == nil else { return }
+        remember(false, key: localKey)
+        offer = true
+    }
+
+    private func remember(_ value: Bool, key: String) {
+        defaults.set((value ? "on/" : "off/") + key, forKey: choiceKey)
+        enabled = value
+        retained = key
+        approvedOwner = value ? key : nil
+    }
+
+    func disable() {
+        request = UUID()
+        connecting = false
+        askingToCombine = false
+        retry?.cancel()
+        retry = nil
+        sync?.stop()
+        sync = nil
+        if registered { UIApplication.shared.unregisterForRemoteNotifications() }
+        registered = false
+        cloud = nil
+        account = nil
+        paused = false
+        remember(false, key: activeKey ?? localKey)
+    }
+
+    func enable() async {
+        guard supported, !connecting, !enabled else { return }
+        connecting = true
+        defer { connecting = false }
+        await resolve(explicit: true)
+    }
     private let directory: URL
     private let localKey = "Local"
     private var cloud: CKContainer?
     private var hasLocalData: Bool { session?.data != AiteData() }
 
-    init(directory: URL = .applicationSupportDirectory) {
+    init(directory: URL = .applicationSupportDirectory, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         self.directory = directory
+        if let raw = defaults.string(forKey: choiceKey) {
+            let parts = raw.split(separator: "/")
+            if parts.count == 2, parts[1] == "Local" || (parts[1].count == 64 && parts[1].allSatisfy(\.isHexDigit)) {
+                retained = String(parts[1])
+                enabled = parts[0] == "on" && retained != localKey && supported
+                approvedOwner = enabled ? retained : nil
+            }
+        }
     }
 
     static func key(_ owner: CKRecord.ID) -> String {
@@ -62,14 +125,14 @@ import Observation
     }
 
     func resetAccount() {
-        request = UUID()
-        sync?.stop()
-        sync = nil
-        session = nil
-        activeKey = nil
-        account = nil
-        declined = false
-        askingToCombine = false
+        guard enabled || connecting else { return }
+        let wasLocal = activeKey == localKey
+        disable()
+        remember(false, key: localKey)
+        if !wasLocal {
+            session = nil
+            activeKey = nil
+        }
         Task { await resolve() }
     }
 
@@ -83,7 +146,8 @@ import Observation
         }
     }
 
-    func resolve() async {
+    func resolve(explicit: Bool = false) async {
+        guard !connecting || explicit else { return }
         let token = UUID()
         request = token
         retry?.cancel()
@@ -96,6 +160,10 @@ import Observation
                 return
             }
             #endif
+            guard enabled || (connecting && explicit) else {
+                try select(retained)
+                return
+            }
             #if AITE_LOCAL_ONLY
             try select(localKey)
             #else
@@ -104,6 +172,7 @@ import Observation
             let status = try await container.accountStatus()
             guard request == token else { return }
             if status == .noAccount || status == .restricted {
+                if explicit { unavailable = true; return }
                 account = nil
                 askingToCombine = false
                 try select(localKey)
@@ -114,7 +183,13 @@ import Observation
             let owner = try await container.userRecordID()
             guard request == token else { return }
             let key = Self.key(owner)
+            if let approvedOwner, approvedOwner != key { resetAccount(); return }
+            if explicit && retained != localKey && retained != key {
+                unavailable = true
+                return
+            }
             if let account, account != owner { resetAccount(); return }
+            if explicit { remember(true, key: key) }
             account = owner
             if session == nil {
                 let local = try open(localKey)
@@ -127,12 +202,15 @@ import Observation
                 try select(key)
             }
             if activeKey == localKey && hasLocalData {
-                if !declined { askingToCombine = true }
                 paused = true
+                if explicit { await combine() }
+                else { askingToCombine = true }
                 return
             }
             try select(key)
-            guard let session, sync == nil else { return }
+            guard let session, sync == nil, enabled else { return }
+            UIApplication.shared.registerForRemoteNotifications()
+            registered = true
             let transport = PrivateSync(session: session, container: container, owner: owner)
             sync = transport
             transport.accountChanged = { [weak self] in self?.resetAccount() }
@@ -146,6 +224,7 @@ import Observation
             #endif
         } catch {
             guard request == token else { return }
+            if explicit && !enabled { unavailable = true; return }
             // A lookup failure must never become a deletion or an upload.
             account = nil
             askingToCombine = false
@@ -156,12 +235,11 @@ import Observation
     }
 
     func stayLocal() {
-        declined = true
-        askingToCombine = false
+        disable()
     }
 
     func combine() async {
-        guard let owner = account, let cloud, let local = session, activeKey == localKey else { return }
+        guard enabled, let owner = account, let cloud, let local = session, activeKey == localKey else { return }
         let token = request
         do {
             let verified = try await cloud.userRecordID()
@@ -184,7 +262,7 @@ import Observation
             try local.store.commit(AiteData(), journal: Journal())
             session = destination
             activeKey = key
-            await resolve()
+            await resolve(explicit: connecting)
         } catch {
             guard request == token else { return }
             if local.store.journal.binding != nil {

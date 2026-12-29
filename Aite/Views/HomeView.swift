@@ -2,6 +2,7 @@ import CanopyKit
 import SwiftUI
 
 struct HomeView: View {
+    @Environment(Workspace.self) private var workspace
     @Environment(AiteSession.self) private var goals
     private var savings: SavingsViewModel { goals.savings }
     @Environment(\.scenePhase) private var scenePhase
@@ -111,7 +112,7 @@ struct HomeView: View {
             } catch { return }
             do { try goals.refresh() } catch { failure = error.localizedDescription }
         }
-        .sheet(item: $editor) { destination in
+        .sheet(item: $editor, onDismiss: { workspace.offerIfNeeded() }) { destination in
             GoalEditorView(goal: destination.item, goals: goals.goals) { goal, detachHead in
                 switch destination {
                 case .add: try goals.addGoal(goal)
@@ -274,5 +275,5 @@ private extension View {
 }
 
 #Preview {
-    AiteView(session: try! AiteSession(store: AiteStore()))
+    AiteView(session: try! AiteSession(store: AiteStore())).environment(Workspace())
 }
