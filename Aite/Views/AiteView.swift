@@ -45,7 +45,15 @@ struct WorkspaceView: View {
                 ContentUnavailableView("Error", systemImage: "externaldrive.badge.exclamationmark")
             } else { ProgressView() }
         }
-        .task { await workspace.resolve() }
+        .task {
+            #if !AITE_LOCAL_ONLY
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil &&
+                !ProcessInfo.processInfo.arguments.contains("-isolatedUI") {
+                UIApplication.shared.registerForRemoteNotifications()
+            }
+            #endif
+            await workspace.resolve()
+        }
         .onChange(of: phase) { _, value in
             if value == .active { Task { await workspace.resolve() } }
         }

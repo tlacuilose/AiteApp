@@ -87,6 +87,9 @@ struct Journal: Codable, Equatable, Sendable {
 @MainActor final class AiteStore {
     private typealias V1 = AiteSchemaV1
     private let context: ModelContext
+    #if DEBUG
+    var beforeSave: (() throws -> Void)?
+    #endif
     private(set) var data: AiteData
     private(set) var journal: Journal
 
@@ -168,6 +171,9 @@ struct Journal: Codable, Equatable, Sendable {
             root.start = next.start
             root.garden = next.garden
             root.journal = bytes
+            #if DEBUG
+            try beforeSave?()
+            #endif
             try context.save()
             data = next
             journal = checkpoint

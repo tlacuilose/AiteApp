@@ -110,3 +110,30 @@ extension ReplicationTests {
         #expect(!session.goals[0].isClaimed)
     }
 }
+
+extension ReplicationTests {
+    @Test func repeatedConcurrentWritesConverge() throws {
+        let a = try AiteSession(store: AiteStore())
+        let b = try AiteSession(store: AiteStore())
+        try a.addSavingItem(description: "Base", monthlyAmount: 100)
+        let first = try a.outgoing()
+        try a.receive(first, metadata: Data(), sent: first)
+        try b.receive(first, metadata: Data())
+        for round in 1...24 {
+            let (left, right) = round.isMultiple(of: 2) ? (a, b) : (b, a)
+            try left.addGoal(Goal(name: "L\(round)", target: .money(30)))
+            try right.addGoal(Goal(name: "R\(round)", target: .money(20)))
+            if round.isMultiple(of: 3) { try left.removeGoal(left.goals[0]) }
+            let accepted = try left.outgoing()
+            try left.receive(accepted, metadata: Data(), sent: accepted)
+            try right.receive(accepted, metadata: Data())
+            let merged = try right.outgoing()
+            try right.receive(merged, metadata: Data(), sent: merged)
+            try left.receive(merged, metadata: Data())
+            try left.receive(accepted, metadata: Data())
+            #expect(left.data == right.data)
+            #expect(!left.store.journal.pending && !right.store.journal.pending)
+            #expect(left.goals.count == round * 2 - round / 3)
+        }
+    }
+}
