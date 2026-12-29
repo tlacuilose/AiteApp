@@ -111,6 +111,10 @@ extension AiteData {
         if financial, current.target != original.target || current.isCredit != original.isCredit {
             throw GoalsServiceError.inconsistentUpdate
         }
+        if draft.name != original.name && current.name != original.name && current.name != draft.name ||
+            draft.follows != original.follows && current.follows != original.follows && current.follows != draft.follows {
+            throw GoalsServiceError.inconsistentUpdate
+        }
         let edited = Goal(id: current.id, name: draft.name == original.name ? current.name : draft.name,
                           target: financial ? draft.target : current.target,
                           isClaimed: financial ? false : current.isClaimed,
@@ -167,6 +171,11 @@ extension AiteData {
         try change { data in
             guard let i = data.items.firstIndex(where: { $0.id == original.id }) else {
                 throw SavingsServiceError.itemNotFound
+            }
+            let item = data.items[i]
+            if description != original.description && item.description != original.description && item.description != description ||
+                monthlyAmount != original.monthlyAmount && item.monthlyAmount != original.monthlyAmount && item.monthlyAmount != monthlyAmount {
+                throw GoalsServiceError.inconsistentUpdate
             }
             if original.description != description { data.items[i].description = description }
             if original.monthlyAmount != monthlyAmount { data.items[i].monthlyAmount = monthlyAmount }

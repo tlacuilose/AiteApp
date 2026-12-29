@@ -3,6 +3,18 @@ import Testing
 @testable import Aite
 
 @MainActor struct AiteSessionTests {
+    @Test func conflictingAmountCannotOverwriteNewerValue() throws {
+        let session = try AiteSession(store: AiteStore())
+        try session.addSavingItem(description: "Work", monthlyAmount: 100)
+        let original = session.savingItems[0]
+        try session.updateSavingItem(original: original, description: "Work", monthlyAmount: 150)
+        #expect(throws: GoalsServiceError.self) {
+            try session.updateSavingItem(original: original, description: "Work", monthlyAmount: 120)
+        }
+        try session.updateSavingItem(original: original, description: "Salary", monthlyAmount: 100)
+        #expect(session.savingItems[0].monthlyAmount == 150 && session.savingItems[0].description == "Salary")
+    }
+
     @Test func exactZeroAndStaleRename() throws {
         let store = try AiteStore()
         let original = Goal(name: "A", target: .money(100), isCredit: true)
