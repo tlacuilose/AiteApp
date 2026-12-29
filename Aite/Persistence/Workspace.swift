@@ -76,6 +76,7 @@ import Observation
         retry?.cancel()
         retry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            self?.retry = nil
             await self?.resolve()
         }
     }
@@ -86,9 +87,6 @@ import Observation
         retry?.cancel()
         retry = nil
         do {
-            #if AITE_LOCAL_ONLY
-            try select(localKey)
-            #else
             #if DEBUG
             if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
                 ProcessInfo.processInfo.arguments.contains("-isolatedUI") {
@@ -96,6 +94,14 @@ import Observation
                 return
             }
             #endif
+            #if AITE_LOCAL_ONLY
+            try select(localKey)
+            #else
+            if let activeKey, activeKey != localKey,
+               let previous = defaults.data(forKey: "verifiedIdentity"), previous != identity {
+                resetAccount()
+                return
+            }
             let container = cloud ?? CKContainer(identifier: "iCloud.mx.andar.Aite")
             cloud = container
             if session == nil {
@@ -122,6 +128,9 @@ import Observation
             let key = Self.key(owner)
             if let account, account != owner { resetAccount(); return }
             account = owner
+            if activeKey == localKey, let binding = session?.store.journal.binding, binding != key {
+                try select(key)
+            }
             if activeKey == localKey && hasLocalData {
                 if !declined { askingToCombine = true }
                 paused = true
@@ -161,6 +170,10 @@ import Observation
             let verified = try await cloud.userRecordID()
             guard request == token, owner == verified, account == owner else { return }
             let key = Self.key(owner)
+            var binding = local.store.journal
+            guard binding.binding == nil || binding.binding == key else { throw ReplicaError.changedAccount }
+            binding.binding = key
+            try local.store.commit(local.data, journal: binding)
             let destination = try open(key)
             try destination.change { data in
                 let excluded = destination.store.journal.retired

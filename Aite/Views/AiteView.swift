@@ -33,7 +33,7 @@ struct AiteView: View {
 
 struct WorkspaceView: View {
     @Environment(\.scenePhase) private var phase
-    @State private var workspace = Workspace()
+    @Bindable var workspace: Workspace
 
     var body: some View {
         Group {
