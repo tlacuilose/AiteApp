@@ -39,7 +39,16 @@ import Observation
     }
 
     func select(_ key: String) throws {
-        guard key != activeKey else { return }
+        if key == activeKey {
+            if key == localKey, let binding = session?.store.journal.binding,
+               account.map(Self.key) != binding {
+                session = nil
+                activeKey = nil
+                askingToCombine = false
+                throw ReplicaError.changedAccount
+            }
+            return
+        }
         sync?.stop()
         sync = nil
         session = nil
@@ -96,6 +105,7 @@ import Observation
             guard request == token else { return }
             if status == .noAccount || status == .restricted {
                 account = nil
+                askingToCombine = false
                 try select(localKey)
                 paused = true
                 return
@@ -137,10 +147,9 @@ import Observation
         } catch {
             guard request == token else { return }
             // A lookup failure must never become a deletion or an upload.
-            if activeKey != localKey {
-                account = nil
-                do { try select(localKey) } catch { failed = true }
-            }
+            account = nil
+            askingToCombine = false
+            do { try select(localKey) } catch { failed = true }
             failed = session == nil
             retryLater()
         }
@@ -176,6 +185,13 @@ import Observation
             session = destination
             activeKey = key
             await resolve()
-        } catch { retryLater() }
+        } catch {
+            guard request == token else { return }
+            if local.store.journal.binding != nil {
+                account = nil
+                do { try select(localKey) } catch { failed = true }
+            }
+            retryLater()
+        }
     }
 }

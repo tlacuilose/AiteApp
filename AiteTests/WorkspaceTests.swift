@@ -43,3 +43,22 @@ import Testing
         _ = try session.outgoing().record(metadata: nil)
     }
 }
+
+extension WorkspaceTests {
+    @Test func interruptedAdoptionHidesBoundLocalStore() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let workspace = Workspace(directory: directory)
+        try workspace.select("Local")
+        let session = try #require(workspace.session)
+        try session.addSavingItem(description: "Private", monthlyAmount: 20)
+        var journal = session.store.journal
+        journal.binding = Workspace.key(CKRecord.ID(recordName: "owner"))
+        try session.store.commit(session.data, journal: journal)
+        workspace.askingToCombine = true
+        #expect(throws: ReplicaError.self) { try workspace.select("Local") }
+        #expect(workspace.session == nil && !workspace.askingToCombine)
+        #expect(throws: ReplicaError.self) { try workspace.select("Local") }
+        #expect(workspace.session == nil)
+    }
+}
