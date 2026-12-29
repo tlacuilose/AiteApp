@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 final class FakeSavingsServiceForUI: SavingsServiceProtocol {
@@ -14,3 +15,5 @@ final class FakeSavingsServiceForUI: SavingsServiceProtocol {
     func getSavingItems() -> [SavingItem] { savingItems }
     func setSavingItems(_ items: [SavingItem]) throws { savingItems = items }
 }
+
+#endif

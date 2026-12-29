@@ -1,9 +1,11 @@
 import Foundation
 
 final class SavingsViewModel: ObservableObject {
+    #if DEBUG
     private var savingsService: SavingsServiceProtocol?
     private var goalsService: GoalsServiceProtocol?
 
+    #endif
     private(set) var savingsStartDate: Date?
     private(set) var monthlySavings: Double = 0
     private var deductions = 0.0
@@ -11,6 +13,7 @@ final class SavingsViewModel: ObservableObject {
     private(set) var elapsedTimeText = ""
     private(set) var availableSavings: Double = 0
 
+    #if DEBUG
     init(
         savingsService: SavingsServiceProtocol = SavingsService(),
         goalsService: GoalsServiceProtocol = GoalsService()
@@ -20,6 +23,7 @@ final class SavingsViewModel: ObservableObject {
         loadData()
     }
 
+    #endif
     func estimatedCompletionDate(for goal: Goal, reserved: Double = 0) -> Date? {
         guard goal.showsEstimatedCompletionDate else { return nil }
         return fundingDate(for: goal, reserved: reserved)
@@ -59,12 +63,14 @@ final class SavingsViewModel: ObservableObject {
         configure(data, at: date)
     }
 
+    #if DEBUG
     func loadData() {
         guard let savingsService, let goalsService else { return }
         configure(AiteData(goals: goalsService.getAllGoals(), items: savingsService.getSavingItems(),
                            start: savingsService.getSavingsStartDate()), at: Date())
     }
 
+    #endif
     private func configure(_ data: AiteData, at date: Date) {
         savingsStartDate = data.start
         monthlySavings = data.items.reduce(0) { $0 + $1.monthlyAmount }

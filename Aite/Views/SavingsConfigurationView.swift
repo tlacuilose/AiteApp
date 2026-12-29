@@ -1,8 +1,7 @@
 import SwiftUI
 
 struct SavingsConfigurationView: View {
-    @ObservedObject var vm: SavingsConfigurationViewModel
-    let onUpdate: () -> Void
+    let vm: AiteSession
     let onAddItem: () -> Void
     let onEditItem: (SavingItem) -> Void
 
@@ -117,7 +116,6 @@ struct SavingsConfigurationView: View {
     private func perform(_ action: () throws -> Void) {
         do {
             try action()
-            onUpdate()
         } catch {
             errorMessage = error.localizedDescription
             showingError = true
@@ -128,6 +126,6 @@ struct SavingsConfigurationView: View {
 #Preview {
     List {
         SavingsConfigurationView(
-            vm: SavingsConfigurationViewModel(), onUpdate: {}, onAddItem: {}, onEditItem: { _ in })
+            vm: try! AiteSession(store: AiteStore()), onAddItem: {}, onEditItem: { _ in })
     }
 }

@@ -1,3 +1,4 @@
+#if DEBUG
 //
 //  GoalsViewModel.swift
 //  Aite
@@ -94,3 +95,5 @@ class GoalsViewModel: ObservableObject {
         try updateGoal(updatedGoal)
     }
 }
+
+#endif

@@ -35,6 +35,7 @@ enum GoalCodingError: Error, LocalizedError {
     }
 }
 
+#if DEBUG
 class GoalsService: GoalsServiceProtocol {
 
     private let defaults: UserDefaults
@@ -117,3 +118,5 @@ class GoalsService: GoalsServiceProtocol {
         }
     }
 }
+
+#endif

@@ -33,6 +33,7 @@ extension AiteData {
     private(set) var data: AiteData
     private(set) var savings: SavingsViewModel
     private(set) var collection: GardenCollection
+    private let emptyGarden = GardenCollection([])
     @ObservationIgnored var didCommit: (() -> Void)?
     var goals: [Goal] { data.goals }
     var savingItems: [SavingItem] { data.items }
@@ -43,7 +44,7 @@ extension AiteData {
         self.store = store
         data = store.data
         savings = SavingsViewModel(store.data, at: now)
-        collection = GardenCollection([])
+        collection = emptyGarden
         try refresh(at: now)
     }
 
@@ -62,7 +63,9 @@ extension AiteData {
             }
         }
         let rows = GoalRowModel.rows(next.goals, savings: balance, now: now)
-        let garden = GardenCollection(rows.map(\.gardenEntry), snapshot: next.garden)
+        let garden = rows.isEmpty && next.garden == nil
+            ? emptyGarden
+            : GardenCollection(rows.map(\.gardenEntry), snapshot: next.garden ?? emptyGarden.snapshot)
         if next.garden != nil || !rows.isEmpty {
             guard let bytes = garden.snapshot else { throw ReplicaError.incompatible }
             next.garden = bytes

@@ -38,7 +38,7 @@ enum GoalRowLayout {
 }
 
 struct GoalRow: View {
-    @EnvironmentObject private var vm: GoalsViewModel
+    @Environment(AiteSession.self) private var vm
 
     @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     @Environment(\.goalGarden) private var collection
@@ -157,7 +157,7 @@ struct GoalRow: View {
                         if goal.isClaimed {
                             try vm.undoClaimGoal(goal)
                         } else {
-                            try vm.claimGoal(goal, context: progressContext)
+                            try vm.claimGoal(goal)
                         }
                     } catch {
                         errorMessage = error.localizedDescription
@@ -242,6 +242,6 @@ private struct GoalClaimControl: View {
                             availableSavings: 20, startDate: nil, now: Date()),
             onEdit: {}
         )
-        .environmentObject(GoalsViewModel(goalsService: FakeGoalsServiceForUI()))
+        .environment(try! AiteSession(store: AiteStore()))
     }
 }

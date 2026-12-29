@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 final class SavingsConfigurationViewModel: ObservableObject {
@@ -56,3 +57,5 @@ final class SavingsConfigurationViewModel: ObservableObject {
         savingItems = updated
     }
 }
+
+#endif

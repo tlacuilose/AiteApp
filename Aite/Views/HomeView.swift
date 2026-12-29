@@ -2,16 +2,15 @@ import CanopyKit
 import SwiftUI
 
 struct HomeView: View {
-    @EnvironmentObject private var goals: GoalsViewModel
-    @EnvironmentObject private var savings: SavingsViewModel
+    @Environment(AiteSession.self) private var goals
+    private var savings: SavingsViewModel { goals.savings }
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
-    @AppStorage("gardenCollection") private var snapshot: Data?
-    @AppStorage("gardenPlantingOrder") private var legacyOrder = Data()
+    @State private var failure: String?
     @State private var visibility = GoalVisibility()
     @State private var order = GoalOrder.earliest
     @State private var lift: GoalLift?
@@ -23,8 +22,7 @@ struct HomeView: View {
 
     var body: some View {
         let goalRows = GoalRowModel.rows(goals.goals, savings: savings, now: savings.balanceDate)
-        let collection = GardenCollection(
-            goalRows.map(\.gardenEntry), snapshot: snapshot, legacyOrder: legacyOrder)
+        let collection = goals.collection
         let nextCompletion = goalRows.compactMap(\.pendingCompletion).min()
         let nextUpdate = scenePhase == .active
             ? savings.nextUpdate(currencyUnit: currencyUnit, deadline: nextCompletion) : nil
@@ -99,9 +97,9 @@ struct HomeView: View {
             }
         }
         .environment(\.goalGarden, collection)
-        .onChange(of: collection.snapshot, initial: true) { _, updated in
-            if let updated, updated != snapshot { snapshot = updated }
-        }
+        .alert("Error", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("Ok", role: .cancel) {}
+        } message: { Text(failure ?? "") }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { lift = nil }
         }
@@ -111,13 +109,13 @@ struct HomeView: View {
                 try await Task.sleep(for: .seconds(max(0, nextUpdate.timeIntervalSinceNow)))
                 try Task.checkCancellation()
             } catch { return }
-            savings.update(at: Date())
+            do { try goals.refresh() } catch { failure = error.localizedDescription }
         }
         .sheet(item: $editor) { destination in
             GoalEditorView(goal: destination.item, goals: goals.goals) { goal, detachHead in
                 switch destination {
                 case .add: try goals.addGoal(goal)
-                case .edit: try goals.updateGoal(goal, detachHead: detachHead)
+                case .edit(let original): try goals.updateGoal(goal, original: original, detachHead: detachHead)
                 }
             }
         }
@@ -276,5 +274,5 @@ private extension View {
 }
 
 #Preview {
-    AiteView()
+    AiteView(session: try! AiteSession(store: AiteStore()))
 }

@@ -65,24 +65,24 @@ struct AiteApp: App {
         WindowGroup {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-testEstimates") {
-                AiteView(goalsService: GoalsService(defaults: Self.estimateDefaults),
+                FixtureView(goalsService: GoalsService(defaults: Self.estimateDefaults),
                          savingsService: FakeSavingsServiceForUI(
                             savingsStartDate: ProcessInfo.processInfo.arguments.contains("-noStart")
                                 ? nil : Date().addingTimeInterval(-30 * 86_400),
                             savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
                     .defaultAppStorage(Self.estimateDefaults)
             } else if ProcessInfo.processInfo.arguments.contains("-testLiveSavings") {
-                AiteView(goalsService: FakeGoalsServiceForUI(), savingsService: FakeSavingsServiceForUI(
+                FixtureView(goalsService: FakeGoalsServiceForUI(), savingsService: FakeSavingsServiceForUI(
                     savingsStartDate: Date(),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth)]))
                     .defaultAppStorage(Self.liveSavingsDefaults)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalSequence") {
-                AiteView(goalsService: FakeGoalsServiceForUI(goals: Self.sequenceGoals), savingsService: FakeSavingsServiceForUI(
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: Self.sequenceGoals), savingsService: FakeSavingsServiceForUI(
                     savingsStartDate: Date().addingTimeInterval(-86_400),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalSequenceTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalOrder") {
-                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Tent", target: .money(100)),
                     Goal(name: "Kayak", target: .money(200), showsEstimatedCompletionDate: true),
                     Goal(name: "Map", target: .money(20))
@@ -92,7 +92,7 @@ struct AiteApp: App {
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalOrderTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testLiveGoalFilter") {
                 // The money and timeframe targets finish together 15 seconds after launch.
-                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Tent", target: .money(100)),
                     Goal(name: "Trip", target: .timeframe(days: 1))
                 ]), savingsService: FakeSavingsServiceForUI(
@@ -100,7 +100,7 @@ struct AiteApp: App {
                     savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth / 864)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.LiveGoalFilterTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testClaimOrder") {
-                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Tent", target: .money(100)),
                     Goal(name: "Pack", target: .money(50)),
                     Goal(name: "Map", target: .money(20))
@@ -109,7 +109,7 @@ struct AiteApp: App {
                     savingItems: [SavingItem(description: "Work", monthlyAmount: 1000 * Utils.secondsInMonth / 86_400)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.ClaimOrderTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testMixedDrag") {
-                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Map", target: .money(40)),
                     Goal(name: "Tent", target: .money(20), isClaimed: true),
                     Goal(name: "Pack", target: .money(80)),
@@ -131,19 +131,19 @@ struct AiteApp: App {
                     hike, Goal(name: "Trip", target: .timeframe(days: 4))
                 ]
                 let onlyHistory = ProcessInfo.processInfo.arguments.contains("-historyOnly")
-                AiteView(goalsService: FakeGoalsServiceForUI(goals: onlyHistory ? history : mixed),
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: onlyHistory ? history : mixed),
                          savingsService: FakeSavingsServiceForUI(
                             savingsStartDate: Date().addingTimeInterval(-2 * 86_400),
                             savingItems: [SavingItem(description: "Work", monthlyAmount: 2500)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalVisibilityTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testPond") {
-                AiteView(goalsService: GoalsService(defaults: Self.pondDefaults),
+                FixtureView(goalsService: GoalsService(defaults: Self.pondDefaults),
                          savingsService: FakeSavingsServiceForUI(
                             savingsStartDate: Date().addingTimeInterval(-12 * 86_400),
                             savingItems: [SavingItem(description: "Work", monthlyAmount: 300)]))
                     .defaultAppStorage(Self.pondDefaults)
             } else if ProcessInfo.processInfo.arguments.contains("-testGardenPlacement") {
-                AiteView(goalsService: FakeGoalsServiceForUI(goals: [
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Trip", target: .money(100)),
                     Goal(name: "Week", target: .timeframe(days: 7)),
                     Goal(name: "Bike", target: .money(50), isCredit: true),
@@ -154,14 +154,14 @@ struct AiteApp: App {
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GardenPlacementTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalScrolling") {
                 let claimed = ProcessInfo.processInfo.arguments.contains("-testGardenPaging")
-                AiteView(goalsService: FakeGoalsServiceForUI(scrollableGoalCount: 14, claimed: claimed),
+                FixtureView(goalsService: FakeGoalsServiceForUI(scrollableGoalCount: 14, claimed: claimed),
                          savingsService: FakeSavingsServiceForUI())
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalScrollingTests")!)
             } else {
-                AiteView()
+                WorkspaceView()
             }
             #else
-            AiteView()
+            WorkspaceView()
             #endif
         }
     }

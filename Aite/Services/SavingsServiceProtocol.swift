@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 protocol SavingsServiceProtocol {
@@ -6,3 +7,5 @@ protocol SavingsServiceProtocol {
     func getSavingItems() -> [SavingItem]
     func setSavingItems(_ items: [SavingItem]) throws
 }
+
+#endif

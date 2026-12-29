@@ -3,6 +3,14 @@ import Testing
 @testable import Aite
 
 @MainActor struct AiteSessionTests {
+    @Test func emptyGardenDoesNotChangeOrQueueAnUpload() throws {
+        let session = try AiteSession(store: AiteStore())
+        let initial = session.collection.snapshot
+        try session.refresh(at: Date().addingTimeInterval(60))
+        #expect(session.collection.snapshot == initial)
+        #expect(!session.store.journal.pending && session.data.garden == nil)
+    }
+
     @Test func conflictingAmountCannotOverwriteNewerValue() throws {
         let session = try AiteSession(store: AiteStore())
         try session.addSavingItem(description: "Work", monthlyAmount: 100)

@@ -1,58 +1,85 @@
-//
-//  AiteView.swift
-//  Aite
-//
-//  Created by Jose Tlacuilo on 15/12/26.
-//
-
 import SwiftUI
+import CanopyKit
 
 struct AiteView: View {
-    @StateObject private var goals: GoalsViewModel
-    @StateObject private var savings: SavingsViewModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingSettings = false
-    private let savingsService: SavingsServiceProtocol
-
-    init(
-        goalsService: GoalsServiceProtocol = GoalsService(),
-        savingsService: SavingsServiceProtocol = SavingsService()
-    ) {
-        self.savingsService = savingsService
-        let savingsViewModel = SavingsViewModel(
-            savingsService: savingsService, goalsService: goalsService)
-        _savings = StateObject(wrappedValue: savingsViewModel)
-        _goals = StateObject(wrappedValue: GoalsViewModel(
-            goalsService: goalsService,
-            onGoalsChanged: { [weak savingsViewModel] in savingsViewModel?.loadData() }
-        ))
-    }
+    @State private var failure: String?
+    let session: AiteSession
 
     var body: some View {
         HomeView(openSettings: { showingSettings = true })
-            .environmentObject(goals)
-            .environmentObject(savings)
-            .sheet(isPresented: $showingSettings, onDismiss: {
-                savings.update(at: Date())
-            }) {
-                SettingsView(
-                    savingsService: savingsService,
-                    onUpdate: { savings.loadData() },
-                    onDone: { showingSettings = false }
-                )
-                .presentationDragIndicator(.visible)
+            .environment(session)
+            .sheet(isPresented: $showingSettings, onDismiss: refresh) {
+                SettingsView(configuration: session, onDone: { showingSettings = false })
+                    .presentationDragIndicator(.visible)
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    goals.loadData()
-                    savings.loadData()
-                }
+                if phase == .active { refresh() }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-                if scenePhase == .active { savings.update(at: Date()) }
+                if scenePhase == .active { refresh() }
             }
+            .alert("Error", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("Ok", role: .cancel) {}
+            } message: { Text(failure ?? "") }
+    }
+
+    private func refresh() {
+        do { try session.refresh() } catch { failure = error.localizedDescription }
     }
 }
+
+struct WorkspaceView: View {
+    @State private var session: AiteSession?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let session { AiteView(session: session) }
+            else if failed { ContentUnavailableView("Error", systemImage: "externaldrive.badge.exclamationmark") }
+            else { ProgressView() }
+        }
+        .task {
+            guard session == nil else { return }
+            do {
+                let directory = URL.applicationSupportDirectory
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let store = try AiteStore(url: directory.appending(path: "Aite.store"))
+                session = try AiteSession(store: store)
+            } catch { failed = true }
+        }
+    }
+}
+
+#if DEBUG
+struct FixtureView: View {
+    @State private var session: AiteSession?
+    let goalsService: GoalsServiceProtocol
+    let savingsService: SavingsServiceProtocol
+
+    var body: some View {
+        Group {
+            if let session { AiteView(session: session) } else { ProgressView() }
+        }
+        .onAppear {
+            guard session == nil else { return }
+            let store = try! AiteStore()
+            var state = AiteData(goals: goalsService.getAllGoals(), items: savingsService.getSavingItems(),
+                                 start: savingsService.getSavingsStartDate())
+            if ProcessInfo.processInfo.arguments.contains("-testPond") {
+                let balance = SavingsViewModel(state, at: Date())
+                let rows = GoalRowModel.rows(state.goals, savings: balance, now: balance.balanceDate)
+                state.garden = GardenCollection(rows.map(\.gardenEntry), legacyOrder: Data()).snapshot
+            }
+            try! store.commit(state, journal: Journal())
+            let fixture = try! AiteSession(store: store)
+            fixture.didCommit = { try! goalsService.saveGoals(store.data.goals) }
+            session = fixture
+        }
+    }
+}
+#endif
 
 struct ScreenHeader<Action: View>: View {
     let title: Text
