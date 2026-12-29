@@ -1,6 +1,56 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "iCloud sync is paused. Changes are saved on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización con iCloud está en pausa. Los cambios se guardan en este dispositivo."
+          }
+        }
+      }
+    },
+    "This device has local goals or savings. Sync them with the current iCloud account?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay metas o ahorros locales en este dispositivo. ¿Quieres sincronizarlos con la cuenta de iCloud actual?"
+          }
+        }
+      }
+    },
+    "Sync with iCloud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar con iCloud"
+          }
+        }
+      }
+    },
+    "Keep on This Device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservar en este dispositivo"
+          }
+        }
+      }
+    },
+    "Sync this device’s data with iCloud?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sincronizar los datos de este dispositivo con iCloud?"
+          }
+        }
+      }
+    },
     "" : {
       "localizations" : {
         "es" : {

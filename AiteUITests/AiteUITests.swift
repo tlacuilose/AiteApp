@@ -25,7 +25,7 @@ final class AiteUITests: XCTestCase {
     @MainActor
     func testMoneyFields() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         for goal in [true, false] {
             if !goal {
@@ -65,7 +65,7 @@ final class AiteUITests: XCTestCase {
     @MainActor
     func testEuroAmount() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
         app.buttons["Añadir meta"].tap()
         let field = app.textFields["Cantidad objetivo"]
@@ -87,7 +87,7 @@ final class AiteUITests: XCTestCase {
     @MainActor
     func testClaimAfterOnlyForMoney() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         app.buttons["Add Goal"].tap()
         let follows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Claim after")).firstMatch
@@ -195,7 +195,7 @@ final class AiteUITests: XCTestCase {
 
     func testGardenLayout() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let garden = app.descendants(matching: .any)["goalGarden"].firstMatch
         XCTAssertTrue(garden.waitForExistence(timeout: 5))
@@ -228,7 +228,7 @@ final class AiteUITests: XCTestCase {
     @MainActor
     func testSlowSwipeOnGoalScrollsOnlyTheList() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-testGoalScrolling"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-testGoalScrolling"]
         app.launch()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Test-2,")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
@@ -246,7 +246,7 @@ final class AiteUITests: XCTestCase {
     @MainActor
     func testWaterEffectPersists() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-testLiveSavings"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-testLiveSavings"]
         let toggle = app.switches["goalWaterToggle"].firstMatch
         func capture(_ name: String) {
             let shot = XCTAttachment(screenshot: app.screenshot())
@@ -285,7 +285,7 @@ final class AiteUITests: XCTestCase {
     @MainActor
     func testSettingsRoundTrip() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Savings"].waitForExistence(timeout: 5))
@@ -333,7 +333,7 @@ final class AiteUITests: XCTestCase {
     @MainActor
     func testLiveSavings() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-testLiveSavings"]
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-testLiveSavings"]
         app.launch()
         let amount = app.staticTexts["Available Savings"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))

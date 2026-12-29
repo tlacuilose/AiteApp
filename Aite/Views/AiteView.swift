@@ -1,4 +1,5 @@
 import SwiftUI
+import CloudKit
 import CanopyKit
 
 struct AiteView: View {
@@ -31,25 +32,37 @@ struct AiteView: View {
 }
 
 struct WorkspaceView: View {
-    @State private var session: AiteSession?
-    @State private var failed = false
+    @Environment(\.scenePhase) private var phase
+    @State private var workspace = Workspace()
 
     var body: some View {
         Group {
-            if let session { AiteView(session: session) }
-            else if failed { ContentUnavailableView("Error", systemImage: "externaldrive.badge.exclamationmark") }
-            else { ProgressView() }
+            if let session = workspace.session {
+                AiteView(session: session)
+                    .id(ObjectIdentifier(session))
+                    .environment(\.syncPaused, workspace.paused)
+            } else if workspace.failed {
+                ContentUnavailableView("Error", systemImage: "externaldrive.badge.exclamationmark")
+            } else { ProgressView() }
         }
-        .task {
-            guard session == nil else { return }
-            do {
-                let directory = URL.applicationSupportDirectory
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                let store = try AiteStore(url: directory.appending(path: "Aite.store"))
-                session = try AiteSession(store: store)
-            } catch { failed = true }
+        .task { await workspace.resolve() }
+        .onChange(of: phase) { _, value in
+            if value == .active { Task { await workspace.resolve() } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
+            workspace.resetAccount()
+        }
+        .alert("Sync this device’s data with iCloud?", isPresented: $workspace.askingToCombine) {
+            Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
+            Button("Sync with iCloud") { Task { await workspace.combine() } }
+        } message: {
+            Text("This device has local goals or savings. Sync them with the current iCloud account?")
         }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var syncPaused = false
 }
 
 #if DEBUG
