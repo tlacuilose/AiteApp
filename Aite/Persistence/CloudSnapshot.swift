@@ -17,6 +17,8 @@ struct CloudSnapshot: Codable, Equatable, Sendable {
     var format = 1
     var epoch = UUID()
     var revision: Int64 = 0
+    var writeID = UUID()
+    var receipts = Set<UUID>()
     var data = AiteData()
     var retired = Set<UUID>()
     var generations: [UUID: UUID] = [:]
