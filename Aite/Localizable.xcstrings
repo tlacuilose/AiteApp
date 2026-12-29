@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Your saved data couldn’t be opened. If a transfer was interrupted, use the original iCloud account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron abrir tus datos guardados. Si se interrumpió una transferencia, usa la cuenta de iCloud original."
+          }
+        }
+      }
+    },
+    "Retry" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        }
+      }
+    },
     "Delete goals and saving items in Aite. While sync is on, deletions also sync. Deleting the app removes local data. Manage stored iCloud data and backups in your Apple Account settings." : {
       "localizations" : {
         "es" : {

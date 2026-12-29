@@ -43,7 +43,17 @@ struct WorkspaceView: View {
                     .id(ObjectIdentifier(session))
                     .environment(workspace)
             } else if workspace.failed {
-                ContentUnavailableView("Error", systemImage: "externaldrive.badge.exclamationmark")
+                ContentUnavailableView {
+                    Label("Error", systemImage: "externaldrive.badge.exclamationmark")
+                } description: {
+                    Text("Your saved data couldn’t be opened. If a transfer was interrupted, use the original iCloud account.")
+                } actions: {
+                    if workspace.enabled {
+                        Button("Retry") { Task { await workspace.resolve() } }
+                    } else if workspace.supported {
+                        Button("Sync with iCloud") { Task { await workspace.enable() } }
+                    }
+                }
             } else { ProgressView() }
         }
         .task { await workspace.resolve() }
@@ -76,7 +86,7 @@ struct WorkspaceView: View {
 #if DEBUG
 struct FixtureView: View {
     @State private var session: AiteSession?
-    @State private var workspace = Workspace()
+    @State private var workspace = Workspace(fixture: true)
     let goalsService: GoalsServiceProtocol
     let savingsService: SavingsServiceProtocol
 

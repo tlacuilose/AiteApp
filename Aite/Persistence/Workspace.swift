@@ -17,6 +17,11 @@ import UIKit
     private var request = UUID()
     private var retry: Task<Void, Never>?
     private let defaults: UserDefaults
+    private let fixture: Bool
+    private let isolated: Bool
+    #if DEBUG
+    var verifyTestAccount: (() async throws -> CKRecord.ID)?
+    #endif
     private let choiceKey = "Aite.iCloudChoice.v1"
     private(set) var enabled = false
     private(set) var connecting = false
@@ -51,6 +56,7 @@ import UIKit
     func disable() {
         request = UUID()
         connecting = false
+        offer = false
         askingToCombine = false
         retry?.cancel()
         retry = nil
@@ -66,6 +72,7 @@ import UIKit
 
     func enable() async {
         guard supported, !connecting, !enabled else { return }
+        remember(false, key: retained)
         connecting = true
         defer { connecting = false }
         await resolve(explicit: true)
@@ -75,10 +82,19 @@ import UIKit
     private var cloud: CKContainer?
     private var hasLocalData: Bool { session?.data != AiteData() }
 
-    init(directory: URL = .applicationSupportDirectory, defaults: UserDefaults = .standard) {
+    init(directory: URL = .applicationSupportDirectory, defaults: UserDefaults? = nil, fixture: Bool = false) {
+        self.fixture = fixture
+        #if DEBUG
+        isolated = fixture || (defaults == nil && (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+                    ProcessInfo.processInfo.arguments.contains("-isolatedUI") ||
+                    ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"))
+        #else
+        isolated = false
+        #endif
+        let defaults = defaults ?? (isolated ? UserDefaults(suiteName: UUID().uuidString)! : .standard)
         self.defaults = defaults
         self.directory = directory
-        if let raw = defaults.string(forKey: choiceKey) {
+        if !isolated, let raw = defaults.string(forKey: choiceKey) {
             let parts = raw.split(separator: "/")
             if parts.count == 2, parts[1] == "Local" || (parts[1].count == 64 && parts[1].allSatisfy(\.isHexDigit)) {
                 retained = String(parts[1])
@@ -146,7 +162,21 @@ import UIKit
         }
     }
 
-    func resolve(explicit: Bool = false) async {
+    private func verifiedOwner() async throws -> CKRecord.ID? {
+        #if DEBUG
+        if let verifyTestAccount { return try await verifyTestAccount() }
+        #endif
+        let container = cloud ?? CKContainer(identifier: "iCloud.mx.andar.Aite")
+        cloud = container
+        let status = try await container.accountStatus()
+        if status == .noAccount || status == .restricted { return nil }
+        guard status == .available, enabled || connecting else { throw ReplicaError.changedAccount }
+        return try await container.userRecordID()
+    }
+
+    func resolve() async { await resolve(explicit: false) }
+
+    private func resolve(explicit: Bool) async {
         guard !connecting || explicit else { return }
         let token = UUID()
         request = token
@@ -154,8 +184,8 @@ import UIKit
         retry = nil
         do {
             #if DEBUG
-            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
-                ProcessInfo.processInfo.arguments.contains("-isolatedUI") {
+            if isolated {
+                if explicit { unavailable = true }
                 if session == nil { session = try AiteSession(store: AiteStore()) }
                 return
             }
@@ -167,11 +197,9 @@ import UIKit
             #if AITE_LOCAL_ONLY
             try select(localKey)
             #else
-            let container = cloud ?? CKContainer(identifier: "iCloud.mx.andar.Aite")
-            cloud = container
-            let status = try await container.accountStatus()
+            let verified = try await verifiedOwner()
             guard request == token else { return }
-            if status == .noAccount || status == .restricted {
+            guard let owner = verified else {
                 if explicit { unavailable = true; return }
                 account = nil
                 askingToCombine = false
@@ -179,9 +207,6 @@ import UIKit
                 paused = true
                 return
             }
-            guard status == .available else { throw ReplicaError.changedAccount }
-            let owner = try await container.userRecordID()
-            guard request == token else { return }
             let key = Self.key(owner)
             if let approvedOwner, approvedOwner != key { resetAccount(); return }
             if explicit && retained != localKey && retained != key {
@@ -191,24 +216,18 @@ import UIKit
             if let account, account != owner { resetAccount(); return }
             if explicit { remember(true, key: key) }
             account = owner
-            if session == nil {
-                let local = try open(localKey)
-                if local.data != AiteData() && (local.store.journal.binding == nil || local.store.journal.binding == key) {
-                    session = local
-                    activeKey = localKey
-                }
-            }
+            try prepareLocalData(for: key)
             if activeKey == localKey, let binding = session?.store.journal.binding, binding != key {
                 try select(key)
             }
             if activeKey == localKey && hasLocalData {
                 paused = true
-                if explicit { await combine() }
-                else { askingToCombine = true }
-                return
+                guard explicit, let local = session else { askingToCombine = true; return }
+                try finishAdoption(from: local, into: key)
             }
             try select(key)
-            guard let session, sync == nil, enabled else { return }
+            paused = false
+            guard let session, sync == nil, enabled, let container = cloud else { return }
             UIApplication.shared.registerForRemoteNotifications()
             registered = true
             let transport = PrivateSync(session: session, container: container, owner: owner)
@@ -219,12 +238,12 @@ import UIKit
                 self.sync = nil
                 self.retryLater()
             }
-            paused = false
             await transport.start()
             #endif
         } catch {
             guard request == token else { return }
             if explicit && !enabled { unavailable = true; return }
+            if !enabled { failed = true; return }
             // A lookup failure must never become a deletion or an upload.
             account = nil
             askingToCombine = false
@@ -239,29 +258,14 @@ import UIKit
     }
 
     func combine() async {
-        guard enabled, let owner = account, let cloud, let local = session, activeKey == localKey else { return }
+        guard enabled, let owner = account, let local = session, activeKey == localKey else { return }
         let token = request
         do {
-            let verified = try await cloud.userRecordID()
-            guard request == token, owner == verified, account == owner else { return }
+            let verified = try await verifiedOwner()
+            guard request == token else { return }
+            guard owner == verified, account == owner else { resetAccount(); return }
             let key = Self.key(owner)
-            var binding = local.store.journal
-            guard binding.binding == nil || binding.binding == key else { throw ReplicaError.changedAccount }
-            binding.binding = key
-            let destination = try open(key)
-            try local.store.commit(local.data, journal: binding)
-            try destination.change { data in
-                let excluded = destination.store.journal.retired
-                let ids = Set(data.goals.map(\.id) + data.items.map(\.id)).union(excluded)
-                data.goals += local.goals.filter { !ids.contains($0.id) }
-                data.items += local.savingItems.filter { !ids.contains($0.id) }
-                if data.start == nil { data.start = local.data.start }
-                if data.garden == nil { data.garden = local.data.garden }
-            }
-            // Clear only after the account-scoped store is durable.
-            try local.store.commit(AiteData(), journal: Journal())
-            session = destination
-            activeKey = key
+            try finishAdoption(from: local, into: key)
             await resolve(explicit: connecting)
         } catch {
             guard request == token else { return }
@@ -271,5 +275,42 @@ import UIKit
             }
             retryLater()
         }
+    }
+
+    private func prepareLocalData(for key: String) throws {
+        guard session == nil else { return }
+        let local = try open(localKey)
+        if let binding = local.store.journal.binding {
+            // Resume a previously authorized transfer before exposing its source
+            // to edits. If already copied, stable identities make this a no-op.
+            if binding == key { try finishAdoption(from: local, into: key) }
+        } else if local.data != AiteData() {
+            session = local
+            activeKey = localKey
+        }
+    }
+
+    private func finishAdoption(from local: AiteSession, into key: String) throws {
+        guard enabled, approvedOwner == key, account.map(Self.key) == key else {
+            throw ReplicaError.changedAccount
+        }
+        var binding = local.store.journal
+        guard binding.binding == nil || binding.binding == key else { throw ReplicaError.changedAccount }
+        binding.binding = key
+        let destination = try open(key)
+        try local.store.commit(local.data, journal: binding)
+        try destination.change { data in
+            let excluded = destination.store.journal.retired
+            let ids = Set(data.goals.map(\.id) + data.items.map(\.id)).union(excluded)
+            data.goals += local.goals.filter { !ids.contains($0.id) }
+            data.items += local.savingItems.filter { !ids.contains($0.id) }
+            if data.start == nil { data.start = local.data.start }
+            if data.garden == nil { data.garden = local.data.garden }
+        }
+        // Clear only after the account-scoped store is durable.
+        try local.store.commit(AiteData(), journal: Journal())
+        session = destination
+        activeKey = key
+        failed = false
     }
 }

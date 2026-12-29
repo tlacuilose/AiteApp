@@ -24,7 +24,6 @@ struct SettingsView: View {
                     onEditItem: { editor = .edit($0) }
                 )
 
-
                 Section {
                     Toggle("Water Effect", isOn: $goalWaterEnabled)
                         .accessibilityIdentifier("goalWaterToggle")
