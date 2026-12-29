@@ -91,3 +91,22 @@ extension ReplicationTests {
         #expect(session.store.journal.pending)
     }
 }
+
+extension ReplicationTests {
+    @Test func reclaimedNewTargetDoesNotInheritOldCoverage() throws {
+        let session = try AiteSession(store: AiteStore())
+        let goal = Goal(name: "A", target: .money(10), isClaimed: true)
+        let item = SavingItem(description: "W", monthlyAmount: 100)
+        var server = CloudSnapshot(data: AiteData(goals: [goal], items: [item],
+                                                start: Date().addingTimeInterval(-Utils.secondsInMonth)))
+        try session.receive(server, metadata: Data())
+        try session.updateGoal(Goal(id: goal.id, name: "A", target: .money(180)), original: goal, detachHead: false)
+        try session.updateSavingItem(original: item, description: "W", monthlyAmount: 200)
+        try session.claimGoal(session.goals[0])
+        #expect(session.goals[0].isClaimed)
+        server.revision += 1
+        server.data.items[0].monthlyAmount = 120
+        try session.receive(server, metadata: Data())
+        #expect(!session.goals[0].isClaimed)
+    }
+}

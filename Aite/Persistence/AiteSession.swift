@@ -71,8 +71,12 @@ extension AiteData {
             next.garden = bytes
         }
         var journal = checkpoint
-        let previousClaims = Set(data.goals.filter(\.isClaimed).map(\.id))
-        let acceptedClaims = Set((journal.base?.data.goals ?? []).filter(\.isClaimed).map(\.id))
+        let previousClaims = Set(data.goals.filter {
+            $0.isClaimed && store.journal.generations[$0.id] == journal.generations[$0.id]
+        }.map(\.id))
+        let acceptedClaims = Set((journal.base?.data.goals ?? []).filter {
+            $0.isClaimed && journal.base?.generations[$0.id] == journal.generations[$0.id]
+        }.map(\.id))
         let outstanding = Set(next.goals.filter(\.isClaimed).map(\.id)).subtracting(acceptedClaims)
         journal.claims = journal.claims.filter { outstanding.contains($0.key) }
         for id in outstanding.subtracting(previousClaims) {
