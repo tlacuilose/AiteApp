@@ -9,7 +9,22 @@ import UIKit
 @MainActor @Observable final class Workspace {
     private(set) var session: AiteSession?
     private(set) var failed = false
-    private(set) var paused = false
+    private(set) var paused = false {
+        didSet { if !paused { syncProblem = nil } }
+    }
+    enum SyncProblem { case oversized, missing, quota, unreadable }
+    private(set) var syncProblem: SyncProblem?
+
+    func handleSyncFailure(_ error: Error) {
+        paused = true
+        switch error {
+        case ReplicaError.tooLarge: syncProblem = .oversized
+        case ReplicaError.missingRecord: syncProblem = .missing
+        case ReplicaError.incompatible, ReplicaError.invalid: syncProblem = .unreadable
+        case let error as CKError where error.code == .quotaExceeded: syncProblem = .quota
+        default: retryLater()
+        }
+    }
     var askingToCombine = false
     private var activeKey: String?
     private var account: CKRecord.ID?
@@ -25,6 +40,7 @@ import UIKit
     private let choiceKey = "Aite.iCloudChoice.v1"
     private(set) var enabled = false
     private(set) var connecting = false
+    var settingsPresented = false
     var unavailable = false
     var offer = false
     private var retained = "Local"
@@ -242,10 +258,10 @@ import UIKit
             let transport = PrivateSync(session: session, container: container, owner: owner)
             sync = transport
             transport.accountChanged = { [weak self] in self?.resetAccount() }
-            transport.failed = { [weak self, weak transport] _ in
+            transport.failed = { [weak self, weak transport] error in
                 guard let self, self.sync === transport else { return }
                 self.sync = nil
-                self.retryLater()
+                self.handleSyncFailure(error)
             }
             await transport.start()
             #endif

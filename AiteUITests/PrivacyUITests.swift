@@ -12,6 +12,10 @@ import XCTest
             let settings = app.buttons["gearshape"].firstMatch
             XCTAssertTrue(settings.waitForExistence(timeout: 8))
             settings.tap()
+            let explanation = app.staticTexts["savingsExplanation"].firstMatch
+            XCTAssertTrue(explanation.waitForExistence(timeout: 4))
+            XCTAssertTrue(explanation.label.contains(spanish ? "30,44" : "30.44"))
+            XCTAssertTrue(explanation.isHittable)
             let toggle = app.switches["cloudSync"].firstMatch
             if !toggle.waitForExistence(timeout: 2) || !toggle.isHittable { app.swipeUp() }
             XCTAssertEqual(toggle.value as? String, "0")
@@ -24,6 +28,11 @@ import XCTest
             if !policy.isHittable { app.swipeUp() }
             policy.tap()
             XCTAssertTrue(app.navigationBars[spanish ? "Política de privacidad" : "Privacy Policy"].waitForExistence(timeout: 4))
+            app.swipeUp()
+            let support = app.descendants(matching: .any)["supportEmail"].firstMatch
+            XCTAssertTrue(support.waitForExistence(timeout: 3))
+            XCTAssertEqual(support.label, "cuentas.andar@outlook.com")
+            XCTAssertTrue(support.isHittable)
             app.terminate()
         }
     }

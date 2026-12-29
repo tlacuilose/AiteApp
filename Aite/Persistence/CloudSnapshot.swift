@@ -59,9 +59,16 @@ struct CloudSnapshot: Codable, Equatable, Sendable {
         guard record.recordID == id, record.recordType == "AiteState",
               let bytes = record.encryptedValues["payload"] as? Data
         else { throw ReplicaError.invalid }
-        let snapshot = try PropertyListDecoder().decode(Self.self, from: bytes)
-        try snapshot.validate()
-        return snapshot
+        do {
+            let snapshot = try PropertyListDecoder().decode(Self.self, from: bytes)
+            try snapshot.validate()
+            return snapshot
+        } catch let error as ReplicaError {
+            throw error
+        } catch {
+            // Retrying the same malformed payload cannot repair it.
+            throw ReplicaError.invalid
+        }
     }
 
     static func metadata(_ record: CKRecord) -> Data {

@@ -13,10 +13,36 @@ struct PrivacyView: View {
                 Text("Turn off sync in Settings to keep future changes on this device. Turning it off leaves the existing iCloud copy in place. Device backups may still include app data.")
             }
             Section("Removing data") {
-                Text("Delete goals and saving items in Aite. While sync is on, deletions also sync. Deleting the app removes local data. Manage stored iCloud data and backups in your Apple Account settings.")
+                Text("Aite keeps data locally until you delete it or delete the app. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.")
             }
+            SupportSection()
         }
         .navigationTitle("Privacy Policy")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct SupportSection: View {
+    private let email = "cuentas.andar@outlook.com"
+
+    var body: some View {
+        Section {
+            Link(destination: URL(string: "mailto:\(email)")!) {
+                Text(verbatim: email)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("supportEmail")
+            .contextMenu {
+                Button {
+                    UIPasteboard.general.string = email
+                } label: {
+                    Label("Copy Email Address", systemImage: "doc.on.doc")
+                }
+            }
+        } header: {
+            Text("Support")
+        } footer: {
+            Text("Support email is optional. Only what you send and your email address reach support. We use them to answer your request. Don’t include personal savings details. To request deletion of your correspondence, email us.")
+        }
     }
 }

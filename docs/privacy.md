@@ -14,7 +14,11 @@ Turn off sync in Settings to keep future changes on this device. Turning it off 
 
 ## Removing data
 
-Delete goals and saving items in Aite. While sync is on, deletions also sync. Deleting the app removes local data. Manage stored iCloud data and backups in your Apple Account settings.
+Aite keeps data locally until you delete it or delete the app. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.
+
+## Support
+
+Support email is optional. Only what you send and your email address reach support. We use them to answer your request. Don’t include personal savings details. To request deletion of your correspondence, email us. [cuentas.andar@outlook.com](mailto:cuentas.andar@outlook.com)
 
 # Aite · Política de privacidad
 
@@ -28,8 +32,12 @@ Si activas la sincronización, Aite guarda tus metas, ahorros, reclamos y jardí
 
 ## Tus opciones
 
-Desactiva la sincronización en Configuración para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app.
+Desactiva la sincronización en Ajustes para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app.
 
 ## Eliminar datos
 
-Elimina las metas y los conceptos de ahorro en Aite. Si la sincronización está activa, las eliminaciones también se sincronizan. Al eliminar la app se borran los datos locales. Administra los datos y respaldos de iCloud en la configuración de tu cuenta de Apple.
+Aite conserva los datos locales hasta que los elimines o borres la app. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple.
+
+## Soporte
+
+El correo de soporte es opcional. Solo recibimos tu dirección y lo que envías. Usamos esos datos para responder a tu solicitud. No incluyas datos personales de tus ahorros. Puedes solicitar por correo que eliminemos tu correspondencia. [cuentas.andar@outlook.com](mailto:cuentas.andar@outlook.com)
