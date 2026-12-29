@@ -73,6 +73,7 @@ import UIKit
     func enable() async {
         guard supported, !connecting, !enabled else { return }
         remember(false, key: retained)
+        unavailable = false
         connecting = true
         defer { connecting = false }
         await resolve(explicit: true)
@@ -141,7 +142,10 @@ import UIKit
     }
 
     func resetAccount() {
-        guard enabled || connecting else { return }
+        guard enabled else {
+            if connecting { disable() }
+            return
+        }
         let wasLocal = activeKey == localKey
         disable()
         remember(false, key: localKey)
@@ -214,9 +218,14 @@ import UIKit
                 return
             }
             if let account, account != owner { resetAccount(); return }
+            let recovery = session == nil ? try open(localKey) : nil
+            if let binding = recovery?.store.journal.binding, binding != key {
+                if explicit { unavailable = true } else { resetAccount() }
+                return
+            }
             if explicit { remember(true, key: key) }
             account = owner
-            try prepareLocalData(for: key)
+            if let recovery { try prepareLocalData(recovery, for: key) }
             if activeKey == localKey, let binding = session?.store.journal.binding, binding != key {
                 try select(key)
             }
@@ -277,9 +286,7 @@ import UIKit
         }
     }
 
-    private func prepareLocalData(for key: String) throws {
-        guard session == nil else { return }
-        let local = try open(localKey)
+    private func prepareLocalData(_ local: AiteSession, for key: String) throws {
         if let binding = local.store.journal.binding {
             // Resume a previously authorized transfer before exposing its source
             // to edits. If already copied, stable identities make this a no-op.

@@ -104,8 +104,13 @@ extension PrivacyTests {
         let recovering = workspace()
         await recovering.resolve()
         #expect(recovering.failed && recovering.session == nil)
+        recovering.verifyTestAccount = { CKRecord.ID(recordName: "other") }
+        await recovering.enable()
+        #expect(!recovering.enabled && recovering.unavailable && recovering.session == nil)
+        #expect(!workspace().enabled && local.goals.count == 1)
         recovering.verifyTestAccount = { owner }
         await recovering.enable()
+        #expect(recovering.enabled && !recovering.unavailable && !recovering.failed)
         #expect(recovering.session?.goals.count == 1)
         #expect(recovering.session?.goals.first?.id == local.goals.first?.id)
         let relaunched = workspace()
