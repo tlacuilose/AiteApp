@@ -1,8 +1,8 @@
 import Foundation
 
 final class SavingsViewModel: ObservableObject {
-    private let savingsService: SavingsServiceProtocol
-    private let goalsService: GoalsServiceProtocol
+    private var savingsService: SavingsServiceProtocol?
+    private var goalsService: GoalsServiceProtocol?
 
     private(set) var savingsStartDate: Date?
     private(set) var monthlySavings: Double = 0
@@ -55,17 +55,27 @@ final class SavingsViewModel: ObservableObject {
         return min(next, deadline ?? next)
     }
 
-    func loadData() {
-        savingsStartDate = savingsService.getSavingsStartDate()
-        monthlySavings = savingsService.getSavingItems().reduce(0) { $0 + $1.monthlyAmount }
+    init(_ data: AiteData, at date: Date) {
+        configure(data, at: date)
+    }
 
-        deductions = goalsService.getAllGoals().reduce(0.0) { total, goal in
+    func loadData() {
+        guard let savingsService, let goalsService else { return }
+        configure(AiteData(goals: goalsService.getAllGoals(), items: savingsService.getSavingItems(),
+                           start: savingsService.getSavingsStartDate()), at: Date())
+    }
+
+    private func configure(_ data: AiteData, at date: Date) {
+        savingsStartDate = data.start
+        monthlySavings = data.items.reduce(0) { $0 + $1.monthlyAmount }
+
+        deductions = data.goals.reduce(0.0) { total, goal in
             guard case .money(let amount) = goal.target, goal.isClaimed || goal.isCredit else {
                 return total
             }
             return total + amount
         }
-        update(at: Date())
+        update(at: date)
     }
 
     // Publish once per tick, without reading the services or changing stored savings.
