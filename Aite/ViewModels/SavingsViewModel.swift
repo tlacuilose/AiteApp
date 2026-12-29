@@ -1,6 +1,6 @@
 import Foundation
 
-final class SavingsViewModel: ObservableObject {
+final class SavingsViewModel {
     #if DEBUG
     private var savingsService: SavingsServiceProtocol?
     private var goalsService: GoalsServiceProtocol?
@@ -9,7 +9,7 @@ final class SavingsViewModel: ObservableObject {
     private(set) var savingsStartDate: Date?
     private(set) var monthlySavings: Double = 0
     private var deductions = 0.0
-    @Published private(set) var balanceDate = Date()
+    private(set) var balanceDate = Date()
     private(set) var elapsedTimeText = ""
     private(set) var availableSavings: Double = 0
 

@@ -27,3 +27,20 @@ import Testing
         #expect(try AiteStore(url: url).data == AiteData())
     }
 }
+
+extension AiteStoreTests {
+    @Test func failedSaveRollsBackRowsAndPendingMetadata() throws {
+        let store = try AiteStore()
+        let session = try AiteSession(store: store)
+        try session.addGoal(Goal(name: "A", target: .money(5)))
+        let before = session.data
+        let checkpoint = store.journal
+        store.beforeSave = { throw CocoaError(.fileWriteOutOfSpace) }
+        #expect(throws: CocoaError.self) { try session.removeGoal(session.goals[0]) }
+        #expect(session.data == before && store.data == before)
+        #expect(store.journal == checkpoint)
+        store.beforeSave = nil
+        try session.addGoal(Goal(name: "B", target: .money(6)))
+        #expect(store.data.goals.map(\.name) == ["A", "B"])
+    }
+}
