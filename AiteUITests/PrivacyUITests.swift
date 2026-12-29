@@ -24,6 +24,11 @@ import XCTest
             if !policy.isHittable { app.swipeUp() }
             policy.tap()
             XCTAssertTrue(app.navigationBars[spanish ? "Política de privacidad" : "Privacy Policy"].waitForExistence(timeout: 4))
+            app.swipeUp()
+            let support = app.descendants(matching: .any)["supportEmail"].firstMatch
+            XCTAssertTrue(support.waitForExistence(timeout: 3))
+            XCTAssertEqual(support.label, "cuentas.andar@outlook.com")
+            XCTAssertTrue(support.isHittable)
             app.terminate()
         }
     }

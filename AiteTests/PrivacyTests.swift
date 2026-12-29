@@ -119,3 +119,25 @@ extension PrivacyTests {
         #expect(relaunched.session?.goals.count == 1 && !relaunched.askingToCombine)
     }
 }
+
+extension PrivacyTests {
+    @Test func syncFailuresRetainLocalWorkAndGiveSpecificGuidance() async throws {
+        defer { cleanup() }
+        let w = workspace()
+        await w.resolve()
+        try w.session?.addSavingItem(description: "Work", monthlyAmount: 30)
+        w.verifyTestAccount = { CKRecord.ID(recordName: "test") }
+        await w.enable()
+        for (error, expected) in [(ReplicaError.tooLarge, Workspace.SyncProblem.oversized),
+                                  (.missingRecord, .missing), (.invalid, .unreadable),
+                                  (.incompatible, .unreadable)] {
+            w.handleSyncFailure(error)
+            #expect(w.paused && w.syncProblem == expected)
+            #expect(w.session?.monthlySavings == 30)
+        }
+        w.handleSyncFailure(CKError(.quotaExceeded))
+        #expect(w.syncProblem == .quota)
+        w.disable()
+        #expect(!w.paused && w.syncProblem == nil && w.session?.monthlySavings == 30)
+    }
+}

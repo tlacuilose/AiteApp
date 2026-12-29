@@ -21,16 +21,6 @@
         }
       }
     },
-    "Delete goals and saving items in Aite. While sync is on, deletions also sync. Deleting the app removes local data. Manage stored iCloud data and backups in your Apple Account settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina las metas y los conceptos de ahorro en Aite. Si la sincronización está activa, las eliminaciones también se sincronizan. Al eliminar la app se borran los datos locales. Administra los datos y respaldos de iCloud en la configuración de tu cuenta de Apple."
-          }
-        }
-      }
-    },
     "Removing data" : {
       "localizations" : {
         "es" : {
@@ -97,16 +87,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En este dispositivo"
-          }
-        }
-      }
-    },
-    "Keep your data on this device. Future edits won’t sync. The existing copy in iCloud will remain there." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus datos se conservarán en este dispositivo. Los cambios futuros no se sincronizarán. La copia de iCloud se conservará."
           }
         }
       }
@@ -187,16 +167,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud no está disponible"
-          }
-        }
-      }
-    },
-    "Sync your goals, savings and garden with your private iCloud account. Changes and deletions appear on your other devices. You can change this in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se reflejan en tus otros dispositivos. Puedes cambiar esta opción en Configuración."
           }
         }
       }
@@ -1297,6 +1267,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muestra el progreso de tus metas con agua que se mueve al inclinar el dispositivo."
+          }
+        }
+      }
+    },
+    "Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. Use the same currency on every device. Aite doesn’t convert amounts. You can turn sync off in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. Usa la misma moneda en todos. Aite no convierte los importes. Puedes desactivar la sincronización en Configuración."
+          }
+        }
+      }
+    },
+    "Aite keeps data locally until you delete it or delete the app. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aite conserva los datos locales hasta que los elimines o borres la app. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple."
+          }
+        }
+      }
+    },
+    "The local copy will stay on this device even if you switch Apple Accounts. Future edits won’t sync. The iCloud copy will remain." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia local permanecerá en este dispositivo aunque cambies de cuenta de Apple. Los cambios futuros no se sincronizarán. La copia de iCloud se conservará."
+          }
+        }
+      }
+    },
+    "Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ahorros son estimaciones. Si cambias el importe mensual, se recalcula todo desde la fecha de inicio con meses de 30,44 días. Cada meta reclamada o a crédito se descuenta una sola vez. Aite no transfiere dinero ni ofrece préstamos."
+          }
+        }
+      }
+    },
+    "Your data is too large to sync. Keep this local copy and contact support before deleting anything." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos son demasiado grandes para sincronizarlos. Conserva la copia local y contacta con soporte antes de borrar algo."
+          }
+        }
+      }
+    },
+    "iCloud storage is full. Free up space in iCloud, then retry. Your changes are saved on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El almacenamiento de iCloud está lleno. Libera espacio en iCloud y vuelve a intentarlo. Los cambios se guardan en este dispositivo."
+          }
+        }
+      }
+    },
+    "The original iCloud copy is missing. Keep this local copy and contact support before reinstalling." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta la copia original de iCloud. Conserva esta copia local y contacta con soporte antes de reinstalar la app."
+          }
+        }
+      }
+    },
+    "Aite can’t read the iCloud copy. Check for an app update or contact support. Keep this local copy." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aite no puede leer la copia de iCloud. Busca actualizaciones o contacta con soporte. Conserva la copia local."
+          }
+        }
+      }
+    },
+    "Support" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soporte"
+          }
+        }
+      }
+    },
+    "Support email is optional. Only what you send and your email address reach support. We use them to answer your request. Don’t include personal savings details. To request deletion of your correspondence, email us." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El correo de soporte es opcional. Solo recibimos tu dirección y lo que envías. Usamos esos datos para responder a tu solicitud. No incluyas datos personales de tus ahorros. Puedes solicitar por correo que eliminemos tu correspondencia."
+          }
+        }
+      }
+    },
+    "Copy Email Address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar correo electrónico"
           }
         }
       }

@@ -12,8 +12,9 @@ struct AiteView: View {
     var body: some View {
         HomeView(openSettings: { showingSettings = true })
             .environment(session)
-            .sheet(isPresented: $showingSettings, onDismiss: { refresh(); workspace.offerIfNeeded() }) {
+            .sheet(isPresented: $showingSettings, onDismiss: { workspace.settingsPresented = false; refresh(); workspace.offerIfNeeded() }) {
                 SettingsView(configuration: session, onDone: { showingSettings = false })
+                    .onAppear { workspace.settingsPresented = true }
                     .presentationDragIndicator(.visible)
             }
             .onChange(of: scenePhase) { _, phase in
@@ -48,9 +49,8 @@ struct WorkspaceView: View {
                 } description: {
                     Text("Your saved data couldn’t be opened. If a transfer was interrupted, use the original iCloud account.")
                 } actions: {
-                    if workspace.enabled {
-                        Button("Retry") { Task { await workspace.resolve() } }
-                    } else if workspace.supported {
+                    Button("Retry") { Task { await workspace.resolve() } }
+                    if !workspace.enabled && workspace.supported {
                         Button("Sync with iCloud") { Task { await workspace.enable() } }
                     }
                 }
@@ -61,9 +61,12 @@ struct WorkspaceView: View {
             Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
             Button("Sync with iCloud") { Task { await workspace.enable() } }
         } message: {
-            Text("Sync your goals, savings and garden with your private iCloud account. Changes and deletions appear on your other devices. You can change this in Settings.")
+            Text("Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. Use the same currency on every device. Aite doesn’t convert amounts. You can turn sync off in Settings.")
         }
-        .alert("iCloud unavailable", isPresented: $workspace.unavailable) {
+        .alert("iCloud unavailable", isPresented: Binding(
+            get: { workspace.unavailable && !workspace.settingsPresented },
+            set: { if !workspace.settingsPresented { workspace.unavailable = $0 } }
+        )) {
             Button("Ok", role: .cancel) {}
         } message: {
             Text("Your data stays on this device. Check your iCloud account and try again in Settings.")
