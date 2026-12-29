@@ -178,5 +178,5 @@ struct SequenceConnector: Shape {
 }
 
 #Preview {
-    AiteView()
+    AiteView(session: try! AiteSession(store: AiteStore()))
 }
