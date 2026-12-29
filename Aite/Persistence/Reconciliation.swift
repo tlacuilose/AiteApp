@@ -26,15 +26,25 @@ extension CloudSnapshot {
         }
         result.data.items = items
         if data.start == old.start { result.data.start = local.data.start }
-        let inputsSurvived = result.data.start == local.data.start &&
-            local.data.items.allSatisfy { item in items.contains { $0.id == item.id && $0.monthlyAmount == item.monthlyAmount } }
+        // A change made only on the other device does not invalidate an
+        // already valid offline claim. A rejected local prerequisite does.
+        let inputsSurvived = (old.start == local.data.start || result.data.start == local.data.start) &&
+            local.data.items.allSatisfy { item in
+                previous[item.id]?.monthlyAmount == item.monthlyAmount ||
+                    items.contains { $0.id == item.id && $0.monthlyAmount == item.monthlyAmount }
+            }
+        func contingent(_ goal: Goal) -> Goal {
+            guard goal.isClaimed && !inputsSurvived else { return goal }
+            return Goal(id: goal.id, name: goal.name, target: goal.target, isCredit: goal.isCredit,
+                        showsEstimatedCompletionDate: goal.showsEstimatedCompletionDate, follows: goal.follows)
+        }
         let originals = Dictionary(uniqueKeysWithValues: old.goals.map { ($0.id, $0) })
         var live = Dictionary(uniqueKeysWithValues: data.goals.filter { !deleted.contains($0.id) }.map { ($0.id, $0) })
         for edit in local.data.goals where !deleted.contains(edit.id) {
             let id = edit.id
             guard let server = live[id], let before = originals[id] else {
                 if live[id] == nil && originals[id] == nil {
-                    live[id] = edit
+                    live[id] = contingent(edit)
                     result.generations[id] = local.generations[id]
                 }
                 continue
@@ -43,7 +53,7 @@ extension CloudSnapshot {
             let localChanged = local.generations[id] != generation
             let remoteChanged = generations[id] != generation
             let useLocal = localChanged && !remoteChanged
-            let financial = useLocal ? edit : server
+            let financial = useLocal ? contingent(edit) : server
             let sameTarget = !localChanged && !remoteChanged
             let preserveClaim = sameTarget && edit.isClaimed && (inputsSurvived || before.isClaimed)
             let claimed = financial.isClaimed || preserveClaim
@@ -59,8 +69,20 @@ extension CloudSnapshot {
         let originalOrder = old.goals.map(\.id).filter(common.contains)
         let accepted = data.goals.map(\.id)
         let proposed = local.data.goals.map(\.id)
-        let preferLocal = accepted.filter(common.contains) == originalOrder && proposed != old.goals.map(\.id)
-        let order = preferLocal ? proposed + accepted : accepted + proposed
+        let moved = proposed.filter(common.contains) != originalOrder
+        let preferLocal = moved && accepted.filter(common.contains) == originalOrder
+        let secondary = preferLocal ? accepted : proposed
+        var order = (preferLocal ? proposed : accepted).filter { live[$0] != nil }
+        for id in secondary where live[id] != nil && !order.contains(id) {
+            // Concurrent children of one parent cannot both occupy the immediate
+            // successor slot. Preserve the accepted link, then detach invalid edges.
+            if let parent = live[id]?.follows, let index = order.firstIndex(of: parent),
+               index + 1 == order.count || live[order[index + 1]]?.follows != parent {
+                order.insert(id, at: index + 1)
+            } else {
+                order.append(id)
+            }
+        }
         var goals: [Goal] = []
         for id in order {
             guard var goal = live.removeValue(forKey: id) else { continue }

@@ -17,10 +17,12 @@ extension AiteSession {
             guard base.epoch == remote.epoch else { throw ReplicaError.missingRecord }
             if remote.revision <= base.revision { return }
         }
+        let accepted = journal.inFlight == remote ? journal.inFlight : sent
+        journal.inFlight = nil
         let local = try outgoing()
         let merged: CloudSnapshot
         if journal.pending {
-            merged = try remote.merging(local, since: sent ?? journal.base)
+            merged = try remote.merging(local, since: accepted ?? journal.base)
         } else { merged = remote }
         journal.base = remote
         journal.metadata = metadata
@@ -41,6 +43,19 @@ extension AiteSession {
     private var ready = false
     private var sent: CloudSnapshot?
     private var starting = false
+    private var stopped = false
+
+    private func verifyOwner() async throws {
+        guard !stopped, try await container.userRecordID() == owner, !stopped else {
+            throw ReplicaError.changedAccount
+        }
+    }
+
+    private func halt(_ error: Error) {
+        stop()
+        if case ReplicaError.changedAccount = error { accountChanged?() }
+        else { failed?(error) }
+    }
     var accountChanged: (() -> Void)?
     var failed: ((Error) -> Void)?
 
@@ -51,6 +66,7 @@ extension AiteSession {
     }
 
     func stop() {
+        stopped = true
         ready = false
         session.didCommit = nil
         let previous = engine
@@ -59,22 +75,26 @@ extension AiteSession {
     }
 
     func start() async {
-        guard !starting, engine == nil else { return }
+        guard !starting, !stopped, engine == nil else { return }
         starting = true
         defer { starting = false }
+        do { try await verifyOwner() }
+        catch { if !stopped { halt(error) }; return }
         let journal = session.store.journal
         let state = journal.engine.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
         let database = container.privateCloudDatabase
         let sync = CKSyncEngine(.init(database: database, stateSerialization: state, delegate: self))
         engine = sync
         do {
-            guard try await container.userRecordID() == owner, engine === sync else { return }
+
             do {
                 let record = try await database.record(for: CloudSnapshot.id)
                 guard engine === sync else { return }
+                try await verifyOwner()
                 try accept(record)
             } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
                 guard engine === sync else { return }
+                try await verifyOwner()
                 guard session.store.journal.base == nil else { throw ReplicaError.missingRecord }
                 if error.code == .zoneNotFound {
                     _ = try await database.save(CKRecordZone(zoneID: CloudSnapshot.zone))
@@ -86,8 +106,7 @@ extension AiteSession {
             enqueue()
         } catch {
             guard engine === sync else { return }
-            stop()
-            failed?(error)
+            halt(error)
         }
     }
 
@@ -101,13 +120,16 @@ extension AiteSession {
         guard ready, engine === syncEngine, context.options.scope.contains(CloudSnapshot.id),
               session.store.journal.pending else { return nil }
         do {
-            guard try await container.userRecordID() == owner, engine === syncEngine else { return nil }
+            try await verifyOwner()
             let snapshot = try session.outgoing()
             let record = try snapshot.record(metadata: session.store.journal.metadata)
+            var journal = session.store.journal
+            journal.inFlight = snapshot
+            try session.store.commit(session.data, journal: journal)
             sent = snapshot
             return .init(recordsToSave: [record], atomicByZone: true)
         } catch {
-            if engine === syncEngine { failed?(error) }
+            if engine === syncEngine { halt(error) }
             return nil
         }
     }
@@ -135,6 +157,7 @@ extension AiteSession {
                     throw ReplicaError.missingRecord
                 }
             case .fetchedRecordZoneChanges(let changes):
+                try await verifyOwner()
                 if changes.deletions.contains(where: { $0.recordID == CloudSnapshot.id }) {
                     throw ReplicaError.missingRecord
                 }
@@ -142,6 +165,7 @@ extension AiteSession {
                     try accept(change.record)
                 }
             case .sentRecordZoneChanges(let changes):
+                try await verifyOwner()
                 for record in changes.savedRecords where record.recordID == CloudSnapshot.id {
                     try accept(record, acknowledged: true)
                 }
@@ -155,8 +179,8 @@ extension AiteSession {
             default: break
             }
         } catch {
-            stop()
-            failed?(error)
+            guard engine === syncEngine else { return }
+            halt(error)
         }
     }
 }

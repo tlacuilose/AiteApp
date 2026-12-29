@@ -46,3 +46,39 @@ import Testing
         #expect(try deleted.merging(claimed, since: base).data.goals.isEmpty)
     }
 }
+
+extension ReplicationTests {
+    @Test func acceptedSequenceAndRemoteRateDoNotEraseIndependentWork() throws {
+        let p = Goal(name: "P", target: .money(10))
+        let q = Goal(name: "Q", target: .money(10))
+        let x = Goal(name: "X", target: .money(1), follows: p.id)
+        let y = Goal(name: "Y", target: .money(2))
+        let base = CloudSnapshot(data: AiteData(goals: [p, q], items: [SavingItem(description: "W", monthlyAmount: 100)]))
+        var server = base
+        server.data.goals.insert(x, at: 1)
+        server.data.items[0].monthlyAmount = 120
+        var local = base
+        try local.data.goals[1].claim(context: .money(availableSavings: 100))
+        local.data.goals.append(y)
+        let merged = try server.merging(local, since: base)
+        #expect(merged.data.goals.map(\.id) == [p.id, x.id, q.id, y.id])
+        #expect(merged.data.goals[1].follows == p.id)
+        #expect(merged.data.goals[2].isClaimed)
+        local.data.items[0].monthlyAmount = 200
+        try local.data.goals[2].claim(context: .money(availableSavings: 100))
+        #expect(try server.merging(local, since: base).data.goals.allSatisfy { !$0.isClaimed })
+    }
+
+    @Test func fetchedOwnWriteAfterLostAcknowledgmentPreservesLaterRename() throws {
+        let session = try AiteSession(store: AiteStore())
+        try session.addSavingItem(description: "A", monthlyAmount: 100)
+        let sent = try session.outgoing()
+        var journal = session.store.journal
+        journal.inFlight = sent
+        try session.store.commit(session.data, journal: journal)
+        try session.updateSavingItem(original: session.savingItems[0], description: "B", monthlyAmount: 100)
+        try session.receive(sent, metadata: Data())
+        #expect(session.savingItems[0].description == "B")
+        #expect(session.store.journal.pending)
+    }
+}
