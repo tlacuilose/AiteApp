@@ -100,7 +100,9 @@ extension AiteData {
         var next = data
         try edit(&next)
         guard next != data else { return }
-        if next.currencyCode == nil, next.hasMoney {
+        // Only a new workspace has an unambiguous first currency. A legacy
+        // balance cannot acquire a currency from an unrelated edit.
+        if next.currencyCode == nil, !data.hasMoney, next.hasMoney {
             next.currencyCode = Locale.current.currency?.identifier ?? "USD"
         }
         var journal = store.journal

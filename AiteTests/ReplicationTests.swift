@@ -104,6 +104,7 @@ extension ReplicationTests {
         try session.updateSavingItem(original: item, description: "W", monthlyAmount: 200)
         try session.claimGoal(session.goals[0])
         #expect(session.goals[0].isClaimed)
+        #expect(session.data.currencyCode == nil)
         server.revision += 1
         server.data.items[0].monthlyAmount = 120
         try session.receive(server, metadata: Data())
