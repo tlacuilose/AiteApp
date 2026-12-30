@@ -58,6 +58,18 @@ private typealias PlatformApplication = UIApplication
         if let manual { return await manual.value }
         let task = Task {
             guard !Task.isCancelled, canSync else { return }
+            #if DEBUG
+            if isolated, ProcessInfo.processInfo.arguments.contains("-testPullRefresh") {
+                // UI fixture exercises the real merge path without an account or network.
+                if let session, session.store.journal.base == nil {
+                    let goal = Goal(name: "Refresh fixture", target: .money(50))
+                    let snapshot = CloudSnapshot(revision: 1, data: AiteData(goals: [goal]))
+                    do { try session.receive(snapshot, metadata: Data()) }
+                    catch { handleSyncFailure(error) }
+                }
+                return
+            }
+            #endif
             if let sync {
                 await sync.catchUp()
                 guard self.sync === sync else { return }
@@ -275,6 +287,9 @@ private typealias PlatformApplication = UIApplication
                         try temporary.replaceGoals(goals)
                     }
                     #endif
+                    if ProcessInfo.processInfo.arguments.contains("-testPullRefresh") {
+                        enabled = true
+                    }
                     session = temporary
                 }
                 return
