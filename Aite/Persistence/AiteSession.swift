@@ -100,7 +100,7 @@ extension AiteData {
         var next = data
         try edit(&next)
         guard next != data else { return }
-        if next.currencyCode == nil, !next.items.isEmpty || next.goals.contains(where: \.isMoney) {
+        if next.currencyCode == nil, next.hasMoney {
             next.currencyCode = Locale.current.currency?.identifier ?? "USD"
         }
         var journal = store.journal
@@ -118,6 +118,19 @@ extension AiteData {
         journal.version = UUID()
         try publish(next, checkpoint: journal)
         if store.journal.version == journal.version { didCommit?() }
+    }
+
+    func checkDraftCurrency(_ original: String?) throws {
+        guard original == (data.currencyCode ?? Locale.current.currency?.identifier ?? "USD") else {
+            throw DraftError.currencyChanged
+        }
+    }
+
+    enum DraftError: LocalizedError {
+        case currencyChanged
+        var errorDescription: String? {
+            String(localized: "Currency changed. Reopen the editor to check the amount.")
+        }
     }
 
     func addGoal(_ goal: Goal) throws {

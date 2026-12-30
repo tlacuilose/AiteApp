@@ -11,6 +11,7 @@ struct WorkspaceView: View {
             if let session = workspace.session {
                 AiteView(session: session)
                     .environment(\.locale, session.data.displayLocale(locale))
+                    .environment(session)
                     .id(ObjectIdentifier(session))
                     .environment(workspace)
             } else if workspace.failed {

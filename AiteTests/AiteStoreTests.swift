@@ -64,3 +64,18 @@ extension AiteStoreTests {
         #expect(MoneyInputFormat(locale: locale).value(for: "1.50") == (other == "JPY" ? nil : 1.5))
     }
 }
+
+extension AiteStoreTests {
+    @Test func rejectUntaggedMoneyAndChangedDraftCurrency() throws {
+        let legacy = AiteData(goals: [Goal(name: "Test", target: .money(100))])
+        let code = Locale.current.currency?.identifier ?? "USD"
+        let tagged = AiteData(currencyCode: code == "EUR" ? "JPY" : "EUR")
+        #expect(throws: ReplicaError.currency) { try tagged.combinedCurrency(with: legacy) }
+        #expect(throws: ReplicaError.currency) { try legacy.combinedCurrency(with: tagged) }
+        let session = try AiteSession(store: AiteStore())
+        try session.checkDraftCurrency(code)
+        try session.receive(CloudSnapshot(revision: 1, data: tagged), metadata: Data())
+        #expect(throws: AiteSession.DraftError.self) { try session.checkDraftCurrency(code) }
+        try session.checkDraftCurrency(tagged.currencyCode)
+    }
+}

@@ -8,8 +8,11 @@ struct AiteData: Codable, Equatable, Sendable {
     var garden: Data?
     var currencyCode: String?
 
+    var hasMoney: Bool { !items.isEmpty || goals.contains(where: \.isMoney) }
+
     func combinedCurrency(with other: AiteData) throws -> String? {
-        if let currencyCode, let incoming = other.currencyCode, currencyCode != incoming {
+        if currencyCode != other.currencyCode,
+           (currencyCode != nil || hasMoney) && (other.currencyCode != nil || other.hasMoney) {
             throw ReplicaError.currency
         }
         return currencyCode ?? other.currencyCode

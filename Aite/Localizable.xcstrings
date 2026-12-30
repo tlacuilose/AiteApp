@@ -1410,6 +1410,16 @@
           }
         }
       }
+    },
+    "Currency changed. Reopen the editor to check the amount." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambió la moneda. Vuelve a abrir el editor para revisar la cantidad."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

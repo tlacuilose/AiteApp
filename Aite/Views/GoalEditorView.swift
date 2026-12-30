@@ -19,6 +19,9 @@ struct GoalEditorView: View {
     @State private var isCredit: Bool
     @State private var showsEstimatedCompletionDate: Bool
     @State private var errorMessage: String?
+    @Environment(AiteSession.self) private var session
+    @Environment(\.locale) private var locale
+    @State private var originalCurrency: String?
     @State private var showingError = false
 
     private enum GoalTargetType: Hashable {
@@ -126,6 +129,9 @@ struct GoalEditorView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            .onAppear {
+                if originalCurrency == nil { originalCurrency = locale.currency?.identifier ?? "USD" }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -205,6 +211,7 @@ struct GoalEditorView: View {
 
     private func save() {
         do {
+            if targetType == .money { try session.checkDraftCurrency(originalCurrency) }
             try onSave(draft, detachHead)
             dismiss()
         } catch {
