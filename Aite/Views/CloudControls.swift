@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CloudControls: View {
     @Environment(Workspace.self) private var workspace
-    @State private var confirmSync = false
+    @Binding var confirmSync: Bool
 
     var body: some View {
         Section {
@@ -33,6 +33,16 @@ struct CloudControls: View {
                 Text("Keep your goals, savings and garden up to date across your devices.")
             }
         }
+    }
+}
+
+// Keep alerts on the stable settings container, even if the list recycles its rows.
+struct CloudAlerts: ViewModifier {
+    @Environment(Workspace.self) private var workspace
+    @Binding var confirmSync: Bool
+
+    func body(content: Content) -> some View {
+        content
         .alert(workspace.enabled ? Text("Turn Off iCloud Sync?") : Text("Sync with iCloud?"),
                isPresented: $confirmSync) {
             Button("Cancel", role: .cancel) {}

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @State private var confirmSync = false
     @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     let configuration: AiteSession
     @State private var editor: EditorDestination<SavingItem>?
@@ -31,7 +32,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Show goal progress as water that moves when you tilt your device.")
                 }
-                CloudControls()
+                CloudControls(confirmSync: $confirmSync)
                 Section {
                     NavigationLink("Privacy Policy") { PrivacyView() }
                         .accessibilityIdentifier("privacyPolicy")
@@ -47,6 +48,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .modifier(CloudAlerts(confirmSync: $confirmSync))
         .sheet(item: $editor) { destination in
             SavingItemEditorView(item: destination.item) { description, amount in
                 switch destination {
