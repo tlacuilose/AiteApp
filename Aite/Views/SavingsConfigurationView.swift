@@ -6,6 +6,7 @@ struct SavingsConfigurationView: View {
     let onEditItem: (SavingItem) -> Void
 
     @State private var errorMessage: String?
+    @State private var deletion: SavingItem?
     @State private var showingError = false
 
     private var currencyCode: String {
@@ -88,11 +89,17 @@ struct SavingsConfigurationView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Edit Saving Item")
+                #if os(macOS)
+                .contextMenu {
+                    Button("Delete", role: .destructive) { deletion = item }
+                }
+                #else
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button("Delete", role: .destructive) {
                         perform { try vm.removeSavingItem(id: item.id) }
                     }
                 }
+                #endif
             }
 
             if vm.savingItems.isEmpty {
@@ -110,6 +117,13 @@ struct SavingsConfigurationView: View {
                     .accessibilityIdentifier("savingsExplanation")
             }
         }
+        #if os(macOS)
+        .confirmationDialog("Delete", isPresented: Binding(
+            get: { deletion != nil }, set: { if !$0 { deletion = nil } }
+        ), presenting: deletion) { item in
+            Button("Delete", role: .destructive) { perform { try vm.removeSavingItem(id: item.id) } }
+        } message: { item in Text(verbatim: item.description) }
+        #endif
         .alert("Error", isPresented: $showingError) {
             Button("Ok", role: .cancel) {}
         } message: {

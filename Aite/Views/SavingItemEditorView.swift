@@ -36,7 +36,9 @@ struct SavingItemEditorView: View {
                         )
                     )
                     .lineLimit(1)
-                    .textInputAutocapitalization(.sentences)
+                    #if os(iOS)
+                        .textInputAutocapitalization(.sentences)
+                        #endif
 
                     MoneyField(label: "Monthly Amount", amount: $monthlyAmount)
                 } footer: {
@@ -46,7 +48,9 @@ struct SavingItemEditorView: View {
             .navigationTitle(item == nil
                 ? String(localized: "Add Saving Item")
                 : String(localized: "Edit Saving Item"))
-            .navigationBarTitleDisplayMode(.inline)
+            #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

@@ -4,6 +4,7 @@ import Foundation
 import Observation
 #if os(macOS)
 import AppKit
+import Combine
 private typealias PlatformApplication = NSApplication
 #else
 import UIKit
@@ -52,6 +53,9 @@ private typealias PlatformApplication = UIApplication
     private var retained = "Local"
     private var approvedOwner: String?
     private var registered = false
+    #if os(macOS)
+    @ObservationIgnored private var accountChanges: AnyCancellable?
+    #endif
 
     var supported: Bool {
         #if AITE_LOCAL_ONLY
@@ -117,6 +121,12 @@ private typealias PlatformApplication = UIApplication
         let defaults = defaults ?? (isolated ? UserDefaults(suiteName: UUID().uuidString)! : .standard)
         self.defaults = defaults
         self.directory = directory
+        #if os(macOS)
+        // Settings can outlive the main window.
+        accountChanges = NotificationCenter.default.publisher(for: .CKAccountChanged)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.resetAccount() }
+        #endif
         if !isolated, let raw = defaults.string(forKey: choiceKey) {
             let parts = raw.split(separator: "/")
             if parts.count == 2, parts[1] == "Local" || (parts[1].count == 64 && parts[1].allSatisfy(\.isHexDigit)) {
