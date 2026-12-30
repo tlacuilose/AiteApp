@@ -1,8 +1,8 @@
 import SwiftUI
 
 extension FocusedValues {
-    @Entry var newGoal: (() -> Void)?
-    @Entry var showGuide: (() -> Void)?
+    @Entry var newGoal: Binding<EditorDestination<Goal>?>?
+    @Entry var showGuide: Binding<Bool>?
 }
 
 struct DesktopCommands: Commands {
@@ -11,14 +11,14 @@ struct DesktopCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("Add Goal") { newGoal?() }
+            Button("Add Goal") { newGoal?.wrappedValue = .add }
                 .keyboardShortcut("n")
-                .disabled(newGoal == nil)
+                .disabled(newGoal == nil || newGoal?.wrappedValue != nil || showGuide?.wrappedValue == true)
         }
         CommandGroup(after: .help) {
-            Button("Garden guide") { showGuide?() }
+            Button("Garden guide") { showGuide?.wrappedValue = true }
                 .keyboardShortcut("i")
-                .disabled(showGuide == nil)
+                .disabled(showGuide?.wrappedValue != false || newGoal?.wrappedValue != nil)
         }
     }
 }

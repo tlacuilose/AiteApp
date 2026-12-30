@@ -8,12 +8,14 @@ import CanopyKit
     var body: some Scene {
         Window(Text(verbatim: "Aite"), id: "main") {
             WorkspaceView(workspace: workspace)
+                .defaultAppStorage(workspace.defaults)
                 .frame(minWidth: 640, minHeight: 420)
         }
         .defaultSize(width: 1024, height: 700)
         .commands { DesktopCommands() }
         Settings {
             DesktopSettings(confirmSync: $confirmSync)
+                .defaultAppStorage(workspace.defaults)
                 .frame(width: 540, height: 540)
                 .modifier(CloudAlerts(confirmSync: $confirmSync))
                 .environment(workspace)
@@ -67,7 +69,7 @@ struct AiteView: View {
         }
         .environment(\.goalGarden, session.collection)
         .environment(session)
-        .focusedSceneValue(\.showGuide, guide ? nil : { guide = true })
+        .focusedSceneValue(\.showGuide, $guide)
         .onChange(of: phase) { _, phase in
             if phase == .active { refresh() }
         }

@@ -39,7 +39,7 @@ private typealias PlatformApplication = UIApplication
     private var sync: PrivateSync?
     private var request = UUID()
     private var retry: Task<Void, Never>?
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private let fixture: Bool
     private let isolated: Bool
     #if DEBUG

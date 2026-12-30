@@ -48,7 +48,7 @@ struct DesktopGoals: View {
         }
         .id(canMove ? displayed.map(\.id) : [])
         .accessibilityLabel("Goals")
-        .focusedSceneValue(\.newGoal, editor == nil ? { editor = .add } : nil)
+        .focusedSceneValue(\.newGoal, $editor)
         .onKeyPress(.return) {
             guard let goal = rows.first(where: { $0.id == selection })?.goal else { return .ignored }
             editor = .edit(goal)
