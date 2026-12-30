@@ -40,6 +40,33 @@ extension AiteData {
     var goals: [Goal] { data.goals }
     var savingItems: [SavingItem] { data.items }
     var savingsStartDate: Date? { data.start }
+    private(set) var dateDraft: Date?
+    var dateError: String?
+    @ObservationIgnored private var dateTask: Task<Void, Never>?
+
+    func editStartDate(_ date: Date) throws {
+        guard date <= Date() else { throw SavingsServiceError.futureStartDate }
+        var checkpoint = store.journal
+        checkpoint.dateDraft = date == data.start ? nil : date
+        try store.commit(data, journal: checkpoint)
+        dateDraft = checkpoint.dateDraft
+        dateTask?.cancel()
+        guard dateDraft != nil else { return }
+        dateTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            self?.finishDateEdit()
+        }
+    }
+
+    func finishDateEdit() {
+        dateTask?.cancel()
+        dateTask = nil
+        guard let dateDraft else { return }
+        do {
+            try updateSavingsStartDate(dateDraft)
+            dateError = nil
+        } catch { dateError = error.localizedDescription }
+    }
     var monthlySavings: Double { savings.monthlySavings }
 
     init(store: AiteStore, now: Date = Date()) throws {
@@ -47,7 +74,13 @@ extension AiteData {
         data = store.data
         savings = SavingsViewModel(store.data, at: now)
         collection = emptyGarden
-        try refresh(at: now)
+        if let date = store.journal.dateDraft {
+            dateDraft = date
+            finishDateEdit()
+            if dateDraft != nil { try refresh(at: now) }
+        } else {
+            try refresh(at: now)
+        }
     }
 
     func refresh(at now: Date = Date()) throws {
@@ -59,7 +92,8 @@ extension AiteData {
         var next = input
         try next.validate()
         let balance = SavingsViewModel(next, at: now)
-        if next.start != nil && balance.availableSavings >= 0 {
+        let editingDate = checkpoint.dateDraft != nil && next.start == data.start
+        if !editingDate && next.start != nil && balance.availableSavings >= 0 {
             for i in next.goals.indices {
                 _ = next.goals[i].autoClaimIfCovered(availableSavings: balance.availableSavings)
             }
@@ -73,6 +107,8 @@ extension AiteData {
             next.garden = bytes
         }
         var journal = checkpoint
+        // A newer accepted remote date wins a concurrent picker edit.
+        if next.start != data.start { journal.dateDraft = nil }
         let previousClaims = Set(data.goals.filter {
             $0.isClaimed && store.journal.generations[$0.id] == journal.generations[$0.id]
         }.map(\.id))
@@ -89,6 +125,7 @@ extension AiteData {
             journal.version = UUID()
         }
         try store.commit(next, journal: journal)
+        dateDraft = journal.dateDraft
         pending = journal.pending
         if data != next { data = next }
         savings = balance
@@ -100,6 +137,12 @@ extension AiteData {
         var next = data
         try edit(&next)
         guard next != data else { return }
+        // A concurrent committed edit must not be evaluated or sent using
+        // the previous date. Apply both in the same financial transaction.
+        if let dateDraft, next.start == data.start {
+            guard dateDraft <= Date() else { throw SavingsServiceError.futureStartDate }
+            next.start = dateDraft
+        }
         // Only a new workspace has an unambiguous first currency. A legacy
         // balance cannot acquire a currency from an unrelated edit.
         if !adopting, next.currencyCode == nil, !data.hasMoney, next.hasMoney {
@@ -175,6 +218,7 @@ extension AiteData {
     }
 
     func claimGoal(_ goal: Goal) throws {
+        if let dateDraft { try updateSavingsStartDate(dateDraft) }
         var current = try live(goal)
         let now = Date()
         let rows = GoalRowModel.rows(goals, savings: SavingsViewModel(data, at: now), now: now)

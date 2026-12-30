@@ -44,6 +44,7 @@ struct WorkspaceView: View {
         }
         .onChange(of: phase) { _, value in
             if value == .active { Task { await workspace.resolve() } }
+            if value == .background { workspace.finishEditing() }
         }
         #if os(iOS)
         .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in

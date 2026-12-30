@@ -226,3 +226,21 @@ extension PrivacyTests {
         #expect(w.paused && checks == 1 && w.session?.monthlySavings != 90)
     }
 }
+
+extension PrivacyTests {
+    @Test func draftAloneRequiresAdoptionConsent() async throws {
+        defer { cleanup() }
+        let w = workspace()
+        await w.resolve()
+        let owner = CKRecord.ID(recordName: "first")
+        w.verifyTestAccount = { owner }
+        await w.enable()
+        w.verifyTestAccount = { throw CKError(.networkUnavailable) }
+        await w.resolve()
+        let local = try #require(w.session)
+        try local.editStartDate(Date().addingTimeInterval(-300))
+        w.verifyTestAccount = { owner }
+        await w.resolve()
+        #expect(w.askingToCombine && w.session === local)
+    }
+}

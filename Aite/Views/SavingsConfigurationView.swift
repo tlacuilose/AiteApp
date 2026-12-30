@@ -16,9 +16,9 @@ struct SavingsConfigurationView: View {
 
     private func startDate(at now: Date) -> Binding<Date> {
         Binding(
-            get: { vm.savingsStartDate ?? now },
+            get: { vm.dateDraft ?? vm.savingsStartDate ?? now },
             set: { date in
-                perform { try vm.updateSavingsStartDate(date) }
+                perform { try vm.editStartDate(date) }
             }
         )
     }
@@ -125,6 +125,13 @@ struct SavingsConfigurationView: View {
             Button("Delete", role: .destructive) { perform { try vm.removeSavingItem(id: item.id) } }
         } message: { item in Text(verbatim: item.description) }
         #endif
+        .onChange(of: vm.dateError, initial: true) { _, message in
+            if let message {
+                errorMessage = message
+                showingError = true
+                vm.dateError = nil
+            }
+        }
         .alert("Error", isPresented: $showingError) {
             Button("Ok", role: .cancel) {}
         } message: {

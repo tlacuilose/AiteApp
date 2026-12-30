@@ -125,8 +125,8 @@ extension AiteSession {
             }
             guard engine === sync else { return }
             ready = true
-            session.didCommit = { [weak self] in self?.enqueue() }
-            enqueue()
+            session.didCommit = { [weak self] in self?.expedite() }
+            expedite()
         } catch {
             guard engine === sync else { return }
             halt(error)
@@ -190,6 +190,13 @@ extension AiteSession {
         } catch {
             if self.engine === engine { halt(error) }
         }
+    }
+
+    // Keep the engine's durable scheduling and request a prompt send as well.
+    func expedite() {
+        guard ready, session.pending else { return }
+        enqueue()
+        Task { [weak self] in await self?.sendPending() }
     }
 
     private func enqueue() {

@@ -69,6 +69,8 @@ enum AiteSchemaV1: VersionedSchema {
 /// The delta from the accepted base to the typed rows is the durable, coalesced outbox.
 struct Journal: Codable, Equatable, Sendable {
     var claims: [UUID: ClaimInputs] = [:]
+    // A durable, device-local picker draft. Never encoded into CloudSnapshot.
+    var dateDraft: Date?
     var currencyCode: String?
     var binding: String?
     var lastReceipt: UUID?
