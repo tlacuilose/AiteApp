@@ -57,7 +57,6 @@
 				"Preview Content",
 				Views/AiteView.swift,
 				Views/GoalDrag.swift,
-				Views/GoalGarden.swift,
 				Views/GoalOrder.swift,
 				Views/GoalRow.swift,
 				Views/GoalWater.swift,
@@ -66,7 +65,6 @@
 				Views/PrivacyView.swift,
 				Views/SavingItemEditorView.swift,
 				Views/SavingsConfigurationView.swift,
-				Views/SavingsSummaryView.swift,
 				Views/SettingsView.swift,
 			);
 			target = A17E00000000000000000003 /* AiteMac */;

@@ -24,11 +24,45 @@ import CanopyKit
 }
 
 struct AiteView: View {
+    @State private var guide = false
+    @State private var failure: String?
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.locale) private var locale
     let session: AiteSession
     var body: some View {
+        let savings = session.savings
+        let deadline = GoalRowModel.rows(session.goals, savings: savings, now: savings.balanceDate)
+            .compactMap(\.pendingCompletion).min()
+        let code = locale.currency?.identifier ?? "USD"
+        var digits: Int32 = 2
+        let _ = CFNumberFormatterGetDecimalInfoForCurrencyCode(code as CFString, &digits, nil)
+        let next = phase == .active ? savings.nextUpdate(currencyUnit: pow(10, -Double(digits)), deadline: deadline) : nil
         HSplitView {
-            GardenView(session.collection.garden).frame(minWidth: 300)
+            SavingsSummaryView(elapsedTimeText: savings.elapsedTimeText, availableSavings: savings.availableSavings)
+                .gardenExclusion()
+                .padding(24)
+                .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
+                .gardenBackground { viewport in
+                    GoalGarden(viewport: viewport, showingGuide: $guide)
+                }
+                .toolbar {
+                    Button("Garden guide", systemImage: "info.circle") { guide = true }
+                }
             DesktopGoals(session: session).frame(minWidth: 300, idealWidth: 390)
         }
+        .environment(\.goalGarden, session.collection)
+        .environment(session)
+        .task(id: next) {
+            guard let next else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow)))
+                try Task.checkCancellation()
+                try session.refresh()
+            } catch is CancellationError {
+            } catch { failure = error.localizedDescription }
+        }
+        .alert("Error", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("Ok", role: .cancel) {}
+        } message: { Text(failure ?? "") }
     }
 }

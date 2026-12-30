@@ -46,5 +46,5 @@ struct SavingsSummaryView: View {
 
 #Preview {
     SavingsSummaryView(elapsedTimeText: "1 Day 2 Hours", availableSavings: 500.0)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color.green)
 }
