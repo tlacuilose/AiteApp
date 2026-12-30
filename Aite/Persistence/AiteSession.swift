@@ -92,7 +92,8 @@ extension AiteData {
         var next = input
         try next.validate()
         let balance = SavingsViewModel(next, at: now)
-        if next.start != nil && balance.availableSavings >= 0 {
+        let editingDate = checkpoint.dateDraft != nil && next.start == data.start
+        if !editingDate && next.start != nil && balance.availableSavings >= 0 {
             for i in next.goals.indices {
                 _ = next.goals[i].autoClaimIfCovered(availableSavings: balance.availableSavings)
             }
@@ -136,6 +137,12 @@ extension AiteData {
         var next = data
         try edit(&next)
         guard next != data else { return }
+        // A concurrent committed edit must not be evaluated or sent using
+        // the previous date. Apply both in the same financial transaction.
+        if let dateDraft, next.start == data.start {
+            guard dateDraft <= Date() else { throw SavingsServiceError.futureStartDate }
+            next.start = dateDraft
+        }
         // Only a new workspace has an unambiguous first currency. A legacy
         // balance cannot acquire a currency from an unrelated edit.
         if !adopting, next.currencyCode == nil, !data.hasMoney, next.hasMoney {
@@ -211,6 +218,7 @@ extension AiteData {
     }
 
     func claimGoal(_ goal: Goal) throws {
+        if let dateDraft { try updateSavingsStartDate(dateDraft) }
         var current = try live(goal)
         let now = Date()
         let rows = GoalRowModel.rows(goals, savings: SavingsViewModel(data, at: now), now: now)

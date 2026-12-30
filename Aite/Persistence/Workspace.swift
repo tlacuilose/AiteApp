@@ -147,7 +147,7 @@ private typealias PlatformApplication = UIApplication
     private let directory: URL
     private let localKey = "Local"
     private var cloud: CKContainer?
-    private var hasLocalData: Bool { session?.data != AiteData() }
+    private var hasLocalData: Bool { session?.dateDraft != nil || session?.data != AiteData() }
 
     init(directory: URL = .applicationSupportDirectory, defaults: UserDefaults? = nil, fixture: Bool = false) {
         self.fixture = fixture
@@ -393,7 +393,7 @@ private typealias PlatformApplication = UIApplication
             // Resume a previously authorized transfer before exposing its source
             // to edits. If already copied, stable identities make this a no-op.
             if binding == key { try finishAdoption(from: local, into: key) }
-        } else if local.data != AiteData() {
+        } else if local.dateDraft != nil || local.data != AiteData() {
             session = local
             activeKey = localKey
         }

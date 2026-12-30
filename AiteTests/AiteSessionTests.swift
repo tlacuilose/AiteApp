@@ -82,3 +82,16 @@ extension AiteSessionTests {
         #expect(commits == 1 && reopened.dateDraft == nil)
     }
 }
+
+extension AiteSessionTests {
+    @Test func concurrentSavingsEditUsesNewDateBeforeClaimingCredit() throws {
+        let s = try AiteSession(store: AiteStore())
+        try s.updateSavingsStartDate(Date().addingTimeInterval(-2 * Utils.secondsInMonth))
+        try s.addGoal(Goal(name: "Test", target: .money(50), isCredit: true))
+        let recent = Date().addingTimeInterval(-120)
+        try s.editStartDate(recent)
+        try s.addSavingItem(description: "Work", monthlyAmount: 100)
+        #expect(s.data.start == recent && s.dateDraft == nil)
+        #expect(!s.goals[0].isClaimed)
+    }
+}
