@@ -2,6 +2,8 @@
 
 The integration branch is dev-icloud. Real CloudKit validation and production promotion require an Apple Developer team with iCloud and Push Notifications. A Personal Team cannot complete these gates. No production schema or release has been deployed.
 
+See [Mac and iPhone validation](macOS.md) for native targets, currency behavior and development test results.
+
 ## Architecture
 
 AiteSession uses Observation. A single main-actor SwiftData context per active account commits typed goal and Saving Item rows, configuration, CanopyKit state and sync metadata together. Synchronous editor saves report errors before dismissing. No view owns the database or triggers a claim by rendering. The previous defaults-based services are available only in Debug for historical tests and UI fixtures. There is no import from pre-release defaults.
