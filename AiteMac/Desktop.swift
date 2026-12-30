@@ -12,7 +12,7 @@ import CanopyKit
                 .frame(minWidth: 640, minHeight: 420)
         }
         .defaultSize(width: 1024, height: 700)
-        .commands { DesktopCommands() }
+        .commands { DesktopCommands(workspace: workspace) }
         Settings {
             DesktopSettings(confirmSync: $confirmSync)
                 .defaultAppStorage(workspace.defaults)
