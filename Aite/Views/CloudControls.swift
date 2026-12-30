@@ -71,7 +71,7 @@ struct CloudAlerts: ViewModifier {
             if workspace.enabled {
                 Text("The local copy will stay on this device even if you switch Apple Accounts. Future edits won’t sync. The iCloud copy will remain.")
             } else {
-                Text("Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. Use the same currency on every device. Aite doesn’t convert amounts. You can turn sync off in Settings.")
+                Text("Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. An existing iCloud start date takes priority and may undo local claims. Aite doesn’t convert amounts. You can turn sync off in Settings.")
             }
         }
         .alert("iCloud unavailable", isPresented: Binding(get: { workspace.unavailable }, set: { workspace.unavailable = $0 })) {

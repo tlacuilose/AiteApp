@@ -181,12 +181,12 @@
         }
       }
     },
-    "This device has local goals or savings. Sync them with the current iCloud account?" : {
+    "Combine local data with iCloud? If the start dates differ, the account’s date wins and claims based on the replaced date may be undone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hay metas o ahorros locales en este dispositivo. ¿Quieres sincronizarlos con la cuenta de iCloud actual?"
+            "value" : "¿Quieres combinar los datos locales con iCloud? Si las fechas de inicio difieren, se usará la de la cuenta y podrían deshacerse los reclamos basados en la fecha reemplazada."
           }
         }
       }
@@ -1261,22 +1261,22 @@
         }
       }
     },
-    "Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. Use the same currency on every device. Aite doesn’t convert amounts. You can turn sync off in Settings." : {
+    "Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. An existing iCloud start date takes priority and may undo local claims. Aite doesn’t convert amounts. You can turn sync off in Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. Usa la misma moneda en todos. Aite no convierte los importes. Puedes desactivar la sincronización en Ajustes."
+            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. La fecha de inicio de iCloud tiene prioridad y puede deshacer reclamos locales. Aite no convierte los importes. Puedes desactivar la sincronización en Ajustes."
           }
         }
       }
     },
-    "Aite keeps data locally until you delete it. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings." : {
+    "Deleted items disappear from Aite. Earlier copies can stay on this device until sync finishes or you remove the app’s data. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aite conserva los datos locales hasta que los elimines. En la Mac, borrar la app puede dejar datos locales. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple."
+            "value" : "Los elementos eliminados desaparecen de Aite. Las copias anteriores pueden quedar en el dispositivo hasta que termine la sincronización o elimines los datos de la app. En la Mac, borrar la app puede dejar datos locales. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple."
           }
         }
       }

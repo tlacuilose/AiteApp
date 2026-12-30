@@ -414,17 +414,13 @@ private typealias PlatformApplication = UIApplication
         guard binding.binding == nil || binding.binding == key else { throw ReplicaError.changedAccount }
         binding.binding = key
         let destination = try open(key)
-        let currency = try destination.data.combinedCurrency(with: local.data)
+        // These stores have no common ancestor. Use normal conflict rules for
+        // the account's date, dependent claims, and sequence reservations.
+        // Local-only deletions have no authority over the account copy.
+        let source = CloudSnapshot(data: local.data)
+        let combined = try destination.outgoing().merging(source, since: nil, claims: binding.claims)
         try local.store.commit(local.data, journal: binding)
-        try destination.change(adopting: true) { data in
-            data.currencyCode = currency
-            let excluded = destination.store.journal.retired
-            let ids = Set(data.goals.map(\.id) + data.items.map(\.id)).union(excluded)
-            data.goals += local.goals.filter { !ids.contains($0.id) }
-            data.items += local.savingItems.filter { !ids.contains($0.id) }
-            if data.start == nil { data.start = local.data.start }
-            if data.garden == nil { data.garden = local.data.garden }
-        }
+        try destination.change(adopting: true) { $0 = combined.data }
         // Clear only after the account-scoped store is durable.
         try local.store.commit(AiteData(), journal: Journal())
         session = destination

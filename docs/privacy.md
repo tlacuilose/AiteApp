@@ -14,7 +14,7 @@ Turn off sync in Settings to keep future changes on this device. Turning it off 
 
 ## Removing data
 
-Aite keeps data locally until you delete it. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.
+Deleted items disappear from Aite. Earlier copies can stay on this device until sync finishes or you remove the app’s data. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.
 
 ## Support
 
@@ -36,7 +36,7 @@ Desactiva la sincronización en Ajustes para conservar los cambios futuros en es
 
 ## Eliminar datos
 
-Aite conserva los datos locales hasta que los elimines. En la Mac, borrar la app puede dejar datos locales. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple.
+Los elementos eliminados desaparecen de Aite. Las copias anteriores pueden quedar en el dispositivo hasta que termine la sincronización o elimines los datos de la app. En la Mac, borrar la app puede dejar datos locales. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple.
 
 ## Soporte
 

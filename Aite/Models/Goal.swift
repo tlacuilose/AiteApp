@@ -8,6 +8,8 @@
 import Foundation
 
 enum GoalTarget: Codable, Equatable {
+    static let timeframeComponentRange = 0...9000
+
     case timeframe(days: Int = 0, weeks: Int = 0, months: Int = 0, years: Int = 0)
     case money(Double)
 

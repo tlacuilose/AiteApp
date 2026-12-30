@@ -13,7 +13,7 @@ struct PrivacyView: View {
                 Text("Turn off sync in Settings to keep future changes on this device. Turning it off leaves the existing iCloud copy in place. Device backups may still include app data.")
             }
             Section("Removing data") {
-                Text("Aite keeps data locally until you delete it. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.")
+                Text("Deleted items disappear from Aite. Earlier copies can stay on this device until sync finishes or you remove the app’s data. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.")
             }
             SupportSection()
         }

@@ -244,3 +244,34 @@ extension PrivacyTests {
         #expect(w.askingToCombine && w.session === local)
     }
 }
+
+extension PrivacyTests {
+    @Test func combiningDoesNotDeductAClaimBasedOnRejectedLocalDate() async throws {
+        defer { cleanup() }
+        let w = workspace()
+        let owner = CKRecord.ID(recordName: "original")
+        await w.resolve()
+        w.verifyTestAccount = { owner }
+        await w.enable()
+        let start = Date()
+        try w.session?.updateSavingsStartDate(start)
+        w.verifyTestAccount = { throw CKError(.networkUnavailable) }
+        await w.resolve()
+        let local = try #require(w.session)
+        try local.updateSavingsStartDate(start.addingTimeInterval(-2 * Utils.secondsInMonth))
+        try local.addSavingItem(description: "Work", monthlyAmount: 100)
+        let bike = Goal(name: "Bike", target: .money(100))
+        try local.addGoal(bike)
+        try local.claimGoal(bike)
+        #expect(local.goals.first?.isClaimed == true)
+        w.verifyTestAccount = { owner }
+        await w.resolve()
+        #expect(w.askingToCombine)
+        w.askingToCombine = false
+        await w.combine()
+        let result = try #require(w.session)
+        #expect(result !== local && result.savingsStartDate == start)
+        #expect(result.goals == [bike] && result.monthlySavings == 100)
+        #expect(result.savings.availableSavings >= 0 && result.pending)
+    }
+}

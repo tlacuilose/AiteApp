@@ -35,7 +35,8 @@ import Testing
     @Test func oversizeRetainsEditableLocalData() throws {
         let session = try AiteSession(store: AiteStore())
         try session.addGoal(Goal(name: String(repeating: "g", count: 905_000), target: .money(1)))
-        #expect(throws: ReplicaError.self) { try session.outgoing().record(metadata: nil) }
+        #expect(throws: ReplicaError.self) { try session.prepareAttempt() }
+        #expect(session.store.journal.inFlight == nil)
         #expect(session.store.journal.pending)
         let original = session.goals[0]
         try session.updateGoal(Goal(id: original.id, name: "Short", target: original.target),

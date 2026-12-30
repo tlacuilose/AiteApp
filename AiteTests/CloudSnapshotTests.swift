@@ -42,3 +42,14 @@ struct CloudSnapshotTests {
         #expect(throws: SequenceError.self) { try value.record(metadata: nil) }
     }
 }
+
+extension CloudSnapshotTests {
+    @Test func rejectsOutOfRangeTimeframesBeforeOpeningEditor() throws {
+        let goal = Goal(name: "Invalid", target: .timeframe(days: .max, weeks: 1))
+        let snapshot = CloudSnapshot(data: AiteData(goals: [goal]))
+        let record = CKRecord(recordType: "AiteState", recordID: CloudSnapshot.id)
+        record.encryptedValues["payload"] = try PropertyListEncoder().encode(snapshot) as NSData
+        #expect(throws: ReplicaError.self) { try CloudSnapshot.read(record) }
+        #expect(throws: ReplicaError.self) { try snapshot.validate() }
+    }
+}

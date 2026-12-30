@@ -73,7 +73,7 @@ struct GoalEditorView: View {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         switch targetType {
         case .money: return amount.isFinite && amount > 0
-        case .timeframe: return days + weeks + months + years > 0
+        case .timeframe: return max(days, weeks, months, years) > 0
         }
     }
 
@@ -100,10 +100,10 @@ struct GoalEditorView: View {
 
                         Toggle("Credit", isOn: $isCredit)
                     case .timeframe:
-                        Stepper("\(days) Day", value: $days, in: 0...9000)
-                        Stepper("\(weeks) Week", value: $weeks, in: 0...9000)
-                        Stepper("\(months) Month", value: $months, in: 0...9000)
-                        Stepper("\(years) Year", value: $years, in: 0...9000)
+                        Stepper("\(days) Day", value: $days, in: GoalTarget.timeframeComponentRange)
+                        Stepper("\(weeks) Week", value: $weeks, in: GoalTarget.timeframeComponentRange)
+                        Stepper("\(months) Month", value: $months, in: GoalTarget.timeframeComponentRange)
+                        Stepper("\(years) Year", value: $years, in: GoalTarget.timeframeComponentRange)
                     }
                 } footer: {
                     if targetType == .money {

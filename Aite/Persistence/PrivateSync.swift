@@ -15,6 +15,19 @@ extension AiteSession {
                              retired: journal.retired, generations: journal.generations)
     }
 
+    /// Keep the exact attempt until a newer server revision resolves it.
+    /// Replacing it on retry would lose the ancestor for edits made after a lost acknowledgment.
+    func prepareAttempt() throws -> (CloudSnapshot, CKRecord) {
+        var journal = store.journal
+        let snapshot = try journal.inFlight ?? outgoing()
+        let record = try snapshot.record(metadata: journal.metadata)
+        if journal.inFlight == nil {
+            journal.inFlight = snapshot
+            try store.commit(data, journal: journal)
+        }
+        return (snapshot, record)
+    }
+
     func receive(_ remote: CloudSnapshot, metadata: Data, sent: CloudSnapshot? = nil) throws {
         var journal = store.journal
         try remote.validate()
@@ -121,13 +134,21 @@ extension AiteSession {
             } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
                 guard engine === sync else { return }
                 try await verifyOwner()
-                guard session.store.journal.base == nil else { throw ReplicaError.missingRecord }
-                if error.code == .zoneNotFound {
-                    _ = try await database.save(CKRecordZone(zoneID: CloudSnapshot.zone))
+                // A push can establish the base while the startup read is in flight.
+                switch Self.missingResult(zoneMissing: error.code == .zoneNotFound,
+                                          before: journal.base?.revision,
+                                          current: session.store.journal.base?.revision,
+                                          starting: true) {
+                case .superseded: break
+                case .missing: throw ReplicaError.missingRecord
+                case .empty:
+                    if error.code == .zoneNotFound {
+                        _ = try await database.save(CKRecordZone(zoneID: CloudSnapshot.zone))
+                    }
+                    guard engine === sync else { return }
+                    try await verifyOwner()
+                    if !session.pending && session.store.journal.base == nil { lastSynced = Date() }
                 }
-                guard engine === sync else { return }
-                try await verifyOwner()
-                if !session.pending && session.store.journal.base == nil { lastSynced = Date() }
             }
             guard engine === sync else { return }
             ready = true
@@ -172,10 +193,10 @@ extension AiteSession {
 
     enum MissingResult { case superseded, empty, missing }
 
-    static func missingResult(zoneMissing: Bool, before: Int64?, current: Int64?) -> MissingResult {
+    static func missingResult(zoneMissing: Bool, before: Int64?, current: Int64?, starting: Bool = false) -> MissingResult {
         // A send or push may advance the base during the request or owner check.
         if before != current { return .superseded }
-        return !zoneMissing && current == nil ? .empty : .missing
+        return (starting || !zoneMissing) && current == nil ? .empty : .missing
     }
 
     private func readLatest() async {
@@ -229,11 +250,9 @@ extension AiteSession {
               session.store.journal.pending else { return nil }
         do {
             try await verifyOwner()
-            let snapshot = try session.outgoing()
-            let record = try snapshot.record(metadata: session.store.journal.metadata)
-            var journal = session.store.journal
-            journal.inFlight = snapshot
-            try session.store.commit(session.data, journal: journal)
+            // A fetch may have acknowledged our write during the owner lookup.
+            guard engine === syncEngine, ready, session.pending else { return nil }
+            let (snapshot, record) = try session.prepareAttempt()
             sent = snapshot
             return .init(recordsToSave: [record], atomicByZone: true)
         } catch {

@@ -148,3 +148,64 @@ extension ReplicationTests {
         #expect(PrivateSync.missingResult(zoneMissing: true, before: nil, current: nil) == .missing)
     }
 }
+
+extension ReplicationTests {
+    @Test func concurrentLinkAndReorderRespectAcceptedReservation() throws {
+        let p = Goal(name: "P", target: .money(100))
+        let q = Goal(name: "Q", target: .money(50))
+        let base = CloudSnapshot(data: AiteData(goals: [p, q]))
+        var linked = base
+        linked.data.goals[1].follows = p.id
+        var moved = base
+        moved.data.goals = [q, p]
+        #expect(try linked.merging(moved, since: base).data.goals == linked.data.goals)
+        #expect(try moved.merging(linked, since: base).data.goals == moved.data.goals)
+    }
+}
+
+extension ReplicationTests {
+    @Test func acceptedNewChildKeepsItsSlotDuringCompetingMove() throws {
+        let p = Goal(name: "P", target: .money(100))
+        let r = Goal(name: "R", target: .money(10))
+        let q = Goal(name: "Q", target: .money(50))
+        let x = Goal(name: "X", target: .money(25), follows: p.id)
+        let base = CloudSnapshot(data: AiteData(goals: [p, r, q]))
+        var server = base
+        server.data.goals.insert(x, at: 1)
+        var local = base
+        local.data.goals = try base.data.goals.placing(q, at: .follows(p.id))
+        let merged = try server.merging(local, since: base)
+        #expect(merged.data.goals == [p, x, q, r])
+    }
+}
+
+extension ReplicationTests {
+    @Test func startupCreatesOnlyANewZoneAndIgnoresSupersededMissingResults() {
+        for absentZone in [true, false] {
+            #expect(PrivateSync.missingResult(zoneMissing: absentZone, before: nil, current: 1, starting: true) == .superseded)
+            #expect(PrivateSync.missingResult(zoneMissing: absentZone, before: 1, current: 2, starting: true) == .superseded)
+            #expect(PrivateSync.missingResult(zoneMissing: absentZone, before: 1, current: 1, starting: true) == .missing)
+            #expect(PrivateSync.missingResult(zoneMissing: absentZone, before: nil, current: nil, starting: true) == .empty)
+        }
+    }
+}
+
+extension ReplicationTests {
+    @Test func retryBeforeFetchKeepsTheAncestorForLaterEdits() throws {
+        let session = try AiteSession(store: AiteStore())
+        try session.addSavingItem(description: "Original", monthlyAmount: 100)
+        let base = try session.outgoing()
+        try session.receive(base, metadata: CloudSnapshot.metadata(base.record(metadata: nil)), sent: base)
+        try session.updateSavingItem(original: session.savingItems[0], description: "First", monthlyAmount: 100)
+        let (first, record) = try session.prepareAttempt()
+        try session.updateSavingItem(original: session.savingItems[0], description: "Second", monthlyAmount: 100)
+        let (retry, _) = try session.prepareAttempt()
+        #expect(retry == first)
+        try session.receive(first, metadata: CloudSnapshot.metadata(record))
+        #expect(session.savingItems[0].description == "Second" && session.pending)
+        let (latest, nextRecord) = try session.prepareAttempt()
+        #expect(latest.data.items[0].description == "Second" && latest.revision == first.revision + 1)
+        try session.receive(latest, metadata: CloudSnapshot.metadata(nextRecord), sent: latest)
+        #expect(!session.pending && session.store.journal.inFlight == nil)
+    }
+}

@@ -13,6 +13,9 @@ extension AiteData {
             case .timeframe(let d, let w, let m, let y):
                 guard !goal.isCredit && !goal.isClaimed else { throw GoalsServiceError.invalidCreditTarget }
                 guard min(d, w, m, y) >= 0 else { throw GoalsServiceError.negativeValue }
+                guard max(d, w, m, y) <= GoalTarget.timeframeComponentRange.upperBound else {
+                    throw ReplicaError.invalid
+                }
             }
         }
         for item in items {

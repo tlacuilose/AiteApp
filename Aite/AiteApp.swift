@@ -160,6 +160,7 @@ struct AiteApp: App {
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalScrollingTests")!)
             } else {
                 WorkspaceView(workspace: workspace)
+                    .defaultAppStorage(workspace.defaults)
             }
             #else
             WorkspaceView(workspace: workspace)

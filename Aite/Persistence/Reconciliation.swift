@@ -105,6 +105,28 @@ extension CloudSnapshot {
                 order.append(id)
             }
         }
+        // An accepted link can change a reservation without changing row order.
+        // Rebuild surviving accepted chains as units, even when the accepted
+        // child is new and a competing move already occupies its slot.
+        if preferLocal {
+            var successor: [UUID: UUID] = [:]
+            for goal in data.goals {
+                if let parent = goal.follows, live[parent] != nil, live[goal.id]?.follows == parent {
+                    successor[parent] = goal.id
+                }
+            }
+            let children = Set(successor.values)
+            var grouped: [UUID] = []
+            for id in order where !children.contains(id) {
+                grouped.append(id)
+                var current = id
+                while let child = successor[current] {
+                    grouped.append(child)
+                    current = child
+                }
+            }
+            order = grouped
+        }
         var goals: [Goal] = []
         for id in order {
             guard var goal = live.removeValue(forKey: id) else { continue }
