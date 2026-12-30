@@ -42,9 +42,11 @@ struct WorkspaceView: View {
         .onChange(of: phase) { _, value in
             if value == .active { Task { await workspace.resolve() } }
         }
+        #if os(iOS)
         .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
             workspace.resetAccount()
         }
+        #endif
         .alert("Sync this device’s data with iCloud?", isPresented: $workspace.askingToCombine) {
             Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
             Button("Sync with iCloud") { Task { await workspace.combine() } }

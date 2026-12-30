@@ -2,7 +2,7 @@
 
 ## On this device
 
-Aite saves your goals, savings, claims, garden and preferences on this device. Motion data animates the water effect on your device. Aite has no ads, analytics or tracking.
+Aite saves your goals, savings, claims, garden and preferences on this device. On iPhone and iPad, motion data animates the water effect on your device. Aite has no ads, analytics or tracking.
 
 ## Optional iCloud sync
 
@@ -14,7 +14,7 @@ Turn off sync in Settings to keep future changes on this device. Turning it off 
 
 ## Removing data
 
-Aite keeps data locally until you delete it or delete the app. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.
+Aite keeps data locally until you delete it. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings.
 
 ## Support
 
@@ -24,7 +24,7 @@ Support email is optional. Only what you send and your email address reach suppo
 
 ## En este dispositivo
 
-Aite guarda tus metas, ahorros, reclamos, jardín y preferencias en este dispositivo. Los datos de movimiento animan el efecto de agua en tu dispositivo. Aite no incluye anuncios, análisis de uso ni rastreo.
+Aite guarda tus metas, ahorros, reclamos, jardín y preferencias en este dispositivo. En el iPhone y el iPad, los datos de movimiento animan el efecto de agua en tu dispositivo. Aite no incluye anuncios, análisis de uso ni rastreo.
 
 ## Sincronización opcional con iCloud
 
@@ -36,7 +36,7 @@ Desactiva la sincronización en Ajustes para conservar los cambios futuros en es
 
 ## Eliminar datos
 
-Aite conserva los datos locales hasta que los elimines o borres la app. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple.
+Aite conserva los datos locales hasta que los elimines. En la Mac, borrar la app puede dejar datos locales. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple.
 
 ## Soporte
 

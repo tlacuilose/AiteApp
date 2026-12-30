@@ -12,13 +12,12 @@ import CanopyKit
         }
         .defaultSize(width: 1024, height: 700)
         Settings {
-            Form { CloudControls(confirmSync: $confirmSync) }
-                .formStyle(.grouped)
-                .frame(width: 480, height: 260)
+            DesktopSettings(confirmSync: $confirmSync)
+                .frame(width: 540, height: 540)
                 .modifier(CloudAlerts(confirmSync: $confirmSync))
                 .environment(workspace)
                 .onAppear { workspace.settingsPresented = true }
-                .onDisappear { workspace.settingsPresented = false }
+                .onDisappear { workspace.settingsPresented = false; workspace.offerIfNeeded() }
         }
     }
 }
