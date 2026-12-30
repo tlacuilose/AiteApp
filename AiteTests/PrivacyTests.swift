@@ -201,7 +201,7 @@ extension PrivacyTests {
         w.verifyTestAccount = { CKRecord.ID(recordName: "first") }
         await w.enable()
         try w.session?.addSavingItem(description: "Test", monthlyAmount: 90)
-        w.handleSyncFailure(CKError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 120]))
+        w.handleSyncFailure(CKError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 120.0]))
         w.verifyTestAccount = { CKRecord.ID(recordName: "second") }
         await w.syncNow()
         #expect(!w.enabled && w.session?.monthlySavings != 90)
@@ -219,7 +219,7 @@ extension PrivacyTests {
         var checks = 0
         w.verifyTestAccount = {
             checks += 1
-            throw CKError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 120])
+            throw CKError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 120.0])
         }
         await w.resolve()
         await w.syncNow()
