@@ -43,6 +43,7 @@ private typealias PlatformApplication = UIApplication
     private var sync: PrivateSync?
     private var manual: Task<Void, Never>?
     private var retryAfter: Date?
+    private var lookupAfter: Date?
     var refreshing: Bool { manual != nil }
     var canSync: Bool { supported && enabled && !connecting && !askingToCombine }
 
@@ -226,7 +227,7 @@ private typealias PlatformApplication = UIApplication
     private func retryLater() {
         paused = true
         retry?.cancel()
-        let delay = max(60, retryAfter?.timeIntervalSinceNow ?? 0)
+        let delay = max(60, retryAfter?.timeIntervalSinceNow ?? 0, lookupAfter?.timeIntervalSinceNow ?? 0)
         retry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             self?.retry = nil
@@ -278,6 +279,11 @@ private typealias PlatformApplication = UIApplication
             #if AITE_LOCAL_ONLY
             try select(localKey)
             #else
+            if let lookupAfter, lookupAfter > Date() {
+                if explicit { unavailable = true } else { retryLater() }
+                return
+            }
+            lookupAfter = nil
             let verified = try await verifiedOwner()
             guard request == token else { return }
             guard let owner = verified else {
@@ -335,11 +341,11 @@ private typealias PlatformApplication = UIApplication
         } catch {
             guard request == token else { return }
             if case ReplicaError.currency = error { handleSyncFailure(error); return }
+            if let delay = (error as? CKError)?.retryAfterSeconds {
+                lookupAfter = Date().addingTimeInterval(delay)
+            }
             if explicit && !enabled { unavailable = true; return }
             if !enabled { failed = true; return }
-            if let delay = (error as? CKError)?.retryAfterSeconds {
-                retryAfter = Date().addingTimeInterval(delay)
-            }
             // A lookup failure must never become a deletion or an upload.
             account = nil
             askingToCombine = false

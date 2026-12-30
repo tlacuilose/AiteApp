@@ -186,7 +186,7 @@ extension PrivacyTests {
         await w.resolve()
         try w.session?.addSavingItem(description: "Test", monthlyAmount: 10)
         var checks = 0
-        w.verifyTestAccount = { checks += 1; return nil }
+        w.verifyTestAccount = { checks += 1; return CKRecord.ID(recordName: "unused") }
         await w.syncNow()
         #expect(checks == 0 && !w.enabled && !w.refreshing)
         #expect(w.session?.pending == true && w.session?.monthlySavings == 10)
@@ -205,5 +205,24 @@ extension PrivacyTests {
         w.verifyTestAccount = { CKRecord.ID(recordName: "second") }
         await w.syncNow()
         #expect(!w.enabled && w.session?.monthlySavings != 90)
+    }
+}
+
+extension PrivacyTests {
+    @Test func throttledLookupHidesBoundDataAndPreventsManualRetry() async throws {
+        defer { cleanup() }
+        let w = workspace()
+        await w.resolve()
+        w.verifyTestAccount = { CKRecord.ID(recordName: "first") }
+        await w.enable()
+        try w.session?.addSavingItem(description: "Test", monthlyAmount: 90)
+        var checks = 0
+        w.verifyTestAccount = {
+            checks += 1
+            throw CKError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 120])
+        }
+        await w.resolve()
+        await w.syncNow()
+        #expect(w.paused && checks == 1 && w.session?.monthlySavings != 90)
     }
 }
