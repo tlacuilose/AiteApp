@@ -125,9 +125,11 @@ extension AiteSession {
                 if error.code == .zoneNotFound {
                     _ = try await database.save(CKRecordZone(zoneID: CloudSnapshot.zone))
                 }
+                guard engine === sync else { return }
+                try await verifyOwner()
+                if !session.pending && session.store.journal.base == nil { lastSynced = Date() }
             }
             guard engine === sync else { return }
-            if !session.pending { lastSynced = Date() }
             ready = true
             session.didCommit = { [weak self] in self?.expedite() }
             expedite()
