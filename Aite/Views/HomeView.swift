@@ -211,6 +211,7 @@ struct HomeView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollDisabled(lift != nil)
+            .modifier(GoalRefresh(workspace: workspace, dragging: lift != nil))
         }
         .clipShape(panel)
         .background {
@@ -223,6 +224,22 @@ struct HomeView: View {
         .overlay {
             panel.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.16))
                 .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct GoalRefresh: ViewModifier {
+    let workspace: Workspace
+    let dragging: Bool
+
+    func body(content: Content) -> some View {
+        if workspace.enabled {
+            content.refreshable {
+                guard !dragging else { return }
+                await workspace.syncNow()
+            }
+        } else {
+            content
         }
     }
 }

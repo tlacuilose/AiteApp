@@ -37,3 +37,17 @@ import XCTest
         }
     }
 }
+
+extension PrivacyUITests {
+    func testPullRefreshFromEmptyGoals() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-isolatedUI", "-testPullRefresh", "-AppleLanguages", "(en)"]
+        app.launch()
+        let empty = app.staticTexts["No goals yet"]
+        XCTAssertTrue(empty.waitForExistence(timeout: 8))
+        let start = empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 235)))
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Refresh fixture")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+    }
+}
