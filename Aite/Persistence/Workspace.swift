@@ -2,7 +2,13 @@ import CloudKit
 import CryptoKit
 import Foundation
 import Observation
+#if os(macOS)
+import AppKit
+private typealias PlatformApplication = NSApplication
+#else
 import UIKit
+private typealias PlatformApplication = UIApplication
+#endif
 
 /// Each verified account has a separate store, including its pending writes.
 /// No stored account name or email is needed.
@@ -48,7 +54,7 @@ import UIKit
     private var registered = false
 
     var supported: Bool {
-        #if AITE_LOCAL_ONLY
+        #if AITE_LOCAL_ONLY || os(macOS)
         false
         #else
         true
@@ -78,7 +84,7 @@ import UIKit
         retry = nil
         sync?.stop()
         sync = nil
-        if registered { UIApplication.shared.unregisterForRemoteNotifications() }
+        if registered { PlatformApplication.shared.unregisterForRemoteNotifications() }
         registered = false
         cloud = nil
         account = nil
@@ -127,8 +133,12 @@ import UIKit
 
     private func open(_ key: String) throws -> AiteSession {
         if let session, activeKey == key { return session }
+        #if os(macOS)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        #else
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                                 attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        #endif
         let url = directory.appending(path: "Aite-\(key).store")
         let store = try AiteStore(url: url)
         return try AiteSession(store: store)
@@ -214,7 +224,7 @@ import UIKit
                 try select(retained)
                 return
             }
-            #if AITE_LOCAL_ONLY
+            #if AITE_LOCAL_ONLY || os(macOS)
             try select(localKey)
             #else
             let verified = try await verifiedOwner()
@@ -253,7 +263,7 @@ import UIKit
             try select(key)
             paused = false
             guard let session, sync == nil, enabled, let container = cloud else { return }
-            UIApplication.shared.registerForRemoteNotifications()
+            PlatformApplication.shared.registerForRemoteNotifications()
             registered = true
             let transport = PrivateSync(session: session, container: container, owner: owner)
             sync = transport

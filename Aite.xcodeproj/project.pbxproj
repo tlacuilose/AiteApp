@@ -45,9 +45,40 @@
 		};
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A17E0000000000000000000C /* iOS resources and views */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AiteApp.swift,
+				Assets.xcassets,
+				Fakes/FakeGoalsServiceForUI.swift,
+				Fakes/FakeSavingsServiceForUI.swift,
+				InfoPlist.xcstrings,
+				"Preview Content",
+				Views/AiteView.swift,
+				Views/GoalDrag.swift,
+				Views/GoalEditorView.swift,
+				Views/GoalGarden.swift,
+				Views/GoalOrder.swift,
+				Views/GoalRow.swift,
+				Views/GoalWater.swift,
+				Views/GoalsSection.swift,
+				Views/HomeView.swift,
+				Views/MoneyField.swift,
+				Views/PrivacyView.swift,
+				Views/SavingItemEditorView.swift,
+				Views/SavingsConfigurationView.swift,
+				Views/SavingsSummaryView.swift,
+				Views/SettingsView.swift,
+			);
+			target = A17E00000000000000000003 /* AiteMac */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0280B9F12D8F81690023E473 /* Aite */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (A17E0000000000000000000C,);
 			path = Aite;
 			sourceTree = "<group>";
 		};
@@ -201,7 +232,10 @@
 			buildPhases = (A17E00000000000000000006, A17E00000000000000000007, A17E00000000000000000008,);
 			buildRules = ();
 			dependencies = ();
-			fileSystemSynchronizedGroups = (A17E00000000000000000002,);
+			fileSystemSynchronizedGroups = (
+				A17E00000000000000000002 /* AiteMac */,
+				0280B9F12D8F81690023E473 /* Aite */,
+			);
 			name = AiteMac;
 			packageProductDependencies = (A17E00000000000000000004,);
 			productName = Aite;
