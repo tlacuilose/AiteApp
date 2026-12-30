@@ -51,7 +51,7 @@ extension AiteSession {
     private var engine: CKSyncEngine?
     private var ready = false
     private var sent: CloudSnapshot?
-    private var starting = false
+    private var startup: Task<Void, Never>?
     private var stopped = false
 
     // A new engine can announce the account that Workspace already verified.
@@ -85,15 +85,23 @@ extension AiteSession {
         stopped = true
         ready = false
         session.didCommit = nil
+        sending?.cancel()
+        reading?.cancel()
         let previous = engine
         engine = nil
         Task { await previous?.cancelOperations() }
     }
 
     func start() async {
-        guard !starting, !stopped, engine == nil else { return }
-        starting = true
-        defer { starting = false }
+        if let startup { return await startup.value }
+        guard !stopped, engine == nil else { return }
+        let task = Task { await self.connect() }
+        startup = task
+        await task.value
+    }
+
+    private func connect() async {
+        defer { startup = nil }
         do { try await verifyOwner() }
         catch { if !stopped { halt(error) }; return }
         let journal = session.store.journal
@@ -125,12 +133,40 @@ extension AiteSession {
         }
     }
 
-    private var fetching = false
+    private var reading: Task<Void, Never>?
+    private var sending: Task<Void, Never>?
 
     func catchUp() async {
-        guard ready, let engine, !fetching else { return }
-        fetching = true
-        defer { fetching = false }
+        if let startup { await startup.value }
+        if let reading { return await reading.value }
+        guard ready else { return }
+        let task = Task { await self.readLatest() }
+        reading = task
+        await task.value
+    }
+
+    func sendPending() async {
+        if let startup { await startup.value }
+        if let sending { return await sending.value }
+        guard ready, let engine, session.pending else { return }
+        let task = Task {
+            defer { sending = nil }
+            guard self.engine === engine, session.pending else { return }
+            do {
+                try await verifyOwner()
+                enqueue()
+                try await engine.sendChanges()
+            } catch {
+                if self.engine === engine { halt(error) }
+            }
+        }
+        sending = task
+        await task.value
+    }
+
+    private func readLatest() async {
+        defer { reading = nil }
+        guard ready, let engine else { return }
         do {
             try await verifyOwner()
             // A change-token fetch can finish before a peer's recent write is

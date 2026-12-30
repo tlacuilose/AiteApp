@@ -30,13 +30,41 @@ private typealias PlatformApplication = UIApplication
         case ReplicaError.missingRecord: syncProblem = .missing
         case ReplicaError.incompatible, ReplicaError.invalid: syncProblem = .unreadable
         case let error as CKError where error.code == .quotaExceeded: syncProblem = .quota
-        default: retryLater()
+        default:
+            if let delay = (error as? CKError)?.retryAfterSeconds {
+                retryAfter = Date().addingTimeInterval(delay)
+            }
+            retryLater()
         }
     }
     var askingToCombine = false
     private var activeKey: String?
     private var account: CKRecord.ID?
     private var sync: PrivateSync?
+    private var manual: Task<Void, Never>?
+    private var retryAfter: Date?
+    private var lookupAfter: Date?
+    var refreshing: Bool { manual != nil }
+    var canSync: Bool { supported && enabled && !connecting && !askingToCombine }
+
+    func syncNow() async {
+        guard canSync else { return }
+        if let manual { return await manual.value }
+        let task = Task {
+            guard !Task.isCancelled, canSync else { return }
+            if let sync {
+                await sync.catchUp()
+                guard self.sync === sync else { return }
+            } else {
+                await resolve()
+            }
+            guard !Task.isCancelled, canSync, !paused else { return }
+            await sync?.sendPending()
+        }
+        manual = task
+        await task.value
+        if !task.isCancelled { manual = nil }
+    }
     private var request = UUID()
     private var retry: Task<Void, Never>?
     let defaults: UserDefaults
@@ -81,6 +109,9 @@ private typealias PlatformApplication = UIApplication
     }
 
     func disable() {
+        manual?.cancel()
+        manual = nil
+        retryAfter = nil
         request = UUID()
         connecting = false
         offer = false
@@ -196,8 +227,9 @@ private typealias PlatformApplication = UIApplication
     private func retryLater() {
         paused = true
         retry?.cancel()
+        let delay = max(60, retryAfter?.timeIntervalSinceNow ?? 0, lookupAfter?.timeIntervalSinceNow ?? 0)
         retry = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             self?.retry = nil
             await self?.resolve()
         }
@@ -247,6 +279,11 @@ private typealias PlatformApplication = UIApplication
             #if AITE_LOCAL_ONLY
             try select(localKey)
             #else
+            if let lookupAfter, lookupAfter > Date() {
+                if explicit { unavailable = true } else { retryLater() }
+                return
+            }
+            lookupAfter = nil
             let verified = try await verifiedOwner()
             guard request == token else { return }
             guard let owner = verified else {
@@ -264,6 +301,11 @@ private typealias PlatformApplication = UIApplication
                 return
             }
             if let account, account != owner { resetAccount(); return }
+            if let retryAfter, retryAfter > Date() {
+                retryLater()
+                return
+            }
+            retryAfter = nil
             let recovery = session == nil ? try open(localKey) : nil
             if let binding = recovery?.store.journal.binding, binding != key {
                 if explicit { unavailable = true } else { resetAccount() }
@@ -299,6 +341,9 @@ private typealias PlatformApplication = UIApplication
         } catch {
             guard request == token else { return }
             if case ReplicaError.currency = error { handleSyncFailure(error); return }
+            if let delay = (error as? CKError)?.retryAfterSeconds {
+                lookupAfter = Date().addingTimeInterval(delay)
+            }
             if explicit && !enabled { unavailable = true; return }
             if !enabled { failed = true; return }
             // A lookup failure must never become a deletion or an upload.
