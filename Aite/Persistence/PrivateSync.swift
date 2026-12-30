@@ -52,6 +52,13 @@ extension AiteSession {
     private var starting = false
     private var stopped = false
 
+    // A new engine can announce the account that Workspace already verified.
+    static func matchesSignIn(_ change: CKSyncEngine.Event.AccountChange.ChangeType,
+                              owner: CKRecord.ID) -> Bool {
+        guard case .signIn(let current) = change else { return false }
+        return current == owner
+    }
+
     private func verifyOwner() async throws {
         guard !stopped, try await container.userRecordID() == owner, !stopped else {
             throw ReplicaError.changedAccount
@@ -151,7 +158,11 @@ extension AiteSession {
         guard engine === syncEngine else { return }
         do {
             switch event {
-            case .accountChange:
+            case .accountChange(let event):
+                if Self.matchesSignIn(event.changeType, owner: owner) {
+                    try await verifyOwner()
+                    return
+                }
                 stop()
                 accountChanged?()
             case .stateUpdate(let update):
