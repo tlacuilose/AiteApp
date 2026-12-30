@@ -129,9 +129,8 @@ private struct AmountField: View {
         TextField(text: Binding(
             get: { editing ? draft : amount > 0 ? format.display(amount) : "" },
             set: { text in
-                guard let value = format.value(for: text) else { return }
                 draft = text
-                amount = value
+                amount = format.value(for: text) ?? 0
             }
         ), prompt: Text(verbatim: format.display(0))) {
             Text(label)
