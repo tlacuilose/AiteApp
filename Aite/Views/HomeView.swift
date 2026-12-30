@@ -234,7 +234,7 @@ private struct GoalRefresh: ViewModifier {
 
     func body(content: Content) -> some View {
         if workspace.enabled {
-            content.refreshable {
+            content.scrollBounceBehavior(.always, axes: .vertical).refreshable {
                 guard !dragging else { return }
                 await workspace.syncNow()
             }

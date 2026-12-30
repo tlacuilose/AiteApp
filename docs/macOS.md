@@ -14,6 +14,18 @@ New monetary workspaces store their original currency code in the local SwiftDat
 
 CKSyncEngine schedules uploads and receives changes. On foreground activation the app verifies the owner, reads the current record and rechecks the owner before accepting a newer revision. This covers a missed push or a change feed that has not caught up. The Mac also refreshes after wake. Pending edits remain durable. No instantaneous delivery guarantee applies.
 
+## Continuous sync and refresh
+
+With iCloud enabled, Aite queues each committed change and requests a prompt send. CloudKit still schedules background work. Uploads and reads in progress can be shared by concurrent callers. The direct record read verifies ownership before and after the request. A stale missing-record response cannot override a newer accepted revision.
+
+- On iPhone and iPad, pull down from the top of Goals. A stationary hold in Custom still starts a reorder.
+- On Mac, choose View → Refresh or press Command-R from the main window or Settings.
+- In Settings, Sync Now runs the same operation. The time shown is the latest verified sync during this connection. Queued local work takes precedence over that time. An offline or paused device cannot retrieve changes the other device has yet to upload.
+
+The Savings Start Date picker persists a local draft immediately in the account's SwiftData journal. It applies the date after one second without edits, on dismissal, on backgrounding, on manual refresh, or with a concurrent committed change. Reopening an interrupted session recovers the draft. A newer accepted remote date takes precedence over an uncommitted local draft. Until the draft is applied the picker can show a different date from the committed balance. A pause beyond one second counts as a committed selection and can trigger Credit claims.
+
+A development test with two independent stores on the Mac measured 2.29 seconds from the first of two rapid picker changes to server acknowledgment, including the one-second delay, and 0.20 seconds for the other session to read that date on demand. These single-run measurements do not predict background push latency.
+
 ## Repeatable checks
 
 - Run the Aite unit and UI tests in Simulator with isolated fixtures. Run `swift test` in Packages/CanopyKit.
