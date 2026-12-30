@@ -13,7 +13,7 @@ def require(condition, message):
 
 def verify(app, mac):
     subprocess.run(["codesign", "--verify", "--strict", app], check=True)
-    signed = subprocess.check_output(["codesign", "-d", "--entitlements", "-", app])
+    signed = subprocess.check_output(["codesign", "-d", "--entitlements", "-", "--xml", app])
     ent = plistlib.loads(signed)
     root = app / "Contents" if mac else app
     resources = root / "Resources" if mac else app

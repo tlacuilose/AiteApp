@@ -141,6 +141,11 @@ extension AiteSession {
             try accept(record)
         } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
             guard self.engine === engine else { return }
+            do { try await verifyOwner() }
+            catch {
+                if self.engine === engine { halt(error) }
+                return
+            }
             if error.code == .unknownItem && session.store.journal.base == nil {
                 enqueue()
             } else {
