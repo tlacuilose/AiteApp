@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import Testing
 @testable import Aite
@@ -207,5 +208,74 @@ extension ReplicationTests {
         #expect(latest.data.items[0].description == "Second" && latest.revision == first.revision + 1)
         try session.receive(latest, metadata: CloudSnapshot.metadata(nextRecord), sent: latest)
         #expect(!session.pending && session.store.journal.inFlight == nil)
+    }
+}
+
+extension ReplicationTests {
+    @Test func visibleMacChecksBackOffAndStopWhenHidden() {
+        var cadence = VisibleSyncCadence()
+        #expect(cadence.handle(.visibility, visible: true) == .schedule(6))
+        #expect(cadence.handle(.visibility, visible: true) == .keep)
+        for delay in [12, 24, 48, 96, 192, 300, 300] {
+            #expect(cadence.handle(.completed, visible: true) == .schedule(delay))
+        }
+        #expect(cadence.handle(.revision, visible: true) == .schedule(6))
+        for _ in 1..<10 {
+            #expect(cadence.handle(.completed, visible: true) == .schedule(6))
+        }
+        #expect(cadence.handle(.completed, visible: true) == .schedule(12))
+        #expect(cadence.handle(.visibility, visible: false) == .cancel)
+        #expect(cadence.handle(.push, visible: false) == .cancel)
+        #expect(cadence.handle(.visibility, visible: true) == .schedule(6))
+    }
+
+    @Test func pushBurstsShareOneTrailingReadEvenAcrossAnOlderRevision() {
+        var cadence = VisibleSyncCadence()
+        #expect(cadence.handle(.visibility, visible: true) == .schedule(6))
+        #expect(cadence.handle(.completed, visible: true) == .schedule(12))
+        #expect(cadence.handle(.push, visible: true) == .schedule(1))
+        #expect(cadence.handle(.push, visible: true) == .keep)
+        #expect(cadence.handle(.revision, visible: true) == .keep)
+        #expect(cadence.pendingPush)
+        #expect(cadence.handle(.completed, visible: true) == .schedule(6))
+        #expect(!cadence.pendingPush)
+        #expect(cadence.handle(.push, visible: true) == .schedule(1))
+        #expect(cadence.handle(.visibility, visible: false) == .cancel)
+        #expect(!cadence.pendingPush)
+    }
+}
+
+extension ReplicationTests {
+    @Test func boundedFollowUpRequiresAnAdvancedBaseAndPendingEdits() {
+        #expect(PrivateSync.needsFollowUp(attempt: 0, before: nil, after: 1, pending: true))
+        #expect(PrivateSync.needsFollowUp(attempt: 0, before: 1, after: 2, pending: true))
+        #expect(!PrivateSync.needsFollowUp(attempt: 1, before: 1, after: 2, pending: true))
+        #expect(!PrivateSync.needsFollowUp(attempt: 0, before: 1, after: 1, pending: true))
+        #expect(!PrivateSync.needsFollowUp(attempt: 0, before: 1, after: 2, pending: false))
+    }
+
+    @Test func conflictRecognitionNeverHidesOtherErrors() {
+        let state = CloudSnapshot.id
+        let other = CKRecord.ID(recordName: "other", zoneID: CloudSnapshot.zone)
+        let record = CKRecord(recordType: "AiteState", recordID: state)
+        let conflict = CKError(.serverRecordChanged, userInfo: [CKRecordChangedErrorServerRecordKey: record])
+        func partial(_ failures: [AnyHashable: Error]) -> CKError {
+            CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: failures])
+        }
+        #expect(PrivateSync.onlyStateConflict(conflict))
+        // The baseline is captured before sending even if a read wins the race.
+        #expect(PrivateSync.resolvedConflict(conflict, before: 1, acceptedConflict: 2))
+        #expect(!PrivateSync.resolvedConflict(conflict, before: 2, acceptedConflict: 2))
+        #expect(!PrivateSync.resolvedConflict(conflict, before: 1, acceptedConflict: nil))
+        #expect(PrivateSync.onlyStateConflict(partial([CloudSnapshot.zone: partial([state: conflict])])))
+        #expect(!PrivateSync.onlyStateConflict(partial([state: conflict, other: CKError(.quotaExceeded)])))
+        #expect(!PrivateSync.onlyStateConflict(partial([other: conflict])))
+        #expect(!PrivateSync.onlyStateConflict(partial([:])))
+        #expect(!PrivateSync.onlyStateConflict(CKError(.networkUnavailable)))
+        let delayed = CKError(.serverRecordChanged, userInfo: [
+            CKErrorRetryAfterKey: 90.0, CKRecordChangedErrorServerRecordKey: record
+        ])
+        #expect(!PrivateSync.onlyStateConflict(delayed))
+        #expect(!PrivateSync.onlyStateConflict(partial([state: delayed])))
     }
 }

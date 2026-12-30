@@ -1,6 +1,52 @@
 import CloudKit
 import Observation
 import Foundation
+#if os(macOS)
+import AppKit
+import OSLog
+#endif
+
+#if os(macOS) || DEBUG
+/// Only check while a Mac window is visible. Idle checks become progressively
+/// less frequent. A newly accepted revision starts a fresh short sequence.
+struct VisibleSyncCadence {
+    enum Event { case visibility, revision, push, completed }
+    enum Action: Equatable { case cancel, keep, schedule(Int) }
+    private var seconds = 6
+    // Keep a short window for a person editing on another device after a
+    // confirmed change. Merely leaving a window open does not extend it.
+    private var quickChecksRemaining = 0
+    private var scheduled = false
+    private(set) var pendingPush = false
+
+    mutating func handle(_ event: Event, visible: Bool) -> Action {
+        guard visible else {
+            self = Self()
+            return .cancel
+        }
+        switch event {
+        case .visibility:
+            guard !scheduled else { return .keep }
+        case .revision:
+            seconds = 6
+            quickChecksRemaining = 10
+            if pendingPush { return .keep }
+        case .push:
+            guard !pendingPush else { return .keep }
+            pendingPush = true
+            seconds = 6
+        case .completed:
+            if !pendingPush {
+                if quickChecksRemaining > 0 { quickChecksRemaining -= 1 }
+                if quickChecksRemaining == 0 { seconds = min(300, seconds * 2) }
+            }
+            pendingPush = false
+        }
+        scheduled = true
+        return .schedule(pendingPush ? 1 : seconds)
+    }
+}
+#endif
 
 extension AiteSession {
     func outgoing() throws -> CloudSnapshot {
@@ -97,9 +143,52 @@ extension AiteSession {
         self.owner = owner
     }
 
+    #if os(macOS)
+    private static let logger = Logger(subsystem: "mx.andar.Aite", category: "CloudDelivery")
+    @ObservationIgnored private var visibleCheck: Task<Void, Never>?
+    @ObservationIgnored private var cadence = VisibleSyncCadence()
+
+    func updateVisibility(_ event: VisibleSyncCadence.Event = .visibility) {
+        let visible = ready && NSApp.occlusionState.contains(.visible)
+        switch cadence.handle(event, visible: visible) {
+        case .cancel:
+            visibleCheck?.cancel()
+            visibleCheck = nil
+        case .keep: break
+        case .schedule(let delay):
+            visibleCheck?.cancel()
+            visibleCheck = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(delay), tolerance: .milliseconds(500)) } catch { return }
+                guard let self, !Task.isCancelled else { return }
+                await checkVisibleWorkspace()
+            }
+        }
+    }
+
+    private func checkVisibleWorkspace() async {
+        // A push can arrive during an older read. Let it finish before fetching
+        // the new value. Bursts while waiting share this single trailing check.
+        if cadence.pendingPush, let reading { await reading.value }
+        guard !Task.isCancelled else { return }
+        guard ready, NSApp.occlusionState.contains(.visible) else { updateVisibility(); return }
+        let pushed = cadence.pendingPush
+        // Arm the next check before reading. A push during the read can
+        // now advance that timer without cancelling the owner-verified read.
+        visibleCheck = nil
+        updateVisibility(.completed)
+        if pushed || !working {
+            Self.logger.info("Visible workspace read, push triggered: \(pushed, privacy: .public)")
+            await catchUp()
+        }
+    }
+    #endif
+
     func stop() {
         stopped = true
         ready = false
+        #if os(macOS)
+        updateVisibility()
+        #endif
         session.didCommit = nil
         sending?.cancel()
         reading?.cancel()
@@ -152,6 +241,9 @@ extension AiteSession {
             }
             guard engine === sync else { return }
             ready = true
+            #if os(macOS)
+            updateVisibility()
+            #endif
             session.didCommit = { [weak self] in self?.expedite() }
             expedite()
         } catch {
@@ -172,17 +264,64 @@ extension AiteSession {
         await task.value
     }
 
+    private var lastRebase: Int64?
+
+    // A send may report a conflict even after its delegate has merged the
+    // server copy. Never treat quota, throttling or mixed failures as success.
+    static func onlyStateConflict(_ error: Error, matchedRecord: Bool = false) -> Bool {
+        guard let cloud = error as? CKError, cloud.retryAfterSeconds == nil else { return false }
+        switch cloud.code {
+        case .serverRecordChanged:
+            if let record = cloud.serverRecord { return record.recordID == CloudSnapshot.id }
+            return matchedRecord
+        case .partialFailure:
+            guard let failures = cloud.partialErrorsByItemID, !failures.isEmpty else { return false }
+            return failures.allSatisfy { id, child in
+                if let record = id as? CKRecord.ID, record == CloudSnapshot.id {
+                    return onlyStateConflict(child, matchedRecord: true)
+                }
+                if let zone = id as? CKRecordZone.ID, zone == CloudSnapshot.zone {
+                    return onlyStateConflict(child)
+                }
+                return false
+            }
+        default: return false
+        }
+    }
+
+    static func resolvedConflict(_ error: Error, before: Int64?, acceptedConflict: Int64?) -> Bool {
+        guard let acceptedConflict, acceptedConflict > (before ?? -1) else { return false }
+        return onlyStateConflict(error)
+    }
+
+    static func needsFollowUp(attempt: Int, before: Int64?, after: Int64?, pending: Bool) -> Bool {
+        attempt == 0 && pending && (after ?? -1) > (before ?? -1)
+    }
+
     func sendPending() async {
         if let startup { await startup.value }
         if let sending { return await sending.value }
         guard ready, let engine, session.pending else { return }
         let task = Task {
             defer { sending = nil }
-            guard self.engine === engine, session.pending else { return }
             do {
-                try await verifyOwner()
-                enqueue()
-                try await engine.sendChanges()
+                for attempt in 0..<2 {
+                    guard self.engine === engine, ready, session.pending, !Task.isCancelled else { return }
+                    try await verifyOwner()
+                    guard self.engine === engine, ready, session.pending, !Task.isCancelled else { return }
+                    let before = session.store.journal.base?.revision
+                    enqueue()
+                    do { try await engine.sendChanges() }
+                    catch {
+                        guard Self.resolvedConflict(error, before: before, acceptedConflict: lastRebase)
+                        else { throw error }
+                    }
+                    guard self.engine === engine, ready, !Task.isCancelled else { return }
+                    enqueue()
+                    guard Self.needsFollowUp(attempt: attempt, before: before,
+                                             after: session.store.journal.base?.revision,
+                                             pending: session.pending) else { return }
+                }
             } catch {
                 if self.engine === engine { halt(error) }
             }
@@ -263,8 +402,17 @@ extension AiteSession {
 
     private func accept(_ record: CKRecord, acknowledged: Bool = false) throws {
         let snapshot = try CloudSnapshot.read(record)
+        #if os(macOS)
+        let previous = session.store.journal.base?.revision
+        #endif
         try session.receive(snapshot, metadata: CloudSnapshot.metadata(record),
                             sent: acknowledged && sent == snapshot ? sent : nil)
+        #if os(macOS)
+        if previous != session.store.journal.base?.revision {
+            Self.logger.info("Accepted a newer workspace revision")
+            updateVisibility(.revision)
+        }
+        #endif
         if !session.pending && session.store.journal.base?.revision == snapshot.revision {
             lastSynced = Date()
         }
@@ -307,9 +455,17 @@ extension AiteSession {
                 }
                 sent = nil
                 for failure in changes.failedRecordSaves {
-                    guard failure.error.code == .serverRecordChanged, let server = failure.error.serverRecord
+                    guard Self.onlyStateConflict(failure.error), let server = failure.error.serverRecord
                     else { throw failure.error }
+                    let before = session.store.journal.base?.revision
                     try accept(server)
+                    // A concurrent owner-verified read may have accepted this
+                    // revision first. Compare against the send's starting base.
+                    lastRebase = session.store.journal.base?.revision
+                    if lastRebase != before {
+                        // For engine-initiated sends, defer until the delegate returns.
+                        if sending == nil, session.pending { expedite() }
+                    }
                 }
                 enqueue()
             default: break

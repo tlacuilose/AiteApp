@@ -49,6 +49,17 @@ private typealias PlatformApplication = UIApplication
     var lastSynced: Date? { sync?.lastSynced }
     var canSync: Bool { enabled && !connecting && !askingToCombine }
 
+    #if os(macOS)
+    func desktopVisibilityChanged() {
+        sync?.updateVisibility()
+    }
+
+    func desktopPush() {
+        guard canSync, !paused else { return }
+        sync?.updateVisibility(.push)
+    }
+    #endif
+
     func finishEditing() {
         session?.finishDateEdit()
         sync?.expedite()

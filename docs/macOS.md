@@ -14,9 +14,11 @@ New monetary workspaces store their original currency code in the local SwiftDat
 
 CKSyncEngine schedules uploads and receives changes. On foreground activation the app verifies the owner, reads the current record and rechecks the owner before accepting a newer revision. This covers a missed push or a change feed that has not caught up. The Mac also refreshes after wake. Pending edits remain durable. No instantaneous delivery guarantee applies.
 
+When an Aite window is visible, including Settings, the Mac coalesces private database pushes into a direct read after one second. A push during a read gets a follow-up check. If a notification is delayed, the Mac checks the known record after six seconds, doubling the interval after idle checks up to five minutes. After a new revision, the Mac checks every six seconds for the first minute before backing off. Unchanged reads do not extend that minute. These are scheduling targets, not delivery deadlines. A hidden or disconnected workspace stops these extra checks. CKSyncEngine continues to handle normal synchronization. These checks do not finish a picker draft or restart paused sync.
+
 ## Continuous sync and refresh
 
-With iCloud enabled, Aite queues each committed change and requests a prompt send. CloudKit still schedules background work. Uploads and reads in progress can be shared by concurrent callers. The direct record read verifies ownership before and after the request. A stale missing-record response cannot override a newer accepted revision.
+With iCloud enabled, Aite queues each committed change and requests a prompt send. CloudKit still schedules background work. Uploads and reads in progress can be shared by concurrent callers. If a send advances the accepted revision and leaves edits pending, Aite requests one more send after verifying the owner again. Unresolved errors and throttling still pause sync. The direct record read verifies ownership before and after the request. A stale missing-record response cannot override a newer accepted revision.
 
 - On iPhone and iPad, pull down from the top of Goals. A stationary hold in Custom still starts a reorder.
 - On Mac, choose View → Refresh or press Command-R from the main window or Settings.

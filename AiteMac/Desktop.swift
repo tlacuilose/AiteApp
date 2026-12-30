@@ -1,9 +1,35 @@
 import SwiftUI
 import CanopyKit
+import CloudKit
+import OSLog
+
+@MainActor final class DesktopDelegate: NSObject, NSApplicationDelegate {
+    let workspace = Workspace()
+    private let logger = Logger(subsystem: "mx.andar.Aite", category: "CloudDelivery")
+
+    func applicationDidChangeOcclusionState(_ notification: Notification) {
+        workspace.desktopVisibilityChanged()
+    }
+
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        guard let change = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKDatabaseNotification,
+              change.containerIdentifier == "iCloud.mx.andar.Aite", change.databaseScope == .private else { return }
+        workspace.desktopPush()
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        logger.error("Remote notification registration failed, code \((error as NSError).code, privacy: .public)")
+    }
+
+    func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        logger.debug("Remote notification registration succeeded")
+    }
+}
 
 @main struct Desktop: App {
     @State private var confirmSync = false
-    @State private var workspace = Workspace()
+    @NSApplicationDelegateAdaptor(DesktopDelegate.self) private var delegate
+    private var workspace: Workspace { delegate.workspace }
 
     var body: some Scene {
         Window(Text(verbatim: "Aite"), id: "main") {
