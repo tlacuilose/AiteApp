@@ -10,7 +10,7 @@ Internal assessment of dev-icloud. Apple decides approval. Review the [guideline
 | High · 5.1.1(i) | Policy covers sync and backups but omits retention duration and access to a retained local copy after changing Apple Accounts. | Compare in-app and public policies. Explain local, iCloud and backup deletion, revocation and support disclosures. |
 | Medium · 2.3, 3.2.1(viii) | Savings uses the current monthly rate for the entire elapsed interval. Credit can sound like lending. Amounts follow the device region with no exchange conversion. | Explain estimates, deductions, lack of transactions and the single-currency assumption. Verify the warning before enabling sync. |
 | Medium · 2.1 | When opening a local store fails, the only action can be enabling iCloud. | Offer a local retry even if sync is disabled. An interrupted transfer must still require the original owner. |
-| Release gate · 2.1 | Current signing team cannot provision CloudKit. | Test the signed target on devices and TestFlight. Simulator fixtures cannot establish this. |
+| Release gate · 2.1 | CloudKit signing was unavailable during the first review. | Test the signed target on devices and TestFlight. Simulator fixtures cannot establish this. |
 
 ## Review route
 
@@ -35,7 +35,7 @@ Use isolated fixtures. Start without a login, try invalid and valid amounts, add
 | iPad Pro 13-inch M4, iPadOS 18.3.1 | Bilingual Settings and policy, declining first sync and unavailable account recovery | 2 passed, zero skipped |
 | Final unit rerun | Strengthened malformed snapshot assertion by starting with an unrelated quota error | 171 passed, zero skipped |
 
-Test counts overlap. Relaunch coverage uses an isolated fixture. SwiftData reopen and account ownership use disposable stores with simulated account responses. No real customer records were sent. The iPad mini 27.2 simulator stalled during startup. Interrupted runs are excluded. Repeat on the latest OS before submission. Physical signing failed because Xcode still offered only Personal Team capabilities.
+Test counts overlap. Relaunch coverage uses an isolated fixture. SwiftData reopen and account ownership use disposable stores with simulated account responses. No real customer records were sent. The iPad mini 27.2 simulator stalled during startup. Interrupted runs are excluded. Repeat on the latest OS before submission. Subsequent signed development builds passed [Mac and physical iPhone checks](macOS.md). Distribution signing and TestFlight checks remain open.
 
 ![English Settings](screenshots/review/settings-en.png) ![Spanish Settings](screenshots/review/settings-es.png)
 
@@ -44,7 +44,7 @@ Test counts overlap. Relaunch coverage uses an isolated fixture. SwiftData reope
 ### Review findings resolved
 
 - Added a visible support address, a mail link and a copy action. No message is sent automatically. [Support](support.md) and [privacy](privacy.md) cover both languages. Confirm the support inbox receives mail and honor correspondence deletion requests. No test email was sent.
-- Settings describes the estimate, single deduction and absence of financial services. The sync prompt warns about the device currency. Values still follow the regional currency with no exchange calculation. Use matching currencies on all devices.
+- Settings describes the estimate, single deduction and absence of financial services. The sync prompt warns about the device currency. New monetary workspaces retain their original currency. Legacy balances without a currency code still need matching device regions. Aite does not convert amounts.
 - Settings explains retained local copies. The policy covers local access after account changes, optional sync, deletion and backups. Recovery offers a local retry. Missing, unreadable, oversized and quota failures have distinct guidance. An oversized snapshot still cannot sync until addressed. Never discard its local copy to force recovery.
 - Checked both app icons and reviewed attribution metadata for 15 garden photographs against their linked source pages. Keep proof of rights for submitted assets. Attribution review cannot prove ownership of artwork.
 - Independent source review accepted these changes for integration subject to simulator checks. Keep the submission checklist above open until a signed release candidate and App Store Connect metadata are available.

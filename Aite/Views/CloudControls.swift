@@ -11,7 +11,7 @@ struct CloudControls: View {
                 set: { _ in confirmSync = true }
             ))
             .accessibilityIdentifier("cloudSync")
-            .disabled(!workspace.supported || workspace.connecting)
+            .disabled(workspace.connecting)
 
             if workspace.enabled && !workspace.paused {
                 Button("Sync Now") { Task { await workspace.syncNow() } }
@@ -21,9 +21,7 @@ struct CloudControls: View {
         } header: {
             Text("iCloud").textCase(nil)
         } footer: {
-            if !workspace.supported {
-                Text("This build saves data on this device only.")
-            } else if workspace.paused {
+            if workspace.paused {
                 VStack(alignment: .leading, spacing: 5) {
                     switch workspace.syncProblem {
                     case .currency: Text("Different currencies. Sync is paused to protect your amounts. Keep this copy and contact support.")

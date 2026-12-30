@@ -131,16 +131,6 @@
         }
       }
     },
-    "This build saves data on this device only." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta versión guarda los datos solo en este dispositivo."
-          }
-        }
-      }
-    },
     "iCloud" : {
       "localizations" : {
         "es" : {

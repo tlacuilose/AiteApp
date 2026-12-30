@@ -1,6 +1,6 @@
 # Aite private sync · AIT-06
 
-The integration branch is dev-icloud. Real CloudKit validation and production promotion require an Apple Developer team with iCloud and Push Notifications. A Personal Team cannot complete these gates. No production schema or release has been deployed.
+The integration branch is dev-icloud. Use the Aite and AiteMac schemes for development. Both require signing with the shared CloudKit container and push capabilities for live sync. Device-only storage remains available by declining or disabling sync in Aite. No production schema or release has been deployed.
 
 See [Mac and iPhone validation](macOS.md) for native targets, currency behavior and development test results.
 
@@ -13,10 +13,6 @@ SwiftData automatic mirroring is explicitly disabled. CKSyncEngine uses the priv
 The pending delta is the difference between typed local data and the accepted revision, plus retired IDs, financial generations and per-claim dependencies. A stored in-flight revision and rotating write receipts handle missed acknowledgments. Local and remote changes to unrelated fields can coexist. The accepted value wins conflicting edits. Deletion defeats stale edits. A stale claim cannot revive a retired target generation. Two offline devices can claim different goals against the same funds and leave a negative balance. One goal UUID is deducted once.
 
 The accepted garden history takes precedence on incompatible branches. CanopyKit reconciles the surviving goals, so a newly created offline preview can change after sync. Verify reversals, plot paging and the guide. The wire payload has a conservative 900,000-byte guard. Retired identities grow over time. Oversized changes remain local and sync pauses. Measure long-lived accounts before release and introduce a new wire version if chunking or compaction becomes necessary.
-
-## Local review on a Personal Team
-
-Run `scripts/build-local-review.sh` from a clean commit. It exports HEAD to a temporary directory, uses Xcode automatic provisioning and builds a separate Debug app named Aite Local with bundle ID mx.andar.Aite.LocalReview. It never installs or launches the app. The same app data flows through SwiftData without any cloud transport. This is not a cloud synchronization test. Do not distribute this build as Aite.
 
 ## Required release checks
 
