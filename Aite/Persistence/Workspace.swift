@@ -54,7 +54,7 @@ private typealias PlatformApplication = UIApplication
     private var registered = false
 
     var supported: Bool {
-        #if AITE_LOCAL_ONLY || os(macOS)
+        #if AITE_LOCAL_ONLY
         false
         #else
         true
@@ -224,7 +224,7 @@ private typealias PlatformApplication = UIApplication
                 try select(retained)
                 return
             }
-            #if AITE_LOCAL_ONLY || os(macOS)
+            #if AITE_LOCAL_ONLY
             try select(localKey)
             #else
             let verified = try await verifiedOwner()

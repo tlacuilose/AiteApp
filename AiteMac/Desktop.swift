@@ -6,18 +6,25 @@ import CanopyKit
 
     var body: some Scene {
         Window("Aite", id: "main") {
-            Group {
-                if let session = workspace.session {
-                    GardenView(session.collection.garden)
-                } else if workspace.failed {
-                    Button("Retry") { Task { await workspace.resolve() } }
-                } else {
-                    ProgressView()
-                }
-            }
-            .task { await workspace.resolve() }
-            .frame(minWidth: 640, minHeight: 420)
+            WorkspaceView(workspace: workspace)
+                .frame(minWidth: 640, minHeight: 420)
         }
         .defaultSize(width: 1024, height: 700)
+        Settings {
+            Form { CloudControls() }
+                .formStyle(.grouped)
+                .frame(width: 480, height: 260)
+                .environment(workspace)
+                .onAppear { workspace.settingsPresented = true }
+                .onDisappear { workspace.settingsPresented = false }
+        }
+    }
+}
+
+struct AiteView: View {
+    let session: AiteSession
+    var body: some View {
+        GardenView(session.collection.garden)
+            .toolbar { SettingsLink { Label("Settings", systemImage: "gearshape") } }
     }
 }
