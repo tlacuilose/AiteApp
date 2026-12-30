@@ -6,13 +6,16 @@ import CanopyKit
     @State private var workspace = Workspace()
 
     var body: some Scene {
-        Window("Aite", id: "main") {
+        Window(Text(verbatim: "Aite"), id: "main") {
             WorkspaceView(workspace: workspace)
+                .defaultAppStorage(workspace.defaults)
                 .frame(minWidth: 640, minHeight: 420)
         }
         .defaultSize(width: 1024, height: 700)
+        .commands { DesktopCommands() }
         Settings {
             DesktopSettings(confirmSync: $confirmSync)
+                .defaultAppStorage(workspace.defaults)
                 .frame(width: 540, height: 540)
                 .modifier(CloudAlerts(confirmSync: $confirmSync))
                 .environment(workspace)
@@ -29,6 +32,12 @@ struct AiteView: View {
     @Environment(\.locale) private var locale
     let session: AiteSession
 
+    private static func unit(for code: String) -> Double {
+        var digits: Int32 = 2
+        CFNumberFormatterGetDecimalInfoForCurrencyCode(code as CFString, &digits, nil)
+        return pow(10, -Double(digits))
+    }
+
     private func refresh() {
         do { try session.refresh() } catch { failure = error.localizedDescription }
     }
@@ -38,11 +47,14 @@ struct AiteView: View {
         let deadline = GoalRowModel.rows(session.goals, savings: savings, now: savings.balanceDate)
             .compactMap(\.pendingCompletion).min()
         let code = locale.currency?.identifier ?? "USD"
-        var digits: Int32 = 2
-        let _ = CFNumberFormatterGetDecimalInfoForCurrencyCode(code as CFString, &digits, nil)
-        let next = phase == .active ? savings.nextUpdate(currencyUnit: pow(10, -Double(digits)), deadline: deadline) : nil
+        let next = phase == .active ? savings.nextUpdate(currencyUnit: Self.unit(for: code), deadline: deadline) : nil
         HSplitView {
             SavingsSummaryView(elapsedTimeText: savings.elapsedTimeText, availableSavings: savings.availableSavings)
+                .background {
+                    EllipticalGradient(colors: [.black.opacity(0.40), .clear],
+                                       startRadiusFraction: 0.12, endRadiusFraction: 0.6)
+                        .scaleEffect(1.6)
+                }
                 .gardenExclusion()
                 .padding(24)
                 .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
@@ -51,11 +63,13 @@ struct AiteView: View {
                 }
                 .toolbar {
                     Button("Garden guide", systemImage: "info.circle") { guide = true }
+                        .help("Garden guide")
                 }
             DesktopGoals(session: session).frame(minWidth: 300, idealWidth: 390)
         }
         .environment(\.goalGarden, session.collection)
         .environment(session)
+        .focusedSceneValue(\.showGuide, $guide)
         .onChange(of: phase) { _, phase in
             if phase == .active { refresh() }
         }

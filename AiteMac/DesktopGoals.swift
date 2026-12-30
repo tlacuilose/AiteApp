@@ -47,6 +47,13 @@ struct DesktopGoals: View {
             .onMove { move($0, to: $1, displayed: displayed) }
         }
         .id(canMove ? displayed.map(\.id) : [])
+        .accessibilityLabel("Goals")
+        .focusedSceneValue(\.newGoal, $editor)
+        .onKeyPress(.return) {
+            guard let goal = rows.first(where: { $0.id == selection })?.goal else { return .ignored }
+            editor = .edit(goal)
+            return .handled
+        }
         .onDeleteCommand { deletion = rows.first { $0.id == selection }?.goal }
         .overlay {
             if rows.isEmpty {
@@ -56,7 +63,7 @@ struct DesktopGoals: View {
         }
         .toolbar {
             Button("Add Goal", systemImage: "plus") { editor = .add }
-                .keyboardShortcut("n")
+                .help("Add Goal")
             Menu("Sort and filter goals", systemImage: order.icon) {
                 Picker("Sort and filter goals", selection: $order) {
                     ForEach(GoalOrder.allCases, id: \.self) { value in
@@ -67,7 +74,10 @@ struct DesktopGoals: View {
                 Toggle("In Progress Only", isOn: $visibility.inProgressOnly)
                 Text("Drag in Custom with the filter off.")
             }
+            .accessibilityLabel("Sort and filter goals")
+            .help("Sort and filter goals")
             SettingsLink { Label("Settings", systemImage: "gearshape") }
+                .help("Settings")
         }
         .sheet(item: $editor, onDismiss: { workspace.offerIfNeeded() }) { destination in
             GoalEditorView(goal: destination.item, goals: session.goals) { draft, detach in
