@@ -150,3 +150,15 @@ extension PrivacyTests {
         #expect(!w.paused && w.syncProblem == nil && w.session?.monthlySavings == 30)
     }
 }
+
+extension PrivacyTests {
+    @Test func onlyVerifiedOwnerSignInCanContinueSync() {
+        let owner = CKRecord.ID(recordName: "owner")
+        let other = CKRecord.ID(recordName: "other")
+        #expect(PrivateSync.matchesSignIn(.signIn(currentUser: owner), owner: owner))
+        #expect(!PrivateSync.matchesSignIn(.signIn(currentUser: other), owner: owner))
+        #expect(!PrivateSync.matchesSignIn(.signOut(previousUser: owner), owner: owner))
+        #expect(!PrivateSync.matchesSignIn(.switchAccounts(previousUser: owner, currentUser: other), owner: owner))
+        #expect(!PrivateSync.matchesSignIn(.switchAccounts(previousUser: other, currentUser: owner), owner: owner))
+    }
+}
