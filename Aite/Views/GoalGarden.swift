@@ -31,13 +31,18 @@ struct GoalGarden: View {
                     NavigationStack {
                         GardenGuideView(collection.garden, size: proxy.size, viewport: viewport, plot: $plot)
                             .navigationTitle("Garden guide")
-                            .navigationBarTitleDisplayMode(.inline)
+                            #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
                             .toolbar {
                                 ToolbarItem(placement: .confirmationAction) {
                                     Button("Done") { showingGuide = false }
                                 }
                             }
                     }
+                    #if os(macOS)
+                    .frame(width: 500, height: 520)
+                    #endif
                 }
         }
     }

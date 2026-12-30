@@ -68,7 +68,6 @@ public struct PlantIcon: View {
   }
 }
 
-#if os(iOS)
   /// A single seamless panel, with native paging when the collection spans multiple plots.
   public struct GardenPager: View {
     let garden: Garden
@@ -116,6 +115,7 @@ public struct PlantIcon: View {
       if garden.plotCount == 1 {
         page(0)
       } else {
+        #if os(iOS)
         TabView(selection: selection ?? $localPage) {
           ForEach(0..<garden.plotCount, id: \.self) { index in
             page(index).ignoresSafeArea(.container, edges: .top).tag(index)
@@ -123,10 +123,23 @@ public struct PlantIcon: View {
         }
         .tabViewStyle(.page)
         .indexViewStyle(.page(backgroundDisplayMode: .always))
+        #else
+        let current = selection ?? $localPage
+        let index = min(current.wrappedValue, garden.plotCount - 1)
+        page(index)
+          .overlay(alignment: .topTrailing) {
+            Stepper(value: current, in: 0...(garden.plotCount - 1)) {
+              HStack {
+                pageLabel
+                Text(verbatim: "\(index + 1) / \(garden.plotCount)")
+              }
+            }
+            .fixedSize().padding(8).background(.regularMaterial, in: Capsule()).padding()
+          }
+        #endif
       }
     }
   }
-#endif
 
 /// Continues a garden into a host surface, or fades the garden's lower edge into it.
 public struct GardenBlend: View {
