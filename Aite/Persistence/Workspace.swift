@@ -250,8 +250,6 @@ private typealias PlatformApplication = UIApplication
 
     private func resolve(explicit: Bool) async {
         guard !connecting || explicit else { return }
-        if enabled, let retryAfter, retryAfter > Date() { return }
-        retryAfter = nil
         let token = UUID()
         request = token
         retry?.cancel()
@@ -297,6 +295,11 @@ private typealias PlatformApplication = UIApplication
                 return
             }
             if let account, account != owner { resetAccount(); return }
+            if let retryAfter, retryAfter > Date() {
+                retryLater()
+                return
+            }
+            retryAfter = nil
             let recovery = session == nil ? try open(localKey) : nil
             if let binding = recovery?.store.journal.binding, binding != key {
                 if explicit { unavailable = true } else { resetAccount() }
@@ -334,6 +337,9 @@ private typealias PlatformApplication = UIApplication
             if case ReplicaError.currency = error { handleSyncFailure(error); return }
             if explicit && !enabled { unavailable = true; return }
             if !enabled { failed = true; return }
+            if let delay = (error as? CKError)?.retryAfterSeconds {
+                retryAfter = Date().addingTimeInterval(delay)
+            }
             // A lookup failure must never become a deletion or an upload.
             account = nil
             askingToCombine = false
