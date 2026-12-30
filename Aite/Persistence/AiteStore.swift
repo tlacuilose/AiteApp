@@ -69,6 +69,7 @@ enum AiteSchemaV1: VersionedSchema {
 /// The delta from the accepted base to the typed rows is the durable, coalesced outbox.
 struct Journal: Codable, Equatable, Sendable {
     var claims: [UUID: ClaimInputs] = [:]
+    var currencyCode: String?
     var binding: String?
     var lastReceipt: UUID?
     var inFlight: CloudSnapshot?
@@ -114,11 +115,13 @@ struct Journal: Codable, Equatable, Sendable {
         let root = roots.first
         journal = try root.map { try PropertyListDecoder().decode(Journal.self, from: $0.journal) } ?? Journal()
         data = AiteData(goals: goals.map(\.value), items: items.map(\.value),
-                        start: root?.start, garden: root?.garden)
+                        start: root?.start, garden: root?.garden, currencyCode: journal.currencyCode)
         try CloudSnapshot(data: data, retired: journal.retired).validate()
     }
 
     func commit(_ next: AiteData, journal checkpoint: Journal) throws {
+        var checkpoint = checkpoint
+        checkpoint.currencyCode = next.currencyCode
         guard next != data || checkpoint != journal else { return }
         try CloudSnapshot(data: next, retired: checkpoint.retired).validate()
         let bytes = try PropertyListEncoder().encode(checkpoint)

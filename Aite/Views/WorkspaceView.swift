@@ -3,12 +3,15 @@ import CloudKit
 
 struct WorkspaceView: View {
     @Environment(\.scenePhase) private var phase
+    @Environment(\.locale) private var locale
     @Bindable var workspace: Workspace
 
     var body: some View {
         Group {
             if let session = workspace.session {
                 AiteView(session: session)
+                    .environment(\.locale, session.data.displayLocale(locale))
+                    .environment(session)
                     .id(ObjectIdentifier(session))
                     .environment(workspace)
             } else if workspace.failed {

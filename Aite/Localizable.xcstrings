@@ -1390,6 +1390,36 @@
           }
         }
       }
+    },
+    "Different currencies. Sync is paused to protect your amounts. Keep this copy and contact support." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las monedas son distintas. La sincronización está en pausa para proteger tus cantidades. Conserva esta copia y contacta a soporte."
+          }
+        }
+      }
+    },
+    "Saved on this device. Waiting to sync." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en este dispositivo. En espera de sincronización."
+          }
+        }
+      }
+    },
+    "Currency changed. Reopen the editor to check the amount." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambió la moneda. Vuelve a abrir el editor para revisar la cantidad."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

@@ -6,10 +6,28 @@ struct AiteData: Codable, Equatable, Sendable {
     var items: [SavingItem] = []
     var start: Date?
     var garden: Data?
+    var currencyCode: String?
+
+    var hasMoney: Bool { !items.isEmpty || goals.contains(where: \.isMoney) }
+
+    func combinedCurrency(with other: AiteData) throws -> String? {
+        if currencyCode != other.currencyCode,
+           (currencyCode != nil || hasMoney) && (other.currencyCode != nil || other.hasMoney) {
+            throw ReplicaError.currency
+        }
+        return currencyCode ?? other.currencyCode
+    }
+
+    func displayLocale(_ locale: Locale) -> Locale {
+        guard let currencyCode, locale.currency?.identifier != currencyCode else { return locale }
+        var parts = Locale.Components(identifier: locale.identifier)
+        parts.currency = Locale.Currency(currencyCode)
+        return Locale(components: parts)
+    }
 }
 
 enum ReplicaError: Error {
-    case incompatible, invalid, tooLarge, changedAccount, missingRecord
+    case incompatible, invalid, tooLarge, changedAccount, missingRecord, currency
 }
 
 /// Each record is a complete revision. Never publish partially decoded fields.

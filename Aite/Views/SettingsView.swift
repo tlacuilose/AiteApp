@@ -59,6 +59,7 @@ struct SettingsView: View {
                         original: item, description: description, monthlyAmount: amount)
                 }
             }
+            .environment(configuration)
         }
     }
 }

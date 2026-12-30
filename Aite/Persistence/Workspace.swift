@@ -19,12 +19,13 @@ private typealias PlatformApplication = UIApplication
     private(set) var paused = false {
         didSet { if !paused { syncProblem = nil } }
     }
-    enum SyncProblem { case oversized, missing, quota, unreadable }
+    enum SyncProblem { case oversized, missing, quota, unreadable, currency }
     private(set) var syncProblem: SyncProblem?
 
     func handleSyncFailure(_ error: Error) {
         paused = true
         switch error {
+        case ReplicaError.currency: syncProblem = .currency
         case ReplicaError.tooLarge: syncProblem = .oversized
         case ReplicaError.missingRecord: syncProblem = .missing
         case ReplicaError.incompatible, ReplicaError.invalid: syncProblem = .unreadable
@@ -272,6 +273,7 @@ private typealias PlatformApplication = UIApplication
             }
             try select(key)
             paused = false
+            if let sync { await sync.catchUp(); return }
             guard let session, sync == nil, enabled, let container = cloud else { return }
             PlatformApplication.shared.registerForRemoteNotifications()
             registered = true
@@ -287,6 +289,7 @@ private typealias PlatformApplication = UIApplication
             #endif
         } catch {
             guard request == token else { return }
+            if case ReplicaError.currency = error { handleSyncFailure(error); return }
             if explicit && !enabled { unavailable = true; return }
             if !enabled { failed = true; return }
             // A lookup failure must never become a deletion or an upload.
@@ -314,6 +317,7 @@ private typealias PlatformApplication = UIApplication
             await resolve(explicit: connecting)
         } catch {
             guard request == token else { return }
+            if case ReplicaError.currency = error { handleSyncFailure(error); return }
             if local.store.journal.binding != nil {
                 account = nil
                 do { try select(localKey) } catch { failed = true }
@@ -341,8 +345,10 @@ private typealias PlatformApplication = UIApplication
         guard binding.binding == nil || binding.binding == key else { throw ReplicaError.changedAccount }
         binding.binding = key
         let destination = try open(key)
+        let currency = try destination.data.combinedCurrency(with: local.data)
         try local.store.commit(local.data, journal: binding)
-        try destination.change { data in
+        try destination.change(adopting: true) { data in
+            data.currencyCode = currency
             let excluded = destination.store.journal.retired
             let ids = Set(data.goals.map(\.id) + data.items.map(\.id)).union(excluded)
             data.goals += local.goals.filter { !ids.contains($0.id) }

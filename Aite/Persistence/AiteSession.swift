@@ -4,6 +4,7 @@ import Observation
 
 extension AiteData {
     func validate() throws {
+        if let currencyCode, !Locale.Currency(currencyCode).isISOCurrency { throw ReplicaError.invalid }
         try goals.validateSequences()
         for goal in goals {
             switch goal.target {
@@ -30,6 +31,7 @@ extension AiteData {
 
 @MainActor @Observable final class AiteSession {
     let store: AiteStore
+    private(set) var pending = false
     private(set) var data: AiteData
     private(set) var savings: SavingsViewModel
     private(set) var collection: GardenCollection
@@ -87,16 +89,22 @@ extension AiteData {
             journal.version = UUID()
         }
         try store.commit(next, journal: journal)
+        pending = journal.pending
         if data != next { data = next }
         savings = balance
         collection = garden
         if journal.pending && journal.version != checkpoint.version { didCommit?() }
     }
 
-    func change(_ edit: (inout AiteData) throws -> Void) throws {
+    func change(adopting: Bool = false, _ edit: (inout AiteData) throws -> Void) throws {
         var next = data
         try edit(&next)
         guard next != data else { return }
+        // Only a new workspace has an unambiguous first currency. A legacy
+        // balance cannot acquire a currency from an unrelated edit.
+        if !adopting, next.currencyCode == nil, !data.hasMoney, next.hasMoney {
+            next.currencyCode = Locale.current.currency?.identifier ?? "USD"
+        }
         var journal = store.journal
         let ids = Set(next.goals.map(\.id) + next.items.map(\.id))
         journal.retired.formUnion(Set(goals.map(\.id) + savingItems.map(\.id)).subtracting(ids))
@@ -112,6 +120,19 @@ extension AiteData {
         journal.version = UUID()
         try publish(next, checkpoint: journal)
         if store.journal.version == journal.version { didCommit?() }
+    }
+
+    func checkDraftCurrency(_ original: String?) throws {
+        guard original == (data.currencyCode ?? Locale.current.currency?.identifier ?? "USD") else {
+            throw DraftError.currencyChanged
+        }
+    }
+
+    enum DraftError: LocalizedError {
+        case currencyChanged
+        var errorDescription: String? {
+            String(localized: "Currency changed. Reopen the editor to check the amount.")
+        }
     }
 
     func addGoal(_ goal: Goal) throws {
