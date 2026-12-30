@@ -138,3 +138,13 @@ extension ReplicationTests {
         }
     }
 }
+
+extension ReplicationTests {
+    @Test func missingReadCannotOverrideNewerAcknowledgment() {
+        #expect(PrivateSync.missingResult(zoneMissing: false, before: nil, current: 1) == .superseded)
+        #expect(PrivateSync.missingResult(zoneMissing: true, before: 1, current: 2) == .superseded)
+        #expect(PrivateSync.missingResult(zoneMissing: false, before: nil, current: nil) == .empty)
+        #expect(PrivateSync.missingResult(zoneMissing: false, before: 1, current: 1) == .missing)
+        #expect(PrivateSync.missingResult(zoneMissing: true, before: nil, current: nil) == .missing)
+    }
+}

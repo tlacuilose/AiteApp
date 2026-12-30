@@ -170,9 +170,18 @@ extension AiteSession {
         await task.value
     }
 
+    enum MissingResult { case superseded, empty, missing }
+
+    static func missingResult(zoneMissing: Bool, before: Int64?, current: Int64?) -> MissingResult {
+        // A send or push may advance the base during the request or owner check.
+        if before != current { return .superseded }
+        return !zoneMissing && current == nil ? .empty : .missing
+    }
+
     private func readLatest() async {
         defer { reading = nil }
         guard ready, let engine else { return }
+        let revision = session.store.journal.base?.revision
         do {
             try await verifyOwner()
             // A change-token fetch can finish before a peer's recent write is
@@ -188,10 +197,13 @@ extension AiteSession {
                 if self.engine === engine { halt(error) }
                 return
             }
-            if error.code == .unknownItem && session.store.journal.base == nil {
+            switch Self.missingResult(zoneMissing: error.code == .zoneNotFound, before: revision,
+                                      current: session.store.journal.base?.revision) {
+            case .superseded: return
+            case .empty:
                 if !session.pending { lastSynced = Date() }
                 enqueue()
-            } else {
+            case .missing:
                 halt(ReplicaError.missingRecord)
             }
         } catch {
