@@ -47,7 +47,7 @@ private typealias PlatformApplication = UIApplication
     var refreshing: Bool { manual != nil }
     var syncInProgress: Bool { refreshing || connecting || sync?.working == true }
     var lastSynced: Date? { sync?.lastSynced }
-    var canSync: Bool { supported && enabled && !connecting && !askingToCombine }
+    var canSync: Bool { enabled && !connecting && !askingToCombine }
 
     func finishEditing() {
         session?.finishDateEdit()
@@ -106,16 +106,8 @@ private typealias PlatformApplication = UIApplication
     @ObservationIgnored private var accountChanges: AnyCancellable?
     #endif
 
-    var supported: Bool {
-        #if AITE_LOCAL_ONLY
-        false
-        #else
-        true
-        #endif
-    }
-
     func offerIfNeeded() {
-        guard supported, !enabled, !connecting, session != nil, hasLocalData,
+        guard !enabled, !connecting, session != nil, hasLocalData,
               defaults.string(forKey: choiceKey) == nil else { return }
         remember(false, key: localKey)
         offer = true
@@ -149,7 +141,7 @@ private typealias PlatformApplication = UIApplication
     }
 
     func enable() async {
-        guard supported, !connecting, !enabled else { return }
+        guard !connecting, !enabled else { return }
         session?.finishDateEdit()
         guard session?.dateDraft == nil else { return }
         remember(false, key: retained)
@@ -185,7 +177,7 @@ private typealias PlatformApplication = UIApplication
             let parts = raw.split(separator: "/")
             if parts.count == 2, parts[1] == "Local" || (parts[1].count == 64 && parts[1].allSatisfy(\.isHexDigit)) {
                 retained = String(parts[1])
-                enabled = parts[0] == "on" && retained != localKey && supported
+                enabled = parts[0] == "on" && retained != localKey
                 approvedOwner = enabled ? retained : nil
             }
         }
@@ -301,9 +293,6 @@ private typealias PlatformApplication = UIApplication
                 try select(retained)
                 return
             }
-            #if AITE_LOCAL_ONLY
-            try select(localKey)
-            #else
             if let lookupAfter, lookupAfter > Date() {
                 if explicit { unavailable = true } else { retryLater() }
                 return
@@ -362,7 +351,6 @@ private typealias PlatformApplication = UIApplication
                 self.handleSyncFailure(error)
             }
             await transport.start()
-            #endif
         } catch {
             guard request == token else { return }
             if case ReplicaError.currency = error { handleSyncFailure(error); return }

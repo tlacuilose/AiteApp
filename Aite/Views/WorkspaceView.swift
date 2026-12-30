@@ -21,7 +21,7 @@ struct WorkspaceView: View {
                     Text("Your saved data couldn’t be opened. If a transfer was interrupted, use the original iCloud account.")
                 } actions: {
                     Button("Retry") { Task { await workspace.resolve() } }
-                    if !workspace.enabled && workspace.supported {
+                    if !workspace.enabled {
                         Button("Sync with iCloud") { Task { await workspace.enable() } }
                     }
                 }
