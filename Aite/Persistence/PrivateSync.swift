@@ -1,4 +1,5 @@
 import CloudKit
+import Observation
 import Foundation
 
 extension AiteSession {
@@ -44,12 +45,14 @@ extension AiteSession {
     }
 }
 
-@MainActor final class PrivateSync: CKSyncEngineDelegate {
+@MainActor @Observable final class PrivateSync: CKSyncEngineDelegate {
     private let session: AiteSession
     private let container: CKContainer
     private let owner: CKRecord.ID
     private var engine: CKSyncEngine?
     private var ready = false
+    private(set) var lastSynced: Date?
+    var working: Bool { startup != nil || sending != nil || reading != nil }
     private var sent: CloudSnapshot?
     private var startup: Task<Void, Never>?
     private var stopped = false
@@ -124,6 +127,7 @@ extension AiteSession {
                 }
             }
             guard engine === sync else { return }
+            if !session.pending { lastSynced = Date() }
             ready = true
             session.didCommit = { [weak self] in self?.expedite() }
             expedite()
@@ -183,6 +187,7 @@ extension AiteSession {
                 return
             }
             if error.code == .unknownItem && session.store.journal.base == nil {
+                if !session.pending { lastSynced = Date() }
                 enqueue()
             } else {
                 halt(ReplicaError.missingRecord)
@@ -227,6 +232,9 @@ extension AiteSession {
         let snapshot = try CloudSnapshot.read(record)
         try session.receive(snapshot, metadata: CloudSnapshot.metadata(record),
                             sent: acknowledged && sent == snapshot ? sent : nil)
+        if !session.pending && session.store.journal.base?.revision == snapshot.revision {
+            lastSynced = Date()
+        }
         enqueue()
     }
 
