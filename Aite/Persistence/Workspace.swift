@@ -45,6 +45,8 @@ private typealias PlatformApplication = UIApplication
     private var retryAfter: Date?
     private var lookupAfter: Date?
     var refreshing: Bool { manual != nil }
+    var syncInProgress: Bool { refreshing || connecting || sync?.working == true }
+    var lastSynced: Date? { sync?.lastSynced }
     var canSync: Bool { supported && enabled && !connecting && !askingToCombine }
 
     func finishEditing() {

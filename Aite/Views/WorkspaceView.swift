@@ -27,6 +27,15 @@ struct WorkspaceView: View {
                 }
             } else { ProgressView() }
         }
+        #if os(macOS)
+        .overlay(alignment: .topTrailing) {
+            if workspace.refreshing {
+                ProgressView("Syncing…").controlSize(.small)
+                    .padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .padding().allowsHitTesting(false)
+            }
+        }
+        #endif
         .task { await workspace.resolve() }
         .alert("Sync with iCloud?", isPresented: $workspace.offer) {
             Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }

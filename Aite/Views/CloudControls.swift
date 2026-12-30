@@ -12,6 +12,12 @@ struct CloudControls: View {
             ))
             .accessibilityIdentifier("cloudSync")
             .disabled(!workspace.supported || workspace.connecting)
+
+            if workspace.enabled && !workspace.paused {
+                Button("Sync Now") { Task { await workspace.syncNow() } }
+                    .accessibilityIdentifier("syncNow")
+                    .disabled(!workspace.canSync || workspace.refreshing)
+            }
         } header: {
             Text("iCloud").textCase(nil)
         } footer: {
@@ -27,11 +33,20 @@ struct CloudControls: View {
                     case .unreadable: Text("Aite can’t read the iCloud copy. Check for an app update or contact support. Keep this local copy.")
                     case nil: Text("iCloud sync is paused. Changes are saved on this device.")
                     }
-                    Button("Retry") { Task { await workspace.resolve() } }
-                        .disabled(workspace.connecting)
+                    Button("Retry") { Task { await workspace.syncNow() } }
+                        .disabled(!workspace.canSync || workspace.refreshing)
                 }
-            } else if workspace.enabled && workspace.session?.pending == true {
-                Text("Saved on this device. Waiting to sync.")
+            } else if workspace.syncInProgress {
+                Text("Syncing…")
+            } else if workspace.enabled {
+                if workspace.session?.pending == true || workspace.session?.dateDraft != nil {
+                    Text("Saved on this device. Waiting to sync.")
+                } else if let date = workspace.lastSynced {
+                    Text("Last synced \(date.formatted(date: .abbreviated, time: .standard))")
+                        .accessibilityIdentifier("lastSynced")
+                } else {
+                    Text("Waiting to sync.")
+                }
             } else {
                 Text("Keep your goals, savings and garden up to date across your devices.")
             }
