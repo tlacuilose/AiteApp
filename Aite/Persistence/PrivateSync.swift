@@ -161,6 +161,8 @@ extension AiteSession {
             case .accountChange(let event):
                 if Self.matchesSignIn(event.changeType, owner: owner) {
                     try await verifyOwner()
+                    // Account events reset the engine queue. Restore any durable pending save.
+                    enqueue()
                     return
                 }
                 stop()
