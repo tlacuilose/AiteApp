@@ -26,6 +26,7 @@ import CanopyKit
 }
 
 struct AiteView: View {
+    @Environment(Workspace.self) private var workspace
     @State private var guide = false
     @State private var failure: String?
     @Environment(\.scenePhase) private var phase
@@ -75,6 +76,7 @@ struct AiteView: View {
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
             refresh()
+            if phase == .active { Task { await workspace.resolve() } }
         }
         .task(id: next) {
             guard let next else { return }
