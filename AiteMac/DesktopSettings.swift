@@ -11,9 +11,9 @@ struct DesktopSettings: View {
             Group {
                 if let session = workspace.session {
                     DesktopSavings(session: session)
-                    .environment(\.locale, session.data.displayLocale(locale))
+                        .environment(\.locale, session.data.displayLocale(locale))
                         .environment(session)
-                    .id(ObjectIdentifier(session))
+                        .id(ObjectIdentifier(session))
                 } else if workspace.failed {
                     Button("Retry") { Task { await workspace.resolve() } }
                 } else { ProgressView() }
