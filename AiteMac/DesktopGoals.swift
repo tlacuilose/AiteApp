@@ -7,19 +7,63 @@ struct DesktopGoals: View {
     @State private var error: String?
     @Environment(Workspace.self) private var workspace
 
+    @State private var order = GoalOrder.earliest
+    @State private var visibility = GoalVisibility()
+    @State private var selection: UUID?
+
+    private var canMove: Bool { order == .custom && !visibility.inProgressOnly }
+
+    private func move(_ offsets: IndexSet, to end: Int) {
+        let goals = session.goals
+        guard canMove, offsets.count == 1, let index = offsets.first,
+              goals.indices.contains(index), end != index, end != index + 1,
+              (0...goals.count).contains(end) else { return }
+        let target: GoalPlacement = end > index
+            ? .afterGroup(goals[end - 1].id) : .beforeGroup(goals[end].id)
+        do { try session.replaceGoals(goals.placing(goals[index], at: target)) }
+        catch { self.error = error.localizedDescription }
+    }
+
     var body: some View {
-        List(session.goals) { goal in
-            Button(goal.name) { editor = .edit(goal) }
-                .contextMenu {
-                    Button("Delete", role: .destructive) { deletion = goal }
+        let now = session.savings.balanceDate
+        let all = GoalRowModel.rows(session.goals, savings: session.savings, now: now)
+        let rows = order.ordered(all, now: now).filter(visibility.includes)
+        List(selection: $selection) {
+            ForEach(rows) { row in
+                GoalRow(item: row, separatedParent: visibility.inProgressOnly ? row.waitingFor : nil) {
+                    editor = .edit(row.goal)
                 }
+                .padding(.leading, row.goal.follows == nil ? 0 : GoalRowLayout.followerIndent)
+                .padding(.vertical, 6)
+                .background { row.rowBackground }
+                .contextMenu {
+                    Button("Edit Goal") { editor = .edit(row.goal) }
+                    Button("Delete", role: .destructive) { deletion = row.goal }
+                }
+                .moveDisabled(!canMove)
+            }
+            .onMove(perform: move)
         }
+        .onDeleteCommand { deletion = rows.first { $0.id == selection }?.goal }
         .overlay {
-            if session.goals.isEmpty { Text("No goals yet").foregroundStyle(.secondary) }
+            if rows.isEmpty {
+                Text(session.goals.isEmpty ? "No goals yet" : "No goals in progress. Turn off In Progress Only to see all goals." as LocalizedStringKey)
+                    .multilineTextAlignment(.center).foregroundStyle(.secondary).padding()
+            }
         }
         .toolbar {
             Button("Add Goal", systemImage: "plus") { editor = .add }
                 .keyboardShortcut("n")
+            Menu("Sort and filter goals", systemImage: order.icon) {
+                Picker("Sort and filter goals", selection: $order) {
+                    ForEach(GoalOrder.allCases, id: \.self) { value in
+                        Label(value.title, systemImage: value.icon).tag(value)
+                    }
+                }
+                .pickerStyle(.inline)
+                Toggle("In Progress Only", isOn: $visibility.inProgressOnly)
+                Text("Drag in Custom with the filter off.")
+            }
             SettingsLink { Label("Settings", systemImage: "gearshape") }
         }
         .sheet(item: $editor, onDismiss: { workspace.offerIfNeeded() }) { destination in
