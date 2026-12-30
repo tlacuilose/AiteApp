@@ -24,7 +24,7 @@ With iCloud enabled, Aite queues each committed change and requests a prompt sen
 
 The Savings Start Date picker persists a local draft immediately in the account's SwiftData journal. It applies the date after one second without edits, on dismissal, on backgrounding, on manual refresh, or with a concurrent committed change. Reopening an interrupted session recovers the draft. A newer accepted remote date takes precedence over an uncommitted local draft. Until the draft is applied the picker can show a different date from the committed balance. A pause beyond one second counts as a committed selection and can trigger Credit claims.
 
-A development test with two independent stores on the Mac measured 2.29 seconds from the last picker change to server acknowledgment, including the one-second delay, and 0.20 seconds for the other session to read that date on demand. These single-run measurements do not predict background push latency.
+A development test with two independent stores on the Mac measured 2.29 seconds from the first of two rapid picker changes to server acknowledgment, including the one-second delay, and 0.20 seconds for the other session to read that date on demand. These single-run measurements do not predict background push latency.
 
 ## Repeatable checks
 
