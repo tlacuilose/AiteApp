@@ -178,3 +178,17 @@ extension PrivacyTests {
         #expect(adopted.pending)
     }
 }
+
+extension PrivacyTests {
+    @Test func manualRefreshNeverEnablesCloudOrDrainsLocalEdits() async throws {
+        defer { cleanup() }
+        let w = workspace()
+        await w.resolve()
+        try w.session?.addSavingItem(description: "Test", monthlyAmount: 10)
+        var checks = 0
+        w.verifyTestAccount = { checks += 1; return nil }
+        await w.syncNow()
+        #expect(checks == 0 && !w.enabled && !w.refreshing)
+        #expect(w.session?.pending == true && w.session?.monthlySavings == 10)
+    }
+}
