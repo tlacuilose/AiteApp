@@ -133,8 +133,24 @@ extension AiteSession {
         defer { fetching = false }
         do {
             try await verifyOwner()
-            try await engine.fetchChanges()
-            if self.engine === engine { enqueue() }
+            // A change-token fetch can finish before a peer's recent write is
+            // visible in the change feed. Read our one known record on resume.
+            let record = try await container.privateCloudDatabase.record(for: CloudSnapshot.id)
+            guard self.engine === engine else { return }
+            try await verifyOwner()
+            try accept(record)
+        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+            guard self.engine === engine else { return }
+            do { try await verifyOwner() }
+            catch {
+                if self.engine === engine { halt(error) }
+                return
+            }
+            if error.code == .unknownItem && session.store.journal.base == nil {
+                enqueue()
+            } else {
+                halt(ReplicaError.missingRecord)
+            }
         } catch {
             if self.engine === engine { halt(error) }
         }
