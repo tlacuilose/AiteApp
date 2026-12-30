@@ -13,8 +13,8 @@ struct DesktopGoals: View {
 
     private var canMove: Bool { order == .custom && !visibility.inProgressOnly }
 
-    private func move(_ offsets: IndexSet, to end: Int) {
-        let goals = session.goals
+    private func move(_ offsets: IndexSet, to end: Int, displayed goals: [Goal]) {
+        guard goals == session.goals else { return }
         guard canMove, offsets.count == 1, let index = offsets.first,
               goals.indices.contains(index), end != index, end != index + 1,
               (0...goals.count).contains(end) else { return }
@@ -28,12 +28,14 @@ struct DesktopGoals: View {
         let now = session.savings.balanceDate
         let all = GoalRowModel.rows(session.goals, savings: session.savings, now: now)
         let rows = order.ordered(all, now: now).filter(visibility.includes)
+        let displayed = rows.map(\.goal)
+        let links = GoalLinks(display: displayed, goals: session.goals)
         List(selection: $selection) {
             ForEach(rows) { row in
-                GoalRow(item: row, separatedParent: visibility.inProgressOnly ? row.waitingFor : nil) {
+                GoalRow(item: row, separatedParent: links.separated[row.id]) {
                     editor = .edit(row.goal)
                 }
-                .padding(.leading, row.goal.follows == nil ? 0 : GoalRowLayout.followerIndent)
+                .padding(.leading, !links.followers.contains(row.id) ? 0 : GoalRowLayout.followerIndent)
                 .padding(.vertical, 6)
                 .background { row.rowBackground }
                 .contextMenu {
@@ -42,8 +44,9 @@ struct DesktopGoals: View {
                 }
                 .moveDisabled(!canMove)
             }
-            .onMove(perform: move)
+            .onMove { move($0, to: $1, displayed: displayed) }
         }
+        .id(canMove ? displayed.map(\.id) : [])
         .onDeleteCommand { deletion = rows.first { $0.id == selection }?.goal }
         .overlay {
             if rows.isEmpty {

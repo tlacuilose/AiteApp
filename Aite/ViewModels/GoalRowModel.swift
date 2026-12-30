@@ -95,3 +95,26 @@ struct GoalRowModel: Identifiable {
         .init(id: id, progress: progress, completed: isAchieved, durationInDays: targetDays)
     }
 }
+
+struct GoalLinks {
+    var followers = Set<UUID>()
+    var parents = Set<UUID>()
+    var separated: [UUID: String] = [:]
+
+    init(display: [Goal], goals: [Goal]) {
+        // Only filtered links need a lookup. Decoded records can predate write validation.
+        lazy var names = Dictionary(goals.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        var previous: Goal?
+        for goal in display {
+            if let parent = goal.follows {
+                if previous?.id == parent {
+                    followers.insert(goal.id)
+                    parents.insert(parent)
+                } else {
+                    separated[goal.id] = names[parent]
+                }
+            }
+            previous = goal
+        }
+    }
+}
