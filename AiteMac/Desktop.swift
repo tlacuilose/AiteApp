@@ -26,7 +26,9 @@ import CanopyKit
 struct AiteView: View {
     let session: AiteSession
     var body: some View {
-        GardenView(session.collection.garden)
-            .toolbar { SettingsLink { Label("Settings", systemImage: "gearshape") } }
+        HSplitView {
+            GardenView(session.collection.garden).frame(minWidth: 300)
+            DesktopGoals(session: session).frame(minWidth: 300, idealWidth: 390)
+        }
     }
 }

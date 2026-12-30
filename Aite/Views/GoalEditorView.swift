@@ -85,7 +85,9 @@ struct GoalEditorView: View {
                     .pickerStyle(.segmented)
 
                     TextField("Goal Name", text: $name)
+                        #if os(iOS)
                         .textInputAutocapitalization(.sentences)
+                        #endif
                 }
 
                 Section {
@@ -121,7 +123,9 @@ struct GoalEditorView: View {
                 }
             }
             .navigationTitle(goal == nil ? String(localized: "Add Goal") : String(localized: "Edit Goal"))
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
