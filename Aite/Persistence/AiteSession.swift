@@ -96,13 +96,13 @@ extension AiteData {
         if journal.pending && journal.version != checkpoint.version { didCommit?() }
     }
 
-    func change(_ edit: (inout AiteData) throws -> Void) throws {
+    func change(adopting: Bool = false, _ edit: (inout AiteData) throws -> Void) throws {
         var next = data
         try edit(&next)
         guard next != data else { return }
         // Only a new workspace has an unambiguous first currency. A legacy
         // balance cannot acquire a currency from an unrelated edit.
-        if next.currencyCode == nil, !data.hasMoney, next.hasMoney {
+        if !adopting, next.currencyCode == nil, !data.hasMoney, next.hasMoney {
             next.currencyCode = Locale.current.currency?.identifier ?? "USD"
         }
         var journal = store.journal

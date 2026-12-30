@@ -162,3 +162,19 @@ extension PrivacyTests {
         #expect(!PrivateSync.matchesSignIn(.switchAccounts(previousUser: other, currentUser: owner), owner: owner))
     }
 }
+
+extension PrivacyTests {
+    @Test func adoptingLegacyAmountsDoesNotGuessCurrency() async throws {
+        defer { cleanup() }
+        let w = workspace()
+        await w.resolve()
+        let local = try #require(w.session)
+        let legacy = AiteData(items: [SavingItem(description: "Work", monthlyAmount: 90)])
+        try local.publish(legacy, checkpoint: Journal())
+        w.verifyTestAccount = { CKRecord.ID(recordName: "owner") }
+        await w.enable()
+        let adopted = try #require(w.session)
+        #expect(local !== adopted && adopted.data == legacy)
+        #expect(adopted.pending)
+    }
+}

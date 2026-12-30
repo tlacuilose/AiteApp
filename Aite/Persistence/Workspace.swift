@@ -347,7 +347,7 @@ private typealias PlatformApplication = UIApplication
         let destination = try open(key)
         let currency = try destination.data.combinedCurrency(with: local.data)
         try local.store.commit(local.data, journal: binding)
-        try destination.change { data in
+        try destination.change(adopting: true) { data in
             data.currencyCode = currency
             let excluded = destination.store.journal.retired
             let ids = Set(data.goals.map(\.id) + data.items.map(\.id)).union(excluded)
