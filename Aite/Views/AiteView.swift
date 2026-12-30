@@ -34,59 +34,6 @@ struct AiteView: View {
     }
 }
 
-struct WorkspaceView: View {
-    @Environment(\.scenePhase) private var phase
-    @Bindable var workspace: Workspace
-
-    var body: some View {
-        Group {
-            if let session = workspace.session {
-                AiteView(session: session)
-                    .id(ObjectIdentifier(session))
-                    .environment(workspace)
-            } else if workspace.failed {
-                ContentUnavailableView {
-                    Label("Error", systemImage: "externaldrive.badge.exclamationmark")
-                } description: {
-                    Text("Your saved data couldn’t be opened. If a transfer was interrupted, use the original iCloud account.")
-                } actions: {
-                    Button("Retry") { Task { await workspace.resolve() } }
-                    if !workspace.enabled && workspace.supported {
-                        Button("Sync with iCloud") { Task { await workspace.enable() } }
-                    }
-                }
-            } else { ProgressView() }
-        }
-        .task { await workspace.resolve() }
-        .alert("Sync with iCloud?", isPresented: $workspace.offer) {
-            Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
-            Button("Sync with iCloud") { Task { await workspace.enable() } }
-        } message: {
-            Text("Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. Use the same currency on every device. Aite doesn’t convert amounts. You can turn sync off in Settings.")
-        }
-        .alert("iCloud unavailable", isPresented: Binding(
-            get: { workspace.unavailable && !workspace.settingsPresented },
-            set: { if !workspace.settingsPresented { workspace.unavailable = $0 } }
-        )) {
-            Button("Ok", role: .cancel) {}
-        } message: {
-            Text("Your data stays on this device. Check your iCloud account and try again in Settings.")
-        }
-        .onChange(of: phase) { _, value in
-            if value == .active { Task { await workspace.resolve() } }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
-            workspace.resetAccount()
-        }
-        .alert("Sync this device’s data with iCloud?", isPresented: $workspace.askingToCombine) {
-            Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
-            Button("Sync with iCloud") { Task { await workspace.combine() } }
-        } message: {
-            Text("This device has local goals or savings. Sync them with the current iCloud account?")
-        }
-    }
-}
-
 #if DEBUG
 struct FixtureView: View {
     @State private var session: AiteSession?
@@ -137,16 +84,4 @@ struct ScreenHeader<Action: View>: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
     }
-}
-
-enum EditorDestination<Item: Identifiable>: Identifiable {
-    case add
-    case edit(Item)
-
-    var item: Item? {
-        if case .edit(let item) = self { return item }
-        return nil
-    }
-
-    var id: Item.ID? { item?.id }
 }
