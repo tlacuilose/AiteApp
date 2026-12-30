@@ -146,9 +146,11 @@ struct GoalRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(progressContext.map {
-                let value = statusLabel(goal.status(context: $0))
-                    + Text(verbatim: " ") + Text("\(Int(item.progress * 100))%")
-                return item.isAchieved ? value + Text(verbatim: ", ") + Text("In the garden") : value
+                let status = statusLabel(goal.status(context: $0))
+                let percent = Text("\(Int(item.progress * 100))%")
+                let value = Text("\(status) \(percent)")
+                let garden = Text("In the garden")
+                return item.isAchieved ? Text("\(value), \(garden)") : value
             } ?? Text(""))
             .accessibilityHint(item.waitingFor.map { Text("Follows \($0)") } ?? Text("Edit Goal"))
 

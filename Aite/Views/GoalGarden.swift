@@ -32,8 +32,8 @@ struct GoalGarden: View {
                         GardenGuideView(collection.garden, size: proxy.size, viewport: viewport, plot: $plot)
                             .navigationTitle("Garden guide")
                             #if os(iOS)
-                        .navigationBarTitleDisplayMode(.inline)
-                        #endif
+                            .navigationBarTitleDisplayMode(.inline)
+                            #endif
                             .toolbar {
                                 ToolbarItem(placement: .confirmationAction) {
                                     Button("Done") { showingGuide = false }

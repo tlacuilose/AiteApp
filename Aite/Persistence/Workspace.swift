@@ -227,7 +227,16 @@ private typealias PlatformApplication = UIApplication
             #if DEBUG
             if isolated {
                 if explicit { unavailable = true }
-                if session == nil { session = try AiteSession(store: AiteStore()) }
+                if session == nil {
+                    let temporary = try AiteSession(store: AiteStore())
+                    #if os(macOS)
+                    if ProcessInfo.processInfo.arguments.contains("-testGardenPaging") {
+                        let goals = (1...11).map { Goal(name: String($0), target: .money(1), isClaimed: true) }
+                        try temporary.replaceGoals(goals)
+                    }
+                    #endif
+                    session = temporary
+                }
                 return
             }
             #endif
