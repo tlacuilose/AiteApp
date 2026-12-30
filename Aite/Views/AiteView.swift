@@ -12,7 +12,7 @@ struct AiteView: View {
     var body: some View {
         HomeView(openSettings: { showingSettings = true })
             .environment(session)
-            .sheet(isPresented: $showingSettings, onDismiss: { refresh(); workspace.offerIfNeeded() }) {
+            .sheet(isPresented: $showingSettings, onDismiss: { workspace.finishEditing(); refresh(); workspace.offerIfNeeded() }) {
                 SettingsView(configuration: session, onDone: { showingSettings = false })
                     .onAppear { workspace.settingsPresented = true }
                     .onDisappear { workspace.settingsPresented = false }

@@ -34,6 +34,9 @@ struct DesktopSettings: View {
                 .textSelection(.enabled)
                 .tabItem { Label("Privacy Policy", systemImage: "hand.raised") }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            workspace.finishEditing()
+        }
         .task { if workspace.session == nil { await workspace.resolve() } }
     }
 }

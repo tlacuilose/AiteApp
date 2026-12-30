@@ -20,7 +20,7 @@ import CanopyKit
                 .modifier(CloudAlerts(confirmSync: $confirmSync))
                 .environment(workspace)
                 .onAppear { workspace.settingsPresented = true }
-                .onDisappear { workspace.settingsPresented = false; workspace.offerIfNeeded() }
+                .onDisappear { workspace.finishEditing(); workspace.settingsPresented = false; workspace.offerIfNeeded() }
         }
     }
 }

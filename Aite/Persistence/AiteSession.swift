@@ -40,6 +40,33 @@ extension AiteData {
     var goals: [Goal] { data.goals }
     var savingItems: [SavingItem] { data.items }
     var savingsStartDate: Date? { data.start }
+    private(set) var dateDraft: Date?
+    var dateError: String?
+    @ObservationIgnored private var dateTask: Task<Void, Never>?
+
+    func editStartDate(_ date: Date) throws {
+        guard date <= Date() else { throw SavingsServiceError.futureStartDate }
+        var checkpoint = store.journal
+        checkpoint.dateDraft = date == data.start ? nil : date
+        try store.commit(data, journal: checkpoint)
+        dateDraft = checkpoint.dateDraft
+        dateTask?.cancel()
+        guard dateDraft != nil else { return }
+        dateTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            self?.finishDateEdit()
+        }
+    }
+
+    func finishDateEdit() {
+        dateTask?.cancel()
+        dateTask = nil
+        guard let dateDraft else { return }
+        do {
+            try updateSavingsStartDate(dateDraft)
+            dateError = nil
+        } catch { dateError = error.localizedDescription }
+    }
     var monthlySavings: Double { savings.monthlySavings }
 
     init(store: AiteStore, now: Date = Date()) throws {
@@ -47,7 +74,13 @@ extension AiteData {
         data = store.data
         savings = SavingsViewModel(store.data, at: now)
         collection = emptyGarden
-        try refresh(at: now)
+        if let date = store.journal.dateDraft {
+            dateDraft = date
+            finishDateEdit()
+            if dateDraft != nil { try refresh(at: now) }
+        } else {
+            try refresh(at: now)
+        }
     }
 
     func refresh(at now: Date = Date()) throws {
@@ -73,6 +106,8 @@ extension AiteData {
             next.garden = bytes
         }
         var journal = checkpoint
+        // A newer accepted remote date wins a concurrent picker edit.
+        if next.start != data.start { journal.dateDraft = nil }
         let previousClaims = Set(data.goals.filter {
             $0.isClaimed && store.journal.generations[$0.id] == journal.generations[$0.id]
         }.map(\.id))
@@ -89,6 +124,7 @@ extension AiteData {
             journal.version = UUID()
         }
         try store.commit(next, journal: journal)
+        dateDraft = journal.dateDraft
         pending = journal.pending
         if data != next { data = next }
         savings = balance

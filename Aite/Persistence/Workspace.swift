@@ -47,8 +47,14 @@ private typealias PlatformApplication = UIApplication
     var refreshing: Bool { manual != nil }
     var canSync: Bool { supported && enabled && !connecting && !askingToCombine }
 
+    func finishEditing() {
+        session?.finishDateEdit()
+        sync?.expedite()
+    }
+
     func syncNow() async {
         guard canSync else { return }
+        session?.finishDateEdit()
         if let manual { return await manual.value }
         let task = Task {
             guard !Task.isCancelled, canSync else { return }
@@ -130,6 +136,8 @@ private typealias PlatformApplication = UIApplication
 
     func enable() async {
         guard supported, !connecting, !enabled else { return }
+        session?.finishDateEdit()
+        guard session?.dateDraft == nil else { return }
         remember(false, key: retained)
         unavailable = false
         connecting = true
@@ -395,6 +403,8 @@ private typealias PlatformApplication = UIApplication
         guard enabled, approvedOwner == key, account.map(Self.key) == key else {
             throw ReplicaError.changedAccount
         }
+        local.finishDateEdit()
+        guard local.dateDraft == nil else { throw ReplicaError.invalid }
         var binding = local.store.journal
         guard binding.binding == nil || binding.binding == key else { throw ReplicaError.changedAccount }
         binding.binding = key

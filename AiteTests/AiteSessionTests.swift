@@ -44,3 +44,41 @@ import Testing
         #expect(session.data == store.data && journal == store.journal)
     }
 }
+
+extension AiteSessionTests {
+    @Test func dateDraftProtectsCreditAndDebounces() async throws {
+        let s = try AiteSession(store: AiteStore())
+        try s.addSavingItem(description: "Work", monthlyAmount: 100)
+        try s.addGoal(Goal(name: "Test", target: .money(70), isCredit: true))
+        let initial = Date().addingTimeInterval(-120)
+        try s.updateSavingsStartDate(initial)
+        var commits = 0
+        s.didCommit = { commits += 1 }
+        try s.editStartDate(Date().addingTimeInterval(-2 * Utils.secondsInMonth))
+        #expect(try s.outgoing().data.start == initial)
+        #expect(!s.goals[0].isClaimed && s.store.journal.dateDraft != nil)
+        let final = initial.addingTimeInterval(-60)
+        try s.editStartDate(final)
+        #expect(commits == 0)
+        try await Task.sleep(for: .milliseconds(1300))
+        #expect(commits == 1 && s.data.start == final)
+        #expect(!s.goals[0].isClaimed && s.store.journal.dateDraft == nil)
+    }
+
+    @Test func interruptedDateDraftRecoversAndDismissalCommitsOnce() throws {
+        let store = try AiteStore()
+        let date = Date().addingTimeInterval(-3600)
+        do {
+            let first = try AiteSession(store: store)
+            try first.editStartDate(date)
+        }
+        let reopened = try AiteSession(store: store)
+        #expect(reopened.data.start == date && reopened.pending)
+        var commits = 0
+        reopened.didCommit = { commits += 1 }
+        try reopened.editStartDate(date.addingTimeInterval(-60))
+        reopened.finishDateEdit()
+        reopened.finishDateEdit()
+        #expect(commits == 1 && reopened.dateDraft == nil)
+    }
+}
