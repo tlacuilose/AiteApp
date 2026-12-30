@@ -1380,6 +1380,16 @@
           }
         }
       }
+    },
+    "In a sequence, you save for and claim goals in order. Use Claim after to link money goals." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una secuencia, ahorras y reclamas las metas en orden. Usa Reclamar después de para vincular metas de dinero."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
