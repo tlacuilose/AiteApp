@@ -44,3 +44,23 @@ extension AiteStoreTests {
         #expect(store.data.goals.map(\.name) == ["A", "B"])
     }
 }
+
+extension AiteStoreTests {
+    @Test func currencyPersistsAndConflictsFailClosed() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let file = url.appending(path: "amount.store")
+        let session = try AiteSession(store: AiteStore(url: file))
+        try session.addSavingItem(description: "Work", monthlyAmount: 25)
+        let code = try #require(session.data.currencyCode)
+        #expect(try AiteStore(url: file).data.currencyCode == code)
+        let other = code == "EUR" ? "JPY" : "EUR"
+        let remote = CloudSnapshot(revision: 1, data: AiteData(currencyCode: other))
+        #expect(throws: ReplicaError.currency) { try session.receive(remote, metadata: Data()) }
+        #expect(session.pending && session.monthlySavings == 25)
+        let locale = remote.data.displayLocale(Locale(identifier: "en_US"))
+        #expect(locale.currency?.identifier == other)
+        #expect(MoneyInputFormat(locale: locale).value(for: "1.50") == (other == "JPY" ? nil : 1.5))
+    }
+}

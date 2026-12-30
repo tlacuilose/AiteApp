@@ -5,12 +5,13 @@ struct SavingsConfigurationView: View {
     let onAddItem: () -> Void
     let onEditItem: (SavingItem) -> Void
 
+    @Environment(\.locale) private var locale
     @State private var errorMessage: String?
     @State private var deletion: SavingItem?
     @State private var showingError = false
 
     private var currencyCode: String {
-        Locale.current.currency?.identifier ?? "USD"
+        locale.currency?.identifier ?? "USD"
     }
 
     private func startDate(at now: Date) -> Binding<Date> {

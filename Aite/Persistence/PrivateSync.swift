@@ -38,7 +38,9 @@ extension AiteSession {
         journal.generations = merged.generations
         journal.pending = merged != remote
         journal.version = UUID()
-        try publish(merged.data, checkpoint: journal)
+        var incoming = merged.data
+        incoming.currencyCode = try data.combinedCurrency(with: incoming)
+        try publish(incoming, checkpoint: journal)
     }
 }
 
@@ -120,6 +122,21 @@ extension AiteSession {
         } catch {
             guard engine === sync else { return }
             halt(error)
+        }
+    }
+
+    private var fetching = false
+
+    func catchUp() async {
+        guard ready, let engine, !fetching else { return }
+        fetching = true
+        defer { fetching = false }
+        do {
+            try await verifyOwner()
+            try await engine.fetchChanges()
+            if self.engine === engine { enqueue() }
+        } catch {
+            if self.engine === engine { halt(error) }
         }
     }
 

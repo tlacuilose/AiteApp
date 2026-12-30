@@ -28,6 +28,11 @@ struct AiteView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.locale) private var locale
     let session: AiteSession
+
+    private func refresh() {
+        do { try session.refresh() } catch { failure = error.localizedDescription }
+    }
+
     var body: some View {
         let savings = session.savings
         let deadline = GoalRowModel.rows(session.goals, savings: savings, now: savings.balanceDate)
@@ -51,6 +56,12 @@ struct AiteView: View {
         }
         .environment(\.goalGarden, session.collection)
         .environment(session)
+        .onChange(of: phase) { _, phase in
+            if phase == .active { refresh() }
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
+            refresh()
+        }
         .task(id: next) {
             guard let next else { return }
             do {

@@ -4,6 +4,7 @@ import Observation
 
 extension AiteData {
     func validate() throws {
+        if let currencyCode, !Locale.Currency(currencyCode).isISOCurrency { throw ReplicaError.invalid }
         try goals.validateSequences()
         for goal in goals {
             switch goal.target {
@@ -30,6 +31,7 @@ extension AiteData {
 
 @MainActor @Observable final class AiteSession {
     let store: AiteStore
+    private(set) var pending = false
     private(set) var data: AiteData
     private(set) var savings: SavingsViewModel
     private(set) var collection: GardenCollection
@@ -87,6 +89,7 @@ extension AiteData {
             journal.version = UUID()
         }
         try store.commit(next, journal: journal)
+        pending = journal.pending
         if data != next { data = next }
         savings = balance
         collection = garden
@@ -97,6 +100,9 @@ extension AiteData {
         var next = data
         try edit(&next)
         guard next != data else { return }
+        if next.currencyCode == nil, !next.items.isEmpty || next.goals.contains(where: \.isMoney) {
+            next.currencyCode = Locale.current.currency?.identifier ?? "USD"
+        }
         var journal = store.journal
         let ids = Set(next.goals.map(\.id) + next.items.map(\.id))
         journal.retired.formUnion(Set(goals.map(\.id) + savingItems.map(\.id)).subtracting(ids))

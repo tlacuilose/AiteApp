@@ -48,6 +48,7 @@ struct GoalRow: View {
     var separatedParent: String? = nil
     let onEdit: () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var errorMessage: String?
     @State private var showingError = false
 
@@ -104,7 +105,7 @@ struct GoalRow: View {
                         case .money(let amount):
                             HStack(spacing: 8) {
                                 Text(amount, format: .currency(
-                                    code: Locale.current.currency?.identifier ?? "USD"))
+                                    code: locale.currency?.identifier ?? "USD"))
                                 if goal.isCredit {
                                     Text("Credit")
                                         .fontWeight(.semibold)

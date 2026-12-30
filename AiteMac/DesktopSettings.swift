@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DesktopSettings: View {
+    @Environment(\.locale) private var locale
     @Environment(Workspace.self) private var workspace
     @Binding var confirmSync: Bool
     @AppStorage(GoalWater.preferenceKey) private var water = GoalWater.enabledByDefault
@@ -10,6 +11,7 @@ struct DesktopSettings: View {
             Group {
                 if let session = workspace.session {
                     DesktopSavings(session: session)
+                    .environment(\.locale, session.data.displayLocale(locale))
                         .id(ObjectIdentifier(session))
                 } else if workspace.failed {
                     Button("Retry") { Task { await workspace.resolve() } }

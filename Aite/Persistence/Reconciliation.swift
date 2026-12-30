@@ -24,6 +24,7 @@ extension CloudSnapshot {
         guard base == nil || base?.epoch == epoch else { throw ReplicaError.missingRecord }
         let old = base?.data ?? AiteData()
         var result = self
+        result.data.currencyCode = try data.combinedCurrency(with: local.data)
         result.retired.formUnion(local.retired)
         let deleted = result.retired
         let previous = Dictionary(uniqueKeysWithValues: old.items.map { ($0.id, $0) })
