@@ -46,9 +46,11 @@ extension PrivacyUITests {
         app.launch()
         let empty = app.staticTexts["No goals yet"]
         XCTAssertTrue(empty.waitForExistence(timeout: 8))
-        let start = empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let distance = min(520, app.frame.maxY - empty.frame.midY - 35)
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
+        // Pull through the centered label with enough travel to trigger the native refresh.
+        let list = app.collectionViews.firstMatch
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.34))
+        let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
+        start.press(forDuration: 0.05, thenDragTo: end)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.lifetime = .keepAlways
         add(screenshot)

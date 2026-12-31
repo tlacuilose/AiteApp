@@ -299,3 +299,58 @@ final class GoalOrderUITests: XCTestCase {
         capture("en-after-drag")
     }
 }
+
+extension GoalOrderUITests {
+    @MainActor
+    func testFilteredEmptyAtLargeTextInSpanish() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-isolatedUI", "-testGoalVisibility", "-historyOnly",
+                               "-AppleLanguages", "(es)", "-AppleLocale", "es_MX",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 10))
+        select("Solo en curso", in: app)
+        let message = app.staticTexts["No hay metas en curso. Desactiva «Solo en curso» para ver todas las metas."]
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Sin metas"].exists)
+        capture("es-filtered-large")
+        select("Solo en curso", in: app)
+        XCTAssertTrue(row("Boots", in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testFirstAndLastGoal() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let empty = app.staticTexts["No goals yet"]
+        XCTAssertTrue(empty.waitForExistence(timeout: 10))
+        let list = app.collectionViews.firstMatch
+        // The collection view can extend under the home indicator. Its row ends at the panel edge.
+        let rowFrame = list.cells.firstMatch.frame
+        XCTAssertGreaterThan(rowFrame.height, list.frame.height * 0.85)
+        XCTAssertEqual(empty.frame.midX, list.frame.midX, accuracy: 2)
+        XCTAssertEqual(empty.frame.midY, rowFrame.midY, accuracy: 2)
+        app.buttons["Add Goal"].tap()
+        let name = app.textFields["Goal Name"]
+        name.tap()
+        name.typeText("Bike")
+        let amount = app.textFields["Target Amount"]
+        amount.tap()
+        amount.typeText("500")
+        app.buttons["Add"].tap()
+        let local = app.alerts.buttons["Keep on This Device"]
+        XCTAssertTrue(local.waitForExistence(timeout: 5))
+        local.tap()
+        let bike = row("Bike", in: app)
+        XCTAssertTrue(bike.waitForExistence(timeout: 5))
+        XCTAssertFalse(empty.exists)
+        bike.swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(empty.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add Goal"].isHittable)
+    }
+}
