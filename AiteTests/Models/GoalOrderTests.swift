@@ -13,23 +13,66 @@ struct GoalOrderTests {
         ])
     }
 
-    @Test func sequenceUsesFinalFundingTimeWithoutChangingAllocation() throws {
-        let service = FakeSavingsService()
-        try service.setSavingsStartDate(Date().addingTimeInterval(-86_400))
-        try service.setSavingItems([SavingItem(description: "Work", monthlyAmount: 100)])
-        let savings = SavingsViewModel(savingsService: service, goalsService: GoalsService(defaults: FakeUserDefaults()))
-        let first = Goal(name: "First", target: .money(100))
-        let last = Goal(name: "Last", target: .money(200), showsEstimatedCompletionDate: false, follows: first.id)
-        let middle = Goal(name: "Middle", target: .timeframe(months: 2))
-        let rows = GoalRowModel.rows([first, last, middle], savings: savings, now: savings.balanceDate)
-        let sorted = GoalOrder.earliest.ordered(rows, now: savings.balanceDate)
-        #expect(sorted.map(\.goal) == [middle, first, last])
-        #expect(sorted.last?.waitingFor == first.name)
-        #expect(sorted.last?.progress == rows[1].progress)
-        #expect(sorted.last?.estimatedCompletionDate == nil)
-        #expect(sorted.last?.pendingCompletion == rows[1].pendingCompletion)
-        #expect(GoalOrder.latest.ordered(rows, now: savings.balanceDate).map(\.goal) == [first, last, middle])
-        #expect(GoalOrder.custom.ordered(rows, now: savings.balanceDate).map(\.goal) == [first, last, middle])
+    @Test(arguments: [true, false])
+    func sequenceSpansStandaloneDate(showEstimate: Bool) throws {
+        let june = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 10)))
+        let day = 86_400.0
+        let first = Goal(name: "First", target: .money(10), showsEstimatedCompletionDate: showEstimate)
+        let last = Goal(name: "Last", target: .money(180), showsEstimatedCompletionDate: showEstimate, follows: first.id)
+        let middle = Goal(name: "Middle", target: .timeframe(days: 9))
+        let goals = [middle, first, last]
+        let item = SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth * 10 / day)
+        let savings = SavingsViewModel(AiteData(goals: goals, items: [item], start: june), at: june)
+        let rows = GoalRowModel.rows(goals, savings: savings, now: june)
+        #expect(rows.map { $0.finishDate(now: june) } == [9, 1, 19].map { june.addingTimeInterval(Double($0) * day) })
+        for order in [GoalOrder.earliest, .latest] {
+            let sorted = order.ordered(rows, now: june)
+            #expect(sorted.map(\.goal) == [first, last, middle])
+            #expect(sorted[1].waitingFor == first.name)
+            #expect(sorted[1].pendingCompletion == rows[2].pendingCompletion)
+            #expect(sorted[1].estimatedCompletionDate == (showEstimate ? rows[2].pendingCompletion : nil))
+        }
+        #expect(GoalOrder.custom.ordered(rows, now: june).map(\.goal) == goals)
+    }
+
+    @Test func readyHeadCountsUntilClaimed() throws {
+        var head = Goal(name: "Head", target: .money(10))
+        let next = Goal(name: "Next", target: .money(100), follows: head.id)
+        let tail = Goal(name: "Tail", target: .money(80), follows: next.id)
+        let middle = Goal(name: "Middle", target: .timeframe(days: 10))
+        let item = SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth * 10 / 86_400)
+        let start = now.addingTimeInterval(-86_400)
+        func rows() -> [GoalRowModel] {
+            let goals = [middle, head, next, tail]
+            let savings = SavingsViewModel(AiteData(goals: goals, items: [item], start: start), at: now)
+            return GoalRowModel.rows(goals, savings: savings, now: now)
+        }
+        let filter = GoalVisibility(inProgressOnly: true)
+        for _ in 0..<3 {
+            let before = rows()
+            let early = GoalOrder.earliest.ordered(before, now: now)
+            #expect(early.map(\.goal) == [head, next, tail, middle])
+            #expect(early.filter(filter.includes).map(\.goal) == [next, tail, middle])
+            try head.claim(context: #require(before[1].context))
+            let claimed = rows()
+            #expect(GoalOrder.earliest.ordered(claimed, now: now).map(\.goal) == [middle, head, next, tail])
+            #expect(GoalOrder.latest.ordered(claimed, now: now).map(\.goal) == [head, next, tail, middle])
+            #expect(claimed.map(\.pendingCompletion) == before.map(\.pendingCompletion))
+            head.undoClaim()
+            #expect(rows().map(\.goal) == before.map(\.goal))
+        }
+    }
+
+    @Test func sequenceUsesKnownDatesAndLeavesUndatedGroupsLast() {
+        let head = Goal(name: "Head", target: .money(10))
+        let tail = Goal(name: "Tail", target: .money(20), follows: head.id)
+        let unknown = Goal(name: "Unknown", target: .money(30))
+        let rows = [unknown, head, tail].map {
+            GoalRowModel(goal: $0, availableSavings: 10, startDate: nil, now: now)
+        }
+        for order in [GoalOrder.earliest, .latest] {
+            #expect(order.ordered(rows, now: now).map(\.goal) == [head, tail, unknown])
+        }
     }
 
     @Test func datesUsePreciseTimesAndUnknownsStayLast() {
@@ -218,8 +261,7 @@ struct GoalOrderTests {
             let ordered = order.ordered(original, now: now)
             let sequence = [parent, child, ready, waiting, funding]
             let expected = switch order {
-            case .custom: [past] + sequence + [credit]
-            case .earliest: [past, credit] + sequence
+            case .custom, .earliest: [past] + sequence + [credit]
             case .latest: sequence + [credit, past]
             }
             #expect(ordered.map(\.id) == expected.map(\.id))

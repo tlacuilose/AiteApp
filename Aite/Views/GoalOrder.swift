@@ -24,7 +24,6 @@ enum GoalOrder: CaseIterable {
     }
 
     private func byFinish(_ rows: [GoalRowModel], now: Date) -> [GoalRowModel] {
-        // Keep each sequence intact. Its final row includes all preceding reservations.
         var groups: [(rows: ArraySlice<GoalRowModel>, finish: Date?)] = []
         var ready: [(index: Int, amount: Double)] = []
         var start = 0
@@ -36,7 +35,17 @@ enum GoalOrder: CaseIterable {
                let context = last.context, last.goal.isClaimed || last.goal.canClaim(context: context) {
                 ready.append((groups.count, amount))
             }
-            groups.append((rows[start..<end], last.finishDate(now: now)))
+            let group = rows[start..<end]
+            // Rank the intact sequence by its remaining projected finishes.
+            // A claimed final member means the whole sequence has been claimed.
+            let finish: Date?
+            if start == index || last.goal.isClaimed {
+                finish = last.finishDate(now: now)
+            } else {
+                let dates = group.lazy.filter { !$0.goal.isClaimed }.compactMap { $0.finishDate(now: now) }
+                finish = self == .earliest ? dates.min() : dates.max()
+            }
+            groups.append((group, finish))
             start = end
         }
 
