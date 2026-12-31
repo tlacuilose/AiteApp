@@ -46,7 +46,7 @@ enum GoalClaimError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .incorrectTarget:
-            return String(localized: "Only money goals can be claimed")
+            return String(localized: "Only coin goals can be claimed")
         case .targetNotReached:
             return String(localized: "Reach the target amount before claiming this goal")
         case .automaticClaimOnly:

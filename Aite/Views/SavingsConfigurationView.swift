@@ -10,10 +10,6 @@ struct SavingsConfigurationView: View {
     @State private var deletion: SavingItem?
     @State private var showingError = false
 
-    private var currencyCode: String {
-        locale.currency?.identifier ?? "USD"
-    }
-
     private func startDate(at now: Date) -> Binding<Date> {
         Binding(
             get: { vm.dateDraft ?? vm.savingsStartDate ?? now },
@@ -65,7 +61,7 @@ struct SavingsConfigurationView: View {
                     let name = Text(item.description.isEmpty
                         ? String(localized: "Untitled saving item")
                         : item.description)
-                    let amount = Text(item.monthlyAmount, format: .currency(code: currencyCode))
+                    let amount = CoinAmount(amount: item.monthlyAmount)
                         .foregroundStyle(.secondary)
                     HStack(spacing: 12) {
                         ViewThatFits(in: .horizontal) {
@@ -111,10 +107,14 @@ struct SavingsConfigurationView: View {
             Text("Savings")
                 .textCase(nil)
         } footer: {
-            let amount = vm.monthlySavings.formatted(.currency(code: currencyCode))
+            let amount = MoneyInputFormat(locale: locale).display(vm.monthlySavings)
             VStack(alignment: .leading, spacing: 5) {
-                Text("You’re saving \(amount) every month.")
-                Text("Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans.")
+                HStack {
+                    PlanningCoin()
+                    Text("Monthly plan · \(amount)")
+                }
+                CoinExplanation()
+                Text("Estimates use your current monthly plan from the start date (30.44 days per month). Claim deducts coins once, even with Credit. A lower balance doesn’t undo claims. Existing amounts keep their original numbers without conversion.")
                     .accessibilityIdentifier("savingsExplanation")
             }
         }

@@ -91,7 +91,7 @@ final class GoalEstimateUITests: XCTestCase {
                 app.segmentedControls.buttons["Timeframe"].tap()
                 XCTAssertEqual(toggle.value as? String, "1")
                 flip(toggle)
-                app.segmentedControls.buttons["Money"].tap()
+                app.segmentedControls.buttons["Coins"].tap()
                 XCTAssertEqual(toggle.value as? String, "0")
                 app.segmentedControls.buttons["Timeframe"].tap()
                 XCTAssertEqual(toggle.value as? String, "0")

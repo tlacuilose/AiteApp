@@ -82,7 +82,7 @@ struct GoalEditorView: View {
             Form {
                 Section {
                     Picker("Target Type", selection: $targetType) {
-                        Text("Money").tag(GoalTargetType.money)
+                        Text("Coins").tag(GoalTargetType.money)
                         Text("Timeframe").tag(GoalTargetType.timeframe)
                     }
                     .pickerStyle(.segmented)
@@ -107,7 +107,10 @@ struct GoalEditorView: View {
                     }
                 } footer: {
                     if targetType == .money {
-                        Text("Credit reduces available savings immediately. The goal is claimed automatically when available savings reach zero or more.")
+                        VStack(alignment: .leading, spacing: 6) {
+                            CoinExplanation()
+                            Text("Credit deducts coins now, even below zero. Once the total reaches zero or more, pending Credit goals are claimed automatically. Undo Claim also clears Credit.")
+                        }
                     }
                 }
 
@@ -191,9 +194,9 @@ struct GoalEditorView: View {
         } footer: {
             VStack(alignment: .leading, spacing: 5) {
                 #if os(iOS)
-                Text("In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a money goal and drag it onto another to link them.")
+                Text("In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a coin goal and drag it onto another to link them.")
                 #else
-                Text("In a sequence, you save for and claim goals in order. Use Claim after to link money goals.")
+                Text("In a sequence, you save for and claim goals in order. Use Claim after to link coin goals.")
                 #endif
                 if let result = try? goals.editing(edited, detachHead: detachHead),
                    let index = result.firstIndex(where: { $0.id == edited.id }) {

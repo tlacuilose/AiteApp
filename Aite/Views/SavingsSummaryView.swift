@@ -19,20 +19,25 @@ struct SavingsSummaryView: View {
     }
 
     var body: some View {
-        let amount = Text(availableSavings, format: .currency(code: locale.currency?.identifier ?? "USD"))
+        let format = MoneyInputFormat(locale: locale)
         VStack(spacing: 4) {
-            Text("Savings")
+            Text("Planning coins")
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
 
-            amount
-                .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(amountStyle)
-                .lineLimit(1)
-                .minimumScaleFactor(0.35)
-                .accessibilityLabel("Available Savings")
-                .accessibilityValue(amount)
+            HStack(spacing: 8) {
+                PlanningCoin(size: 48)
+                Text(verbatim: format.digits(availableSavings))
+            }
+            .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(amountStyle)
+            .lineLimit(1)
+            .minimumScaleFactor(0.35)
+            .accessibilityRepresentation {
+                Text("Available Savings")
+                    .accessibilityValue(Text(verbatim: format.display(availableSavings)))
+            }
 
             Text(elapsedTimeText)
                 .font(.headline)

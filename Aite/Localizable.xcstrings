@@ -571,26 +571,6 @@
         }
       }
     },
-    "Credit is only available for money goals" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El crédito solo está disponible para metas de dinero"
-          }
-        }
-      }
-    },
-    "Credit reduces available savings immediately. The goal is claimed automatically when available savings reach zero or more." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El crédito reduce tus ahorros disponibles de inmediato. La meta se reclama automáticamente cuando tus ahorros disponibles llegan a cero o más."
-          }
-        }
-      }
-    },
     "Date" : {
       "localizations" : {
         "es" : {
@@ -751,32 +731,12 @@
         }
       }
     },
-    "Money" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinero"
-          }
-        }
-      }
-    },
     "Monthly Amount" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cantidad mensual"
-          }
-        }
-      }
-    },
-    "You’re saving %@ every month." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estás ahorrando %@ al mes."
           }
         }
       }
@@ -807,16 +767,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aceptar"
-          }
-        }
-      }
-    },
-    "Only money goals can be claimed" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo se pueden reclamar metas de dinero"
           }
         }
       }
@@ -1061,16 +1011,6 @@
         }
       }
     },
-    "Only money goals can follow another money goal." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo las metas de dinero pueden seguir a otra meta de dinero."
-          }
-        }
-      }
-    },
     "A claimed or Credit goal can only follow a claimed goal. Remove the link first." : {
       "localizations" : {
         "es" : {
@@ -1127,16 +1067,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ninguna"
-          }
-        }
-      }
-    },
-    "In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a money goal and drag it onto another to link them." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. En Manual, con todas las metas visibles, mantén presionada una meta de dinero y arrástrala sobre otra para vincularlas."
           }
         }
       }
@@ -1291,16 +1221,6 @@
         }
       }
     },
-    "Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los ahorros son estimaciones. Si cambias el importe mensual, se recalcula todo desde la fecha de inicio con meses de 30,44 días. Cada meta reclamada o a crédito se descuenta una sola vez. Aite no transfiere dinero ni ofrece préstamos."
-          }
-        }
-      }
-    },
     "Your data is too large to sync. Keep this local copy and contact support before deleting anything." : {
       "localizations" : {
         "es" : {
@@ -1367,26 +1287,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copiar correo electrónico"
-          }
-        }
-      }
-    },
-    "In a sequence, you save for and claim goals in order. Use Claim after to link money goals." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En una secuencia, ahorras y reclamas las metas en orden. Usa Reclamar después de para vincular metas de dinero."
-          }
-        }
-      }
-    },
-    "Different currencies. Sync is paused to protect your amounts. Keep this copy and contact support." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las monedas son distintas. La sincronización está en pausa para proteger tus cantidades. Conserva esta copia y contacta a soporte."
           }
         }
       }
@@ -1477,6 +1377,176 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En espera de sincronización."
+          }
+        }
+      }
+    },
+    "Planning coins" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monedas de planificación"
+          }
+        }
+      }
+    },
+    "%@ coin" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ moneda"
+          }
+        }
+      }
+    },
+    "%@ coins" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ monedas"
+          }
+        }
+      }
+    },
+    "Monthly plan · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan mensual · %@"
+          }
+        }
+      }
+    },
+    "Enter planning coins" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce monedas de planificación"
+          }
+        }
+      }
+    },
+    "Returns planning coins and clears Credit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devuelve las monedas y desactiva Crédito."
+          }
+        }
+      }
+    },
+    "Deducts planning coins. No payout." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resta monedas. No hay pago."
+          }
+        }
+      }
+    },
+    "Coins are for planning only. You can’t buy, exchange, transfer or redeem them. They have no cash value. Aite handles no funds and offers no loans or payouts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las monedas solo sirven para planificar. No puedes comprarlas, cambiarlas, transferirlas ni canjearlas. No tienen valor monetario. Aite no maneja fondos, otorga préstamos ni realiza pagos."
+          }
+        }
+      }
+    },
+    "Credit is only available for coin goals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El crédito solo está disponible para metas de monedas"
+          }
+        }
+      }
+    },
+    "Credit deducts coins now, even below zero. Once the total reaches zero or more, pending Credit goals are claimed automatically. Undo Claim also clears Credit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crédito resta monedas de inmediato, incluso si el saldo queda negativo. Cuando el total llega a cero o más, se reclaman automáticamente las metas con Crédito pendientes. Deshacer el reclamo también desactiva Crédito."
+          }
+        }
+      }
+    },
+    "Coins" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monedas"
+          }
+        }
+      }
+    },
+    "Only coin goals can be claimed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se pueden reclamar metas de monedas"
+          }
+        }
+      }
+    },
+    "Only coin goals can follow another coin goal." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo las metas de monedas pueden seguir a otra meta de monedas."
+          }
+        }
+      }
+    },
+    "In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a coin goal and drag it onto another to link them." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. En Manual, con todas las metas visibles, mantén presionada una meta de monedas y arrástrala sobre otra para vincularlas."
+          }
+        }
+      }
+    },
+    "Estimates use your current monthly plan from the start date (30.44 days per month). Claim deducts coins once, even with Credit. A lower balance doesn’t undo claims. Existing amounts keep their original numbers without conversion." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las estimaciones usan el plan mensual actual desde la fecha de inicio (30,44 días por mes). Reclamar resta monedas una sola vez, incluso con Crédito. Un saldo menor no deshace los reclamos. Las cantidades anteriores se conservan sin conversión."
+          }
+        }
+      }
+    },
+    "In a sequence, you save for and claim goals in order. Use Claim after to link coin goals." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una secuencia, ahorras y reclamas las metas en orden. Usa Reclamar después de para vincular metas de monedas."
+          }
+        }
+      }
+    },
+    "Incompatible currency settings for these plans. Sync is paused to protect your amounts. Keep this copy and contact support." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ajustes de moneda de estos planes son incompatibles. Se pausó la sincronización para proteger tus cantidades. Conserva esta copia y contacta con soporte."
           }
         }
       }
