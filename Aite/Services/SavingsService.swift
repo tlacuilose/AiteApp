@@ -26,8 +26,8 @@ enum SavingsServiceError: Error, LocalizedError {
     }
 }
 
+#if DEBUG
 final class SavingsService: SavingsServiceProtocol {
-    static let shared = SavingsService()
 
     private let defaults: UserDefaults
 
@@ -71,3 +71,5 @@ final class SavingsService: SavingsServiceProtocol {
         }
     }
 }
+
+#endif

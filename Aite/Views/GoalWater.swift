@@ -1,4 +1,6 @@
+#if os(iOS)
 import CoreMotion
+#endif
 import SwiftUI
 
 // A driven, damped oscillator for each standing wave in a shallow rectangular tank.
@@ -164,6 +166,7 @@ struct WaterFrames {
     }
 }
 
+#if os(iOS)
 @MainActor @Observable
 final class WaterSensor {
     static let shared = WaterSensor(manager: CMMotionManager())
@@ -228,6 +231,8 @@ final class WaterSensor {
     }
 }
 
+#endif
+
 struct GoalWater: View {
     static let preferenceKey = "goalWaterEnabled"
     static let enabledByDefault = true
@@ -254,10 +259,12 @@ struct GoalWater: View {
             Color.clear
             if shouldAnimate(phase: phase, reduceMotion: reduceMotion) {
                 animatedWater
+                    #if os(iOS)
                     .rotationEffect(.radians(WaterSensor.shared.displayRotation - WaterSensor.shared.surface.wallAngle))
                     .transaction { $0.animation = nil }
                     .onAppear { WaterSensor.shared.start() }
                     .onDisappear { WaterSensor.shared.stop() }
+                    #endif
             } else if progress > 0 {
                 water(WaterMotion())
             }
@@ -285,7 +292,11 @@ struct GoalWater: View {
     }
 
     @ViewBuilder private var animatedWater: some View {
+        #if os(iOS)
         let motion = WaterSensor.shared.surface
+        #else
+        let motion = WaterMotion()
+        #endif
         if achieved {
             TimelineView(.animation(minimumInterval: 1 / 24)) { frame in
                 water(motion, time: frame.date.timeIntervalSinceReferenceDate)

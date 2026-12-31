@@ -57,6 +57,7 @@ struct MoneyInputFormat {
     }
 }
 
+#if os(iOS)
 // Use the native clear button and validate edits before UIKit changes the text or caret.
 private struct AmountField: UIViewRepresentable {
     let label: LocalizedStringResource
@@ -116,3 +117,28 @@ private struct AmountField: UIViewRepresentable {
         }
     }
 }
+#else
+private struct AmountField: View {
+    let label: LocalizedStringResource
+    @Binding var amount: Double
+    let format: MoneyInputFormat
+    @State private var draft = ""
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        TextField(text: Binding(
+            get: { editing ? draft : amount > 0 ? format.display(amount) : "" },
+            set: { text in
+                draft = text
+                amount = format.value(for: text) ?? 0
+            }
+        ), prompt: Text(verbatim: format.display(0))) {
+            Text(label)
+        }
+        .focused($editing)
+        .onChange(of: editing, initial: true) { _, active in
+            if active { draft = format.editing(amount) }
+        }
+    }
+}
+#endif

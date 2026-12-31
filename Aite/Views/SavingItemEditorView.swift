@@ -8,6 +8,9 @@ struct SavingItemEditorView: View {
     @State private var description: String
     @State private var monthlyAmount: Double
     @State private var errorMessage: String?
+    @Environment(AiteSession.self) private var session
+    @Environment(\.locale) private var locale
+    @State private var originalCurrency: String?
     @State private var showingError = false
 
     init(item: SavingItem?, onSave: @escaping (String, Double) throws -> Void) {
@@ -36,7 +39,9 @@ struct SavingItemEditorView: View {
                         )
                     )
                     .lineLimit(1)
-                    .textInputAutocapitalization(.sentences)
+                    #if os(iOS)
+                        .textInputAutocapitalization(.sentences)
+                        #endif
 
                     MoneyField(label: "Monthly Amount", amount: $monthlyAmount)
                 } footer: {
@@ -46,7 +51,12 @@ struct SavingItemEditorView: View {
             .navigationTitle(item == nil
                 ? String(localized: "Add Saving Item")
                 : String(localized: "Edit Saving Item"))
-            .navigationBarTitleDisplayMode(.inline)
+            #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
+            .onAppear {
+                if originalCurrency == nil { originalCurrency = locale.currency?.identifier ?? "USD" }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -71,6 +81,7 @@ struct SavingItemEditorView: View {
 
     private func save() {
         do {
+            try session.checkDraftCurrency(originalCurrency)
             try onSave(description.trimmingCharacters(in: .whitespacesAndNewlines), monthlyAmount)
             dismiss()
         } catch {

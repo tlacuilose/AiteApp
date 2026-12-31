@@ -1,23 +1,24 @@
 import SwiftUI
 
 struct SavingsConfigurationView: View {
-    @ObservedObject var vm: SavingsConfigurationViewModel
-    let onUpdate: () -> Void
+    let vm: AiteSession
     let onAddItem: () -> Void
     let onEditItem: (SavingItem) -> Void
 
+    @Environment(\.locale) private var locale
     @State private var errorMessage: String?
+    @State private var deletion: SavingItem?
     @State private var showingError = false
 
     private var currencyCode: String {
-        Locale.current.currency?.identifier ?? "USD"
+        locale.currency?.identifier ?? "USD"
     }
 
     private func startDate(at now: Date) -> Binding<Date> {
         Binding(
-            get: { vm.savingsStartDate ?? now },
+            get: { vm.dateDraft ?? vm.savingsStartDate ?? now },
             set: { date in
-                perform { try vm.updateSavingsStartDate(date) }
+                perform { try vm.editStartDate(date) }
             }
         )
     }
@@ -89,11 +90,17 @@ struct SavingsConfigurationView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Edit Saving Item")
+                #if os(macOS)
+                .contextMenu {
+                    Button("Delete", role: .destructive) { deletion = item }
+                }
+                #else
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button("Delete", role: .destructive) {
                         perform { try vm.removeSavingItem(id: item.id) }
                     }
                 }
+                #endif
             }
 
             if vm.savingItems.isEmpty {
@@ -105,7 +112,25 @@ struct SavingsConfigurationView: View {
                 .textCase(nil)
         } footer: {
             let amount = vm.monthlySavings.formatted(.currency(code: currencyCode))
-            Text("You’re saving \(amount) every month.")
+            VStack(alignment: .leading, spacing: 5) {
+                Text("You’re saving \(amount) every month.")
+                Text("Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans.")
+                    .accessibilityIdentifier("savingsExplanation")
+            }
+        }
+        #if os(macOS)
+        .confirmationDialog("Delete", isPresented: Binding(
+            get: { deletion != nil }, set: { if !$0 { deletion = nil } }
+        ), presenting: deletion) { item in
+            Button("Delete", role: .destructive) { perform { try vm.removeSavingItem(id: item.id) } }
+        } message: { item in Text(verbatim: item.description) }
+        #endif
+        .onChange(of: vm.dateError, initial: true) { _, message in
+            if let message {
+                errorMessage = message
+                showingError = true
+                vm.dateError = nil
+            }
         }
         .alert("Error", isPresented: $showingError) {
             Button("Ok", role: .cancel) {}
@@ -117,7 +142,6 @@ struct SavingsConfigurationView: View {
     private func perform(_ action: () throws -> Void) {
         do {
             try action()
-            onUpdate()
         } catch {
             errorMessage = error.localizedDescription
             showingError = true
@@ -128,6 +152,6 @@ struct SavingsConfigurationView: View {
 #Preview {
     List {
         SavingsConfigurationView(
-            vm: SavingsConfigurationViewModel(), onUpdate: {}, onAddItem: {}, onEditItem: { _ in })
+            vm: try! AiteSession(store: AiteStore()), onAddItem: {}, onEditItem: { _ in })
     }
 }

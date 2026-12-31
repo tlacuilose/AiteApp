@@ -1,3 +1,4 @@
+#if DEBUG
 //
 //  FakeGoalsServiceForUI.swift
 //  Aite
@@ -87,3 +88,5 @@ class FakeGoalsServiceForUI: GoalsServiceProtocol {
         goals[index] = newGoal
     }
 }
+
+#endif

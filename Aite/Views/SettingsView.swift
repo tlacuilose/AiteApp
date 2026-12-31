@@ -8,30 +8,17 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var confirmSync = false
     @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
-    @StateObject private var configuration: SavingsConfigurationViewModel
+    let configuration: AiteSession
     @State private var editor: EditorDestination<SavingItem>?
-    let onUpdate: () -> Void
     let onDone: () -> Void
-
-    init(
-        savingsService: SavingsServiceProtocol,
-        onUpdate: @escaping () -> Void,
-        onDone: @escaping () -> Void
-    ) {
-        _configuration = StateObject(
-            wrappedValue: SavingsConfigurationViewModel(savingsService: savingsService))
-        self.onUpdate = onUpdate
-        self.onDone = onDone
-    }
 
     var body: some View {
         NavigationStack {
             List {
                 SavingsConfigurationView(
                     vm: configuration,
-                    onUpdate: onUpdate,
                     onAddItem: { editor = .add },
                     onEditItem: { editor = .edit($0) }
                 )
@@ -45,6 +32,12 @@ struct SettingsView: View {
                 } footer: {
                     Text("Show goal progress as water that moves when you tilt your device.")
                 }
+                CloudControls(confirmSync: $confirmSync)
+                Section {
+                    NavigationLink("Privacy Policy") { PrivacyView() }
+                        .accessibilityIdentifier("privacyPolicy")
+                }
+                SupportSection()
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Settings")
@@ -55,9 +48,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { configuration.loadData() }
-        }
+        .modifier(CloudAlerts(confirmSync: $confirmSync))
         .sheet(item: $editor) { destination in
             SavingItemEditorView(item: destination.item) { description, amount in
                 switch destination {
@@ -65,14 +56,14 @@ struct SettingsView: View {
                     try configuration.addSavingItem(description: description, monthlyAmount: amount)
                 case .edit(let item):
                     try configuration.updateSavingItem(
-                        id: item.id, description: description, monthlyAmount: amount)
+                        original: item, description: description, monthlyAmount: amount)
                 }
-                onUpdate()
             }
+            .environment(configuration)
         }
     }
 }
 
 #Preview {
-    SettingsView(savingsService: FakeSavingsServiceForUI(), onUpdate: {}, onDone: {})
+    SettingsView(configuration: try! AiteSession(store: AiteStore()), onDone: {}).environment(Workspace())
 }

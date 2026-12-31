@@ -64,6 +64,7 @@ struct GoalVisibility {
     }
 }
 
+#if os(iOS)
 struct GoalOrderMenu: UIViewRepresentable {
     @Binding var order: GoalOrder
     @Binding var visibility: GoalVisibility
@@ -104,3 +105,4 @@ struct GoalOrderMenu: UIViewRepresentable {
         button.menu = UIMenu(children: [sorting, filters, guidance])
     }
 }
+#endif

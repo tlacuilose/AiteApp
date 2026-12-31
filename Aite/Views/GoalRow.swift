@@ -9,7 +9,7 @@ extension GoalRowModel {
         }
     }
 
-    var rowBackground: some View {
+    @MainActor var rowBackground: some View {
         GoalProgressBackground(item: self)
     }
 }
@@ -38,7 +38,7 @@ enum GoalRowLayout {
 }
 
 struct GoalRow: View {
-    @EnvironmentObject private var vm: GoalsViewModel
+    @Environment(AiteSession.self) private var vm
 
     @AppStorage(GoalWater.preferenceKey) private var goalWaterEnabled = GoalWater.enabledByDefault
     @Environment(\.goalGarden) private var collection
@@ -48,6 +48,7 @@ struct GoalRow: View {
     var separatedParent: String? = nil
     let onEdit: () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var errorMessage: String?
     @State private var showingError = false
 
@@ -104,7 +105,7 @@ struct GoalRow: View {
                         case .money(let amount):
                             HStack(spacing: 8) {
                                 Text(amount, format: .currency(
-                                    code: Locale.current.currency?.identifier ?? "USD"))
+                                    code: locale.currency?.identifier ?? "USD"))
                                 if goal.isCredit {
                                     Text("Credit")
                                         .fontWeight(.semibold)
@@ -145,9 +146,11 @@ struct GoalRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(progressContext.map {
-                let value = statusLabel(goal.status(context: $0))
-                    + Text(verbatim: " ") + Text("\(Int(item.progress * 100))%")
-                return item.isAchieved ? value + Text(verbatim: ", ") + Text("In the garden") : value
+                let status = statusLabel(goal.status(context: $0))
+                let percent = Text("\(Int(item.progress * 100))%")
+                let value = Text("\(status) \(percent)")
+                let garden = Text("In the garden")
+                return item.isAchieved ? Text("\(value), \(garden)") : value
             } ?? Text(""))
             .accessibilityHint(item.waitingFor.map { Text("Follows \($0)") } ?? Text("Edit Goal"))
 
@@ -157,7 +160,7 @@ struct GoalRow: View {
                         if goal.isClaimed {
                             try vm.undoClaimGoal(goal)
                         } else {
-                            try vm.claimGoal(goal, context: progressContext)
+                            try vm.claimGoal(goal)
                         }
                     } catch {
                         errorMessage = error.localizedDescription
@@ -242,6 +245,6 @@ private struct GoalClaimControl: View {
                             availableSavings: 20, startDate: nil, now: Date()),
             onEdit: {}
         )
-        .environmentObject(GoalsViewModel(goalsService: FakeGoalsServiceForUI()))
+        .environment(try! AiteSession(store: AiteStore()))
     }
 }

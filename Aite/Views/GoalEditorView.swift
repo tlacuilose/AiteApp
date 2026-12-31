@@ -19,6 +19,9 @@ struct GoalEditorView: View {
     @State private var isCredit: Bool
     @State private var showsEstimatedCompletionDate: Bool
     @State private var errorMessage: String?
+    @Environment(AiteSession.self) private var session
+    @Environment(\.locale) private var locale
+    @State private var originalCurrency: String?
     @State private var showingError = false
 
     private enum GoalTargetType: Hashable {
@@ -70,7 +73,7 @@ struct GoalEditorView: View {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         switch targetType {
         case .money: return amount.isFinite && amount > 0
-        case .timeframe: return days + weeks + months + years > 0
+        case .timeframe: return max(days, weeks, months, years) > 0
         }
     }
 
@@ -85,7 +88,9 @@ struct GoalEditorView: View {
                     .pickerStyle(.segmented)
 
                     TextField("Goal Name", text: $name)
+                        #if os(iOS)
                         .textInputAutocapitalization(.sentences)
+                        #endif
                 }
 
                 Section {
@@ -95,10 +100,10 @@ struct GoalEditorView: View {
 
                         Toggle("Credit", isOn: $isCredit)
                     case .timeframe:
-                        Stepper("\(days) Day", value: $days, in: 0...9000)
-                        Stepper("\(weeks) Week", value: $weeks, in: 0...9000)
-                        Stepper("\(months) Month", value: $months, in: 0...9000)
-                        Stepper("\(years) Year", value: $years, in: 0...9000)
+                        Stepper("\(days) Day", value: $days, in: GoalTarget.timeframeComponentRange)
+                        Stepper("\(weeks) Week", value: $weeks, in: GoalTarget.timeframeComponentRange)
+                        Stepper("\(months) Month", value: $months, in: GoalTarget.timeframeComponentRange)
+                        Stepper("\(years) Year", value: $years, in: GoalTarget.timeframeComponentRange)
                     }
                 } footer: {
                     if targetType == .money {
@@ -121,7 +126,12 @@ struct GoalEditorView: View {
                 }
             }
             .navigationTitle(goal == nil ? String(localized: "Add Goal") : String(localized: "Edit Goal"))
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .onAppear {
+                if originalCurrency == nil { originalCurrency = locale.currency?.identifier ?? "USD" }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -180,7 +190,11 @@ struct GoalEditorView: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 5) {
+                #if os(iOS)
                 Text("In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a money goal and drag it onto another to link them.")
+                #else
+                Text("In a sequence, you save for and claim goals in order. Use Claim after to link money goals.")
+                #endif
                 if let result = try? goals.editing(edited, detachHead: detachHead),
                    let index = result.firstIndex(where: { $0.id == edited.id }) {
                     let group = result[result.groupRange(at: index)]
@@ -197,6 +211,7 @@ struct GoalEditorView: View {
 
     private func save() {
         do {
+            if targetType == .money { try session.checkDraftCurrency(originalCurrency) }
             try onSave(draft, detachHead)
             dismiss()
         } catch {

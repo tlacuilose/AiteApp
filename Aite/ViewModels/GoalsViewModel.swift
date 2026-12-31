@@ -1,3 +1,4 @@
+#if DEBUG
 //
 //  GoalsViewModel.swift
 //  Aite
@@ -12,7 +13,7 @@ class GoalsViewModel: ObservableObject {
     @Published private(set) var goals: [Goal] = []
 
     init(
-        goalsService: GoalsServiceProtocol = GoalsService.shared,
+        goalsService: GoalsServiceProtocol = GoalsService(),
         onGoalsChanged: @escaping () -> Void = {}
     ) {
         self.goalsService = goalsService
@@ -94,3 +95,5 @@ class GoalsViewModel: ObservableObject {
         try updateGoal(updatedGoal)
     }
 }
+
+#endif

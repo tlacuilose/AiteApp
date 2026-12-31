@@ -1,6 +1,226 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Your saved data couldn’t be opened. If a transfer was interrupted, use the original iCloud account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron abrir tus datos guardados. Si se interrumpió una transferencia, usa la cuenta de iCloud original."
+          }
+        }
+      }
+    },
+    "Retry" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        }
+      }
+    },
+    "Removing data" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar datos"
+          }
+        }
+      }
+    },
+    "Turn off sync in Settings to keep future changes on this device. Turning it off leaves the existing iCloud copy in place. Device backups may still include app data." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva la sincronización en Ajustes para conservar los cambios futuros en este dispositivo. La copia existente en iCloud se conservará. Los respaldos del dispositivo pueden incluir datos de la app."
+          }
+        }
+      }
+    },
+    "Your choices" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus opciones"
+          }
+        }
+      }
+    },
+    "If you turn on sync, Aite stores your goals, savings, claims and garden in your private iCloud database. Apple provides this service. The developer has no access to that database. Your preferences stay on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si activas la sincronización, Aite guarda tus metas, ahorros, reclamos y jardín en tu base de datos privada de iCloud. Apple proporciona este servicio. El desarrollador no tiene acceso a esa base de datos. Tus preferencias se quedan en este dispositivo."
+          }
+        }
+      }
+    },
+    "Optional iCloud sync" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronización opcional con iCloud"
+          }
+        }
+      }
+    },
+    "Aite saves your goals, savings, claims, garden and preferences on this device. On iPhone and iPad, motion data animates the water effect on your device. Aite has no ads, analytics or tracking." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aite guarda tus metas, ahorros, reclamos, jardín y preferencias en este dispositivo. En el iPhone y el iPad, los datos de movimiento animan el efecto de agua en tu dispositivo. Aite no incluye anuncios, análisis de uso ni rastreo."
+          }
+        }
+      }
+    },
+    "On this device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En este dispositivo"
+          }
+        }
+      }
+    },
+    "Turn Off Sync" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar sincronización"
+          }
+        }
+      }
+    },
+    "Turn Off iCloud Sync?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Desactivar la sincronización con iCloud?"
+          }
+        }
+      }
+    },
+    "Privacy Policy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad"
+          }
+        }
+      }
+    },
+    "Keep your goals, savings and garden up to date across your devices." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén tus metas, ahorros y jardín al día en todos tus dispositivos."
+          }
+        }
+      }
+    },
+    "iCloud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "Your data stays on this device. Check your iCloud account and try again in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos permanecen en este dispositivo. Revisa tu cuenta de iCloud y vuelve a intentarlo en Ajustes."
+          }
+        }
+      }
+    },
+    "iCloud unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud no está disponible"
+          }
+        }
+      }
+    },
+    "Sync with iCloud?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sincronizar con iCloud?"
+          }
+        }
+      }
+    },
+    "iCloud sync is paused. Changes are saved on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización con iCloud está en pausa. Los cambios se guardan en este dispositivo."
+          }
+        }
+      }
+    },
+    "Combine local data with iCloud? If the start dates differ, the account’s date wins and claims based on the replaced date may be undone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quieres combinar los datos locales con iCloud? Si las fechas de inicio difieren, se usará la de la cuenta y podrían deshacerse los reclamos basados en la fecha reemplazada."
+          }
+        }
+      }
+    },
+    "Sync with iCloud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar con iCloud"
+          }
+        }
+      }
+    },
+    "Keep on This Device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservar en este dispositivo"
+          }
+        }
+      }
+    },
+    "Sync this device’s data with iCloud?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sincronizar los datos de este dispositivo con iCloud?"
+          }
+        }
+      }
+    },
     "" : {
       "localizations" : {
         "es" : {
@@ -1037,6 +1257,226 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muestra el progreso de tus metas con agua que se mueve al inclinar el dispositivo."
+          }
+        }
+      }
+    },
+    "Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. An existing iCloud start date takes priority and may undo local claims. Aite doesn’t convert amounts. You can turn sync off in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. La fecha de inicio de iCloud tiene prioridad y puede deshacer reclamos locales. Aite no convierte los importes. Puedes desactivar la sincronización en Ajustes."
+          }
+        }
+      }
+    },
+    "Deleted items disappear from Aite. Earlier copies can stay on this device until sync finishes or you remove the app’s data. On Mac, removing the app can leave local data behind. Turning off sync keeps a local copy accessible on this device even if you change Apple Accounts. Synced deletions apply when devices reconnect. The iCloud copy remains until removed. Manage iCloud data and backups separately in Apple Account settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los elementos eliminados desaparecen de Aite. Las copias anteriores pueden quedar en el dispositivo hasta que termine la sincronización o elimines los datos de la app. En la Mac, borrar la app puede dejar datos locales. Al desactivar la sincronización, la copia local sigue disponible en este dispositivo aunque cambies de cuenta de Apple. Las eliminaciones se sincronizan al reconectar los dispositivos. La copia de iCloud se conserva hasta que la elimines. Administra por separado los datos de iCloud y los respaldos en la configuración de tu cuenta de Apple."
+          }
+        }
+      }
+    },
+    "The local copy will stay on this device even if you switch Apple Accounts. Future edits won’t sync. The iCloud copy will remain." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia local permanecerá en este dispositivo aunque cambies de cuenta de Apple. Los cambios futuros no se sincronizarán. La copia de iCloud se conservará."
+          }
+        }
+      }
+    },
+    "Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ahorros son estimaciones. Si cambias el importe mensual, se recalcula todo desde la fecha de inicio con meses de 30,44 días. Cada meta reclamada o a crédito se descuenta una sola vez. Aite no transfiere dinero ni ofrece préstamos."
+          }
+        }
+      }
+    },
+    "Your data is too large to sync. Keep this local copy and contact support before deleting anything." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos son demasiado grandes para sincronizarlos. Conserva la copia local y contacta con soporte antes de borrar algo."
+          }
+        }
+      }
+    },
+    "iCloud storage is full. Free up space in iCloud, then retry. Your changes are saved on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El almacenamiento de iCloud está lleno. Libera espacio en iCloud y vuelve a intentarlo. Los cambios se guardan en este dispositivo."
+          }
+        }
+      }
+    },
+    "The original iCloud copy is missing. Keep this local copy and contact support before reinstalling." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta la copia original de iCloud. Conserva esta copia local y contacta con soporte antes de reinstalar la app."
+          }
+        }
+      }
+    },
+    "Aite can’t read the iCloud copy. Check for an app update or contact support. Keep this local copy." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aite no puede leer la copia de iCloud. Busca actualizaciones o contacta con soporte. Conserva la copia local."
+          }
+        }
+      }
+    },
+    "Support" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soporte"
+          }
+        }
+      }
+    },
+    "Support email is optional. Only what you send and your email address reach support. We use them to answer your request. Don’t include personal savings details. To request deletion of your correspondence, email us." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El correo de soporte es opcional. Solo recibimos tu dirección y lo que envías. Usamos esos datos para responder a tu solicitud. No incluyas datos personales de tus ahorros. Puedes solicitar por correo que eliminemos tu correspondencia."
+          }
+        }
+      }
+    },
+    "Copy Email Address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar correo electrónico"
+          }
+        }
+      }
+    },
+    "In a sequence, you save for and claim goals in order. Use Claim after to link money goals." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una secuencia, ahorras y reclamas las metas en orden. Usa Reclamar después de para vincular metas de dinero."
+          }
+        }
+      }
+    },
+    "Different currencies. Sync is paused to protect your amounts. Keep this copy and contact support." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las monedas son distintas. La sincronización está en pausa para proteger tus cantidades. Conserva esta copia y contacta a soporte."
+          }
+        }
+      }
+    },
+    "Saved on this device. Waiting to sync." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en este dispositivo. En espera de sincronización."
+          }
+        }
+      }
+    },
+    "Currency changed. Reopen the editor to check the amount." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambió la moneda. Vuelve a abrir el editor para revisar la cantidad."
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar"
+          }
+        }
+      }
+    },
+    "Sync Now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar ahora"
+          }
+        }
+      }
+    },
+    "Syncing…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizando…"
+          }
+        }
+      }
+    },
+    "Last synced %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última sincronización: %@"
+          }
+        }
+      }
+    },
+    "Waiting to sync." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En espera de sincronización."
           }
         }
       }

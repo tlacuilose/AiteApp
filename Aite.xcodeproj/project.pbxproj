@@ -8,6 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		CA107001D4E54229AAB01001 /* CanopyKit in Frameworks */ = {isa = PBXBuildFile; productRef = CA107001D4E54229AAB01002 /* CanopyKit */; };
+		A17E00000000000000000005 /* CanopyKit in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = A17E00000000000000000004 /* CanopyKit */;
+		};
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,11 +36,39 @@
 		0280B9FF2D8F816A0023E473 /* AiteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AiteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0280BA092D8F816A0023E473 /* AiteUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AiteUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		02FE7AB42D93995A00884A8B /* Aite.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; name = Aite.xctestplan; path = AiteTests/Aite.xctestplan; sourceTree = "<group>"; };
+		A17E00000000000000000001 /* Aite.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Aite.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A17E0000000000000000000C /* iOS resources and views */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AiteApp.swift,
+				Assets.xcassets,
+				Fakes/FakeGoalsServiceForUI.swift,
+				Fakes/FakeSavingsServiceForUI.swift,
+				InfoPlist.xcstrings,
+				"Preview Content",
+				Views/AiteView.swift,
+				Views/GoalDrag.swift,
+				Views/GoalsSection.swift,
+				Views/HomeView.swift,
+				Views/SettingsView.swift,
+			);
+			target = A17E00000000000000000003 /* AiteMac */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0280B9F12D8F81690023E473 /* Aite */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (A17E0000000000000000000C,);
 			path = Aite;
 			sourceTree = "<group>";
 		};
@@ -48,6 +80,11 @@
 		0280BA0C2D8F816A0023E473 /* AiteUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = AiteUITests;
+			sourceTree = "<group>";
+		};
+		A17E00000000000000000002 /* AiteMac */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AiteMac;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -75,6 +112,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A17E00000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A17E00000000000000000005 /* CanopyKit in Frameworks */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -83,6 +126,7 @@
 			children = (
 				02FE7AB42D93995A00884A8B /* Aite.xctestplan */,
 				0280B9F12D8F81690023E473 /* Aite */,
+				A17E00000000000000000002 /* AiteMac */,
 				0280BA022D8F816A0023E473 /* AiteTests */,
 				0280BA0C2D8F816A0023E473 /* AiteUITests */,
 				0280B9F02D8F81690023E473 /* Products */,
@@ -93,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				0280B9EF2D8F81690023E473 /* Aite.app */,
+				A17E00000000000000000001 /* Aite.app */,
 				0280B9FF2D8F816A0023E473 /* AiteTests.xctest */,
 				0280BA092D8F816A0023E473 /* AiteUITests.xctest */,
 			);
@@ -171,6 +216,22 @@
 			productReference = 0280BA092D8F816A0023E473 /* AiteUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A17E00000000000000000003 /* AiteMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A17E00000000000000000009;
+			buildPhases = (A17E00000000000000000006, A17E00000000000000000007, A17E00000000000000000008,);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (
+				A17E00000000000000000002 /* AiteMac */,
+				0280B9F12D8F81690023E473 /* Aite */,
+			);
+			name = AiteMac;
+			packageProductDependencies = (A17E00000000000000000004,);
+			productName = Aite;
+			productReference = A17E00000000000000000001;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -213,6 +274,7 @@
 			projectRoot = "";
 			targets = (
 				0280B9EE2D8F81690023E473 /* Aite */,
+				A17E00000000000000000003 /* AiteMac */,
 				0280B9FE2D8F816A0023E473 /* AiteTests */,
 				0280BA082D8F816A0023E473 /* AiteUITests */,
 			);
@@ -241,6 +303,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A17E00000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -263,6 +331,12 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A17E00000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -406,6 +480,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aite.xcodeproj/Configuration/Aite.entitlements;
+				INFOPLIST_FILE = Aite.xcodeproj/Configuration/Info.plist;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -427,7 +503,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = mx.andar.Aite;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -436,6 +512,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aite.xcodeproj/Configuration/Aite.entitlements;
+				INFOPLIST_FILE = Aite.xcodeproj/Configuration/Info.plist;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -457,7 +535,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = mx.andar.Aite;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -534,6 +612,52 @@
 			};
 			name = Release;
 		};
+		A17E0000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = MacIcon;
+				CODE_SIGN_ENTITLEMENTS = Aite.xcodeproj/Configuration/AiteMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8JM9F46XG3;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "mx.andar.$(PRODUCT_NAME)";
+				PRODUCT_NAME = Aite;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A17E0000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = MacIcon;
+				CODE_SIGN_ENTITLEMENTS = Aite.xcodeproj/Configuration/AiteMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8JM9F46XG3;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "mx.andar.$(PRODUCT_NAME)";
+				PRODUCT_NAME = Aite;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -573,6 +697,12 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A17E00000000000000000009 /* Build configuration list for AiteMac */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A17E0000000000000000000A, A17E0000000000000000000B,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -584,6 +714,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		CA107001D4E54229AAB01002 /* CanopyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CanopyKit;
+		};
+		A17E00000000000000000004 /* CanopyKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CanopyKit;
 		};

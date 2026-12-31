@@ -1,25 +1,29 @@
 import Foundation
 
-final class SavingsViewModel: ObservableObject {
-    private let savingsService: SavingsServiceProtocol
-    private let goalsService: GoalsServiceProtocol
+final class SavingsViewModel {
+    #if DEBUG
+    private var savingsService: SavingsServiceProtocol?
+    private var goalsService: GoalsServiceProtocol?
 
+    #endif
     private(set) var savingsStartDate: Date?
     private(set) var monthlySavings: Double = 0
     private var deductions = 0.0
-    @Published private(set) var balanceDate = Date()
+    private(set) var balanceDate = Date()
     private(set) var elapsedTimeText = ""
     private(set) var availableSavings: Double = 0
 
+    #if DEBUG
     init(
-        savingsService: SavingsServiceProtocol = SavingsService.shared,
-        goalsService: GoalsServiceProtocol = GoalsService.shared
+        savingsService: SavingsServiceProtocol = SavingsService(),
+        goalsService: GoalsServiceProtocol = GoalsService()
     ) {
         self.savingsService = savingsService
         self.goalsService = goalsService
         loadData()
     }
 
+    #endif
     func estimatedCompletionDate(for goal: Goal, reserved: Double = 0) -> Date? {
         guard goal.showsEstimatedCompletionDate else { return nil }
         return fundingDate(for: goal, reserved: reserved)
@@ -55,17 +59,29 @@ final class SavingsViewModel: ObservableObject {
         return min(next, deadline ?? next)
     }
 
-    func loadData() {
-        savingsStartDate = savingsService.getSavingsStartDate()
-        monthlySavings = savingsService.getSavingItems().reduce(0) { $0 + $1.monthlyAmount }
+    init(_ data: AiteData, at date: Date) {
+        configure(data, at: date)
+    }
 
-        deductions = goalsService.getAllGoals().reduce(0.0) { total, goal in
+    #if DEBUG
+    func loadData() {
+        guard let savingsService, let goalsService else { return }
+        configure(AiteData(goals: goalsService.getAllGoals(), items: savingsService.getSavingItems(),
+                           start: savingsService.getSavingsStartDate()), at: Date())
+    }
+
+    #endif
+    private func configure(_ data: AiteData, at date: Date) {
+        savingsStartDate = data.start
+        monthlySavings = data.items.reduce(0) { $0 + $1.monthlyAmount }
+
+        deductions = data.goals.reduce(0.0) { total, goal in
             guard case .money(let amount) = goal.target, goal.isClaimed || goal.isCredit else {
                 return total
             }
             return total + amount
         }
-        update(at: Date())
+        update(at: date)
     }
 
     // Publish once per tick, without reading the services or changing stored savings.

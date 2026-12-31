@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 final class SavingsConfigurationViewModel: ObservableObject {
@@ -10,7 +11,7 @@ final class SavingsConfigurationViewModel: ObservableObject {
         savingItems.reduce(0) { $0 + $1.monthlyAmount }
     }
 
-    init(savingsService: SavingsServiceProtocol = SavingsService.shared) {
+    init(savingsService: SavingsServiceProtocol = SavingsService()) {
         self.savingsService = savingsService
         loadData()
     }
@@ -56,3 +57,5 @@ final class SavingsConfigurationViewModel: ObservableObject {
         savingItems = updated
     }
 }
+
+#endif
