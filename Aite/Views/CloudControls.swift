@@ -24,7 +24,7 @@ struct CloudControls: View {
             if workspace.paused {
                 VStack(alignment: .leading, spacing: 5) {
                     switch workspace.syncProblem {
-                    case .currency: Text("Different currencies. Sync is paused to protect your amounts. Keep this copy and contact support.")
+                    case .currency: Text("The currencies differ or one is unknown. Sync paused. Keep both copies and contact support.")
                     case .oversized: Text("Your data is too large to sync. Keep this local copy and contact support before deleting anything.")
                     case .quota: Text("iCloud storage is full. Free up space in iCloud, then retry. Your changes are saved on this device.")
                     case .missing: Text("The original iCloud copy is missing. Keep this local copy and contact support before reinstalling.")
@@ -71,7 +71,7 @@ struct CloudAlerts: ViewModifier {
             if workspace.enabled {
                 Text("The local copy will stay on this device even if you switch Apple Accounts. Future edits won’t sync. The iCloud copy will remain.")
             } else {
-                Text("Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. An existing iCloud start date takes priority and may undo local claims. Aite doesn’t convert amounts. You can turn sync off in Settings.")
+                Text("Sync goals, savings and garden with your private iCloud account. Edits and deletions sync across devices. The iCloud start date takes priority and may undo local allocations. Aite doesn’t convert amounts. Turn sync off in Settings.")
             }
         }
         .alert("iCloud unavailable", isPresented: Binding(get: { workspace.unavailable }, set: { workspace.unavailable = $0 })) {

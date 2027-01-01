@@ -60,7 +60,7 @@ private struct DesktopSavings: View {
                 }
             }
             .formStyle(.grouped)
-            .frame(width: 420, height: 260)
+            .frame(width: 460, height: 480)
         }
     }
 }

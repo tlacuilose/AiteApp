@@ -43,9 +43,18 @@ struct SavingItemEditorView: View {
                         .textInputAutocapitalization(.sentences)
                         #endif
 
-                    MoneyField(label: "Monthly Amount", amount: $monthlyAmount)
+                    MoneyField(label: "Planned per month", amount: $monthlyAmount)
                 } footer: {
-                    Text("Up to 18 characters")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Description limit · 18 characters")
+                        if item == nil || session.data.currencyCode == nil {
+                            PlanExplanation(data: session.data)
+                        }
+                    }
+                }
+                if let change = MonthlyChange(session.data, draftStart: session.dateDraft,
+                                              original: item, amount: monthlyAmount, at: Date()) {
+                    MonthlyChangeView(change: change, format: PlanAmounts(session.data, locale: locale))
                 }
             }
             .navigationTitle(item == nil

@@ -46,11 +46,11 @@ final class GoalOrderUITests: XCTestCase {
                 capture(language + "-" + stage)
             }
             check("ready", sequenceFirst: true)
-            app.buttons[spanish ? "Reclamar" : "Claim"].tap()
+            app.buttons[spanish ? "Asignar" : "Allocate"].tap()
             check("claimed", sequenceFirst: false)
             select(spanish ? "Después" : "Latest", in: app)
             check("latest", sequenceFirst: true)
-            app.buttons[spanish ? "Deshacer reclamo" : "Undo Claim"].tap()
+            app.buttons[spanish ? "Deshacer asignación" : "Undo allocation"].tap()
             check("undo", sequenceFirst: true)
             select(spanish ? "Manual" : "Custom", in: app)
             check("custom", sequenceFirst: false)
@@ -169,7 +169,7 @@ final class GoalOrderUITests: XCTestCase {
             XCTAssertTrue(tent.wait(for: \.isHittable, toEqual: true, timeout: 4))
             XCTAssertTrue(trip.isHittable)
             XCTAssertTrue(tent.label.contains("Follows Gloves"))
-            XCTAssertFalse(app.buttons["Claim"].exists)
+            XCTAssertFalse(app.buttons["Allocate"].exists)
             capture("en-filtered-" + mode)
             if mode == "Custom" {
                 trip.press(forDuration: 0.7, thenDragTo: tent)
@@ -228,12 +228,12 @@ final class GoalOrderUITests: XCTestCase {
                 capture("en-" + mode + "-" + stage)
             }
             check("ready")
-            app.buttons.matching(identifier: "Claim").element(boundBy: 1).tap()
-            XCTAssertTrue(app.buttons["Undo Claim"].waitForExistence(timeout: 3))
-            XCTAssertEqual(app.buttons.matching(identifier: "Claim").count, 2)
+            app.buttons.matching(identifier: "Allocate").element(boundBy: 1).tap()
+            XCTAssertTrue(app.buttons["Undo allocation"].waitForExistence(timeout: 3))
+            XCTAssertEqual(app.buttons.matching(identifier: "Allocate").count, 2)
             check("claimed")
-            app.buttons["Undo Claim"].tap()
-            XCTAssertTrue(app.buttons["Undo Claim"].waitForNonExistence(timeout: 3))
+            app.buttons["Undo allocation"].tap()
+            XCTAssertTrue(app.buttons["Undo allocation"].waitForNonExistence(timeout: 3))
             check("restored")
         }
     }
@@ -250,7 +250,7 @@ final class GoalOrderUITests: XCTestCase {
         capture("en-empty")
         select("In Progress Only", in: app, screenshot: "en-empty-menu")
         XCTAssertTrue(row("Boots", in: app).exists)
-        XCTAssertTrue(app.buttons["Claim"].exists)
+        XCTAssertTrue(app.buttons["Allocate"].exists)
     }
 
     @MainActor
@@ -268,7 +268,7 @@ final class GoalOrderUITests: XCTestCase {
         XCTAssertTrue(empty.waitForExistence(timeout: 20))
         XCTAssertFalse(tent.exists || trip.exists)
         select("In Progress Only", in: app)
-        XCTAssertEqual(tent.value as? String, "Ready 100%")
+        XCTAssertEqual(tent.value as? String, "Ready to allocate 100%")
         XCTAssertTrue((trip.value as? String)?.contains("Completed") == true)
         capture("en-live-restored")
     }
@@ -281,17 +281,17 @@ final class GoalOrderUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 7))
         select("In Progress Only", in: app)
-        XCTAssertFalse(app.buttons["Claim"].exists)
+        XCTAssertFalse(app.buttons["Allocate"].exists)
         XCTAssertTrue(row("Kayak", in: app).wait(for: \.isHittable, toEqual: true, timeout: 4))
         select("In Progress Only", in: app)
-        let claim = app.buttons.matching(identifier: "Claim").element(boundBy: 1)
+        let claim = app.buttons.matching(identifier: "Allocate").element(boundBy: 1)
         XCTAssertTrue(claim.wait(for: \.isHittable, toEqual: true, timeout: 4))
         claim.tap()
         let map = row("Map", in: app)
         let tent = row("Tent", in: app)
         XCTAssertGreaterThan(tent.frame.minY, map.frame.minY)
-        XCTAssertTrue(app.buttons["Undo Claim"].exists)
-        app.buttons["Undo Claim"].tap()
+        XCTAssertTrue(app.buttons["Undo allocation"].exists)
+        app.buttons["Undo allocation"].tap()
         XCTAssertGreaterThan(tent.frame.minY, map.frame.minY)
     }
 
@@ -307,7 +307,7 @@ final class GoalOrderUITests: XCTestCase {
         }
         XCTAssertTrue(stage(1).waitForExistence(timeout: 5))
         select("Custom", in: app)
-        XCTAssertEqual(stage(1).value as? String, "In Progress 0%")
+        XCTAssertEqual(stage(1).value as? String, "In progress 0%")
         // In landscape the list occupies only the trailing column.
         let listX = stage(1).frame.midX / app.frame.width
         let last = stage(12)
@@ -371,7 +371,7 @@ extension GoalOrderUITests {
         let name = app.textFields["Goal Name"]
         name.tap()
         name.typeText("Bike")
-        let amount = app.textFields["Target Amount"]
+        let amount = app.textFields["Goal amount"]
         amount.tap()
         amount.typeText("500")
         app.buttons["Add"].tap()

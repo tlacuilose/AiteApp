@@ -145,7 +145,7 @@ struct HomeView: View {
             )
             SavingsSummaryView(
                 elapsedTimeText: savings.elapsedTimeText,
-                availableSavings: savings.availableSavings
+                availableSavings: savings.availableSavings, data: goals.data
             )
             .gardenExclusion()
             .padding(.horizontal, 24)
@@ -200,6 +200,7 @@ struct HomeView: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+            AllocationBanner()
             GeometryReader { list in
                 List {
                     GoalsSection(

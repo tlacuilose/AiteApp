@@ -76,7 +76,7 @@ struct AiteView: View {
         let code = locale.currency?.identifier ?? "USD"
         let next = phase == .active ? savings.nextUpdate(currencyUnit: Self.unit(for: code), deadline: deadline) : nil
         HSplitView {
-            SavingsSummaryView(elapsedTimeText: savings.elapsedTimeText, availableSavings: savings.availableSavings)
+            SavingsSummaryView(elapsedTimeText: savings.elapsedTimeText, availableSavings: savings.availableSavings, data: session.data)
                 .background {
                     EllipticalGradient(colors: [.black.opacity(0.40), .clear],
                                        startRadiusFraction: 0.12, endRadiusFraction: 0.6)

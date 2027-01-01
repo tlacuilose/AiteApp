@@ -37,7 +37,7 @@ final class AiteUITests: XCTestCase {
             XCTAssertTrue(name.waitForExistence(timeout: 3))
             name.tap()
             name.typeText("Trip")
-            let field = app.textFields[goal ? "Target Amount" : "Monthly Amount"]
+            let field = app.textFields[goal ? "Goal amount" : "Planned per month"]
             XCTAssertEqual(field.placeholderValue, "$0.00")
             XCTAssertFalse(app.buttons["Add"].isEnabled)
             field.tap()
@@ -68,7 +68,7 @@ final class AiteUITests: XCTestCase {
         app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
         app.buttons["Añadir meta"].tap()
-        let field = app.textFields["Cantidad objetivo"]
+        let field = app.textFields["Monto de la meta"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         XCTAssertEqual(field.placeholderValue, "0,00\u{00A0}€")
         field.tap()
@@ -90,7 +90,7 @@ final class AiteUITests: XCTestCase {
         app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         app.buttons["Add Goal"].tap()
-        let follows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Claim after")).firstMatch
+        let follows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allocate after")).firstMatch
         XCTAssertTrue(follows.waitForExistence(timeout: 4))
         let help = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "drag it onto")).firstMatch
         // In landscape the sequence help can start below the visible form.
@@ -107,7 +107,7 @@ final class AiteUITests: XCTestCase {
         app.segmentedControls.buttons["Timeframe"].tap()
         XCTAssertTrue(follows.waitForNonExistence(timeout: 3))
         XCTAssertFalse(help.exists)
-        app.segmentedControls.buttons["Money"].tap()
+        app.segmentedControls.buttons["Amount"].tap()
         XCTAssertTrue(follows.waitForExistence(timeout: 3))
         app.buttons["Cancel"].tap()
     }
@@ -199,8 +199,8 @@ final class AiteUITests: XCTestCase {
         app.launch()
         let garden = app.descendants(matching: .any)["goalGarden"].firstMatch
         XCTAssertTrue(garden.waitForExistence(timeout: 5))
-        let amount = app.staticTexts["Available Savings"]
-        XCTAssertEqual(app.staticTexts.matching(identifier: "Available Savings").count, 1)
+        let amount = app.staticTexts["Estimated amount left in your plan"]
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Estimated amount left in your plan").count, 1)
         XCTAssertTrue((amount.value as? String)?.contains("$") == true)
         let device = XCUIDevice.shared
         let original = device.orientation
@@ -232,7 +232,7 @@ final class AiteUITests: XCTestCase {
         app.launch()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Test-2,")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        let amount = app.staticTexts["Available Savings"]
+        let amount = app.staticTexts["Estimated amount left in your plan"]
         let balanceFrame = amount.frame
         let initialY = row.frame.minY
         let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -288,7 +288,7 @@ final class AiteUITests: XCTestCase {
         app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Savings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Estimated amount left"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add Goal"].exists)
         app.buttons["Settings"].tap()
         let bar = app.navigationBars["Settings"]
@@ -298,7 +298,7 @@ final class AiteUITests: XCTestCase {
         XCTAssertTrue(bar.buttons["Done"].isHittable)
         // A sheet keeps Home mounted behind Settings.
         XCTAssertFalse(app.buttons["Add Goal"].isHittable)
-        XCTAssertFalse(app.staticTexts["Available Savings"].isHittable)
+        XCTAssertFalse(app.staticTexts["Estimated amount left in your plan"].isHittable)
         let date = app.staticTexts["Date"]
         let time = app.staticTexts["Time"]
         XCTAssertTrue(date.exists, app.debugDescription)
@@ -311,7 +311,7 @@ final class AiteUITests: XCTestCase {
         XCTAssertGreaterThan(add.frame.minX, items.frame.maxX)
         XCTAssertEqual(add.frame.midY, items.frame.midY, accuracy: 4)
         XCTAssertTrue(app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'You’re saving ' AND label ENDSWITH ' every month.'")
+            NSPredicate(format: "label BEGINSWITH 'Monthly plan'")
         ).firstMatch.exists)
         add.tap()
         XCTAssertTrue(app.textFields["Description"].waitForExistence(timeout: 3))
@@ -335,7 +335,7 @@ final class AiteUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-testLiveSavings"]
         app.launch()
-        let amount = app.staticTexts["Available Savings"]
+        let amount = app.staticTexts["Estimated amount left in your plan"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
         let initial = try XCTUnwrap(amount.value as? String)
         let change = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", initial), object: amount)
@@ -364,7 +364,7 @@ final class AiteUITests: XCTestCase {
 extension AiteUITests {
     @MainActor
     func testGrowthKeepsLocalizedGoalValue() throws {
-        for (language, status) in [("en", "Claimed"), ("es", "Reclamada")] {
+        for (language, status) in [("en", "Allocated"), ("es", "Asignada")] {
             let app = XCUIApplication()
             app.launchArguments = [
                 "-testGoalScrolling", "-testGardenPaging", "-AppleLanguages", "(\(language))",
@@ -398,18 +398,18 @@ extension AiteUITests {
         let trip = row("Trip")
         XCTAssertTrue(trip.waitForExistence(timeout: 8))
         let ready = try XCTUnwrap(trip.value as? String)
-        XCTAssertTrue(ready.contains("Ready") && ready.contains("100"), ready)
+        XCTAssertTrue(ready.contains("Ready to allocate") && ready.contains("100"), ready)
         XCTAssertFalse(ready.contains("In the garden"))
         let week = try XCTUnwrap(row("Week").value as? String)
         XCTAssertTrue(week.contains("Completed") && week.contains("In the garden"), week)
         let bike = try XCTUnwrap(row("Bike").value as? String)
-        XCTAssertTrue(bike.contains("Claimed") && bike.contains("In the garden"), bike)
+        XCTAssertTrue(bike.contains("Allocated") && bike.contains("In the garden"), bike)
 
-        app.buttons["Claim"].tap()
+        app.buttons["Allocate"].tap()
         let claimed = try XCTUnwrap(trip.value as? String)
-        XCTAssertTrue(claimed.contains("Claimed") && claimed.contains("In the garden"), claimed)
+        XCTAssertTrue(claimed.contains("Allocated") && claimed.contains("In the garden"), claimed)
         // The covered Credit has its own Undo button above Trip in Earliest.
-        let undo = app.buttons.matching(identifier: "Undo Claim").allElementsBoundByIndex
+        let undo = app.buttons.matching(identifier: "Undo allocation").allElementsBoundByIndex
         let tripY = trip.frame.midY
         try XCTUnwrap(undo.min { abs($0.frame.midY - tripY) < abs($1.frame.midY - tripY) }).tap()
         XCTAssertEqual(trip.value as? String, ready)

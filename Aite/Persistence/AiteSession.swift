@@ -45,6 +45,7 @@ extension AiteData {
     var savingsStartDate: Date? { data.start }
     private(set) var dateDraft: Date?
     var dateError: String?
+    var allocationFeedback: AllocationFeedback?
     @ObservationIgnored private var dateTask: Task<Void, Never>?
 
     func editStartDate(_ date: Date) throws {
@@ -96,9 +97,12 @@ extension AiteData {
         try next.validate()
         let balance = SavingsViewModel(next, at: now)
         let editingDate = checkpoint.dateDraft != nil && next.start == data.start
+        var automatic: [Goal] = []
         if !editingDate && next.start != nil && balance.availableSavings >= 0 {
             for i in next.goals.indices {
-                _ = next.goals[i].autoClaimIfCovered(availableSavings: balance.availableSavings)
+                if next.goals[i].autoClaimIfCovered(availableSavings: balance.availableSavings) {
+                    automatic.append(next.goals[i])
+                }
             }
         }
         let rows = GoalRowModel.rows(next.goals, savings: balance, now: now)
@@ -130,7 +134,13 @@ extension AiteData {
         try store.commit(next, journal: journal)
         dateDraft = journal.dateDraft
         pending = journal.pending
-        if data != next { data = next }
+        if data != next {
+            allocationFeedback = nil
+            data = next
+        }
+        if !automatic.isEmpty {
+            allocationFeedback = AllocationFeedback(goal: automatic.count == 1 ? automatic.first : nil, automatic: true)
+        }
         savings = balance
         collection = garden
         if journal.pending && journal.version != checkpoint.version { didCommit?() }
@@ -177,7 +187,7 @@ extension AiteData {
     enum DraftError: LocalizedError {
         case currencyChanged
         var errorDescription: String? {
-            String(localized: "Currency changed. Reopen the editor to check the amount.")
+            String(localized: "The plan’s currency changed. Reopen the editor and check the amount.")
         }
     }
 
@@ -230,6 +240,7 @@ extension AiteData {
         }
         try current.claim(context: context)
         try replaceGoals(goals.editing(current))
+        allocationFeedback = AllocationFeedback(goal: current, automatic: false)
     }
 
     func undoClaimGoal(_ goal: Goal) throws {

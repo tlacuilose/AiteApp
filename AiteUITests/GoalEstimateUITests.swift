@@ -91,13 +91,13 @@ final class GoalEstimateUITests: XCTestCase {
                 app.segmentedControls.buttons["Timeframe"].tap()
                 XCTAssertEqual(toggle.value as? String, "1")
                 flip(toggle)
-                app.segmentedControls.buttons["Money"].tap()
+                app.segmentedControls.buttons["Amount"].tap()
                 XCTAssertEqual(toggle.value as? String, "0")
                 app.segmentedControls.buttons["Timeframe"].tap()
                 XCTAssertEqual(toggle.value as? String, "0")
                 app.steppers.firstMatch.buttons.element(boundBy: 1).tap()
             } else {
-                let amount = app.textFields["Target Amount"]
+                let amount = app.textFields["Goal amount"]
                 amount.tap()
                 amount.typeText("500")
             }
@@ -143,7 +143,7 @@ final class GoalEstimateUITests: XCTestCase {
         let piano = row("Piano", in: app)
         XCTAssertTrue(piano.waitForExistence(timeout: 7))
         XCTAssertEqual(piano.label, "Piano, 3 Months, Set a savings start date")
-        XCTAssertTrue(row("Kayak", in: app).label.contains("Estimate unavailable"))
+        XCTAssertTrue(row("Kayak", in: app).label.contains("Set a savings start date"))
         capture("no-start")
     }
 }

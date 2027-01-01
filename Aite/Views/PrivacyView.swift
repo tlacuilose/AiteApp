@@ -4,10 +4,10 @@ struct PrivacyView: View {
     var body: some View {
         List {
             Section("On this device") {
-                Text("Aite saves your goals, savings, claims, garden and preferences on this device. On iPhone and iPad, motion data animates the water effect on your device. Aite has no ads, analytics or tracking.")
+                Text("Aite saves your goals, savings, allocations, garden and preferences on this device. On iPhone and iPad, motion data animates the water effect on your device. Aite has no ads, analytics or tracking.")
             }
             Section("Optional iCloud sync") {
-                Text("If you turn on sync, Aite stores your goals, savings, claims and garden in your private iCloud database. Apple provides this service. The developer has no access to that database. Your preferences stay on this device.")
+                Text("If you turn on sync, Aite stores your goals, savings, allocations and garden in your private iCloud database. Apple provides this service. The developer has no access to that database. Your preferences stay on this device.")
             }
             Section("Your choices") {
                 Text("Turn off sync in Settings to keep future changes on this device. Turning it off leaves the existing iCloud copy in place. Device backups may still include app data.")
@@ -49,7 +49,7 @@ struct SupportSection: View {
         } header: {
             Text("Support")
         } footer: {
-            Text("Support email is optional. Only what you send and your email address reach support. We use them to answer your request. Don’t include personal savings details. To request deletion of your correspondence, email us.")
+            Text("Support email is optional. We use your address and what you send to reply. Use sample amounts. Leave out account details and screenshots of your plan. Email us to request deletion of your correspondence.")
         }
     }
 }

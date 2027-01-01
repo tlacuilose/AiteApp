@@ -3,6 +3,7 @@ import SwiftUI
 struct SavingsSummaryView: View {
     let elapsedTimeText: String
     let availableSavings: Double
+    var data = AiteData()
     @ScaledMetric(relativeTo: .largeTitle) private var amountFontSize = 72
 
     @Environment(\.locale) private var locale
@@ -19,11 +20,21 @@ struct SavingsSummaryView: View {
     }
 
     var body: some View {
-        let amount = Text(availableSavings, format: .currency(code: locale.currency?.identifier ?? "USD"))
+        let format = PlanAmounts(data, locale: locale)
+        let amount = Text(verbatim: format.magnitude(availableSavings))
+        let short = availableSavings < 0
         VStack(spacing: 4) {
-            Text("Savings")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 6) {
+                if short { Text("Shortfall in your plan") }
+                else { Text("Estimated amount left") }
+                if let code = format.code {
+                    Text(verbatim: code).font(.caption.bold())
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(.black.opacity(0.28), in: Capsule())
+                }
+            }
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
 
             amount
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
@@ -31,11 +42,16 @@ struct SavingsSummaryView: View {
                 .foregroundStyle(amountStyle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.35)
-                .accessibilityLabel("Available Savings")
+                .accessibilityLabel(short ? Text("Shortfall in your plan") : Text("Estimated amount left in your plan"))
                 .accessibilityValue(amount)
 
-            Text(elapsedTimeText)
-                .font(.headline)
+            if format.code == nil {
+                Text("Currency unknown").font(.headline)
+            } else if short {
+                Text("You don’t owe Aite anything.").font(.headline)
+            } else {
+                Text(elapsedTimeText).font(.headline)
+            }
         }
         .foregroundStyle(.white)
         .multilineTextAlignment(.center)

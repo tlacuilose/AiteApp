@@ -12,7 +12,7 @@ import XCTest
         XCTAssertTrue(name.waitForExistence(timeout: 4))
         name.tap()
         name.typeText("Bike")
-        let target = app.textFields["Target Amount"]
+        let target = app.textFields["Goal amount"]
         target.tap()
         target.typeText("150")
         app.buttons["Add"].tap()

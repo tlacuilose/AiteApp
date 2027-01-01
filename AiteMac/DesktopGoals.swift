@@ -47,6 +47,7 @@ struct DesktopGoals: View {
             .onMove { move($0, to: $1, displayed: displayed) }
         }
         .id(canMove ? displayed.map(\.id) : [])
+        .safeAreaInset(edge: .top, spacing: 0) { AllocationBanner() }
         .accessibilityLabel("Goals")
         .focusedSceneValue(\.newGoal, $editor)
         .onKeyPress(.return) {

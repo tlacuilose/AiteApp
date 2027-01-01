@@ -19,9 +19,9 @@ enum SequenceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidLink:
-            String(localized: "Only money goals can follow another money goal.")
+            String(localized: "Only goals with amounts can be linked.")
         case .committed:
-            String(localized: "A claimed or Credit goal can only follow a claimed goal. Remove the link first.")
+            String(localized: "A reserved or allocated goal must follow an allocated goal. Remove the link first.")
         }
     }
 }
