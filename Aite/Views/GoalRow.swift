@@ -48,6 +48,7 @@ struct GoalRow: View {
     var separatedParent: String? = nil
     let onEdit: () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var errorMessage: String?
     @State private var showingError = false
 
@@ -102,12 +103,15 @@ struct GoalRow: View {
 
                         switch goal.target {
                         case .money(let amount):
-                            CoinAmount(amount: amount, compact: true)
-                                .font(.subheadline)
-                            if goal.isCredit {
-                                Text("Credit")
-                                    .font(.caption.weight(.semibold))
+                            HStack(spacing: 8) {
+                                Text(amount, format: .currency(
+                                    code: locale.currency?.identifier ?? "USD"))
+                                if goal.isCredit {
+                                    Text("Credit")
+                                        .fontWeight(.semibold)
+                                }
                             }
+                            .font(.subheadline)
                             if let name = separatedParent {
                                 Label("Follows \(name)", systemImage: "link")
                                     .font(.caption)
@@ -213,8 +217,6 @@ private struct GoalClaimControl: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isClaimed ? Text("Undo Claim") : Text("Claim"))
-        .accessibilityHint(isClaimed ? Text("Returns planning coins and clears Credit.") :
-                            Text("Deducts planning coins. No payout."))
         .font(.subheadline.weight(.semibold))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: isClaimed)
         .keyframeAnimator(initialValue: 1.0, trigger: isClaimed) { content, scale in

@@ -19,7 +19,7 @@ enum GoalsServiceError: Error, LocalizedError {
         case .inconsistentUpdate:
             return String(localized: "The update is inconsistent")
         case .invalidCreditTarget:
-            return String(localized: "Credit is only available for coin goals")
+            return String(localized: "Credit is only available for money goals")
         }
     }
 }

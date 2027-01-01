@@ -38,7 +38,7 @@ final class AiteUITests: XCTestCase {
             name.tap()
             name.typeText("Trip")
             let field = app.textFields[goal ? "Target Amount" : "Monthly Amount"]
-            XCTAssertEqual(field.placeholderValue, "0.00 coins")
+            XCTAssertEqual(field.placeholderValue, "$0.00")
             XCTAssertFalse(app.buttons["Add"].isEnabled)
             field.tap()
             XCTAssertTrue((field.placeholderValue ?? "").isEmpty)
@@ -51,26 +51,26 @@ final class AiteUITests: XCTestCase {
             XCTAssertFalse(app.buttons["Add"].isEnabled)
             field.typeText("12")
             name.tap()
-            XCTAssertEqual(field.value as? String, "12.00 coins")
+            XCTAssertEqual(field.value as? String, "$12.00")
             field.tap()
             XCTAssertEqual(field.value as? String, "12")
             app.buttons["Clear text"].tap()
             XCTAssertFalse(app.buttons["Add"].isEnabled)
             name.tap()
-            XCTAssertEqual(field.placeholderValue, "0.00 coins")
+            XCTAssertEqual(field.placeholderValue, "$0.00")
             app.buttons["Cancel"].tap()
         }
     }
 
     @MainActor
-    func testSpanishCoinAmount() {
+    func testEuroAmount() {
         let app = XCUIApplication()
         app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
         app.buttons["Añadir meta"].tap()
         let field = app.textFields["Cantidad objetivo"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        XCTAssertEqual(field.placeholderValue, "0,00 monedas")
+        XCTAssertEqual(field.placeholderValue, "0,00\u{00A0}€")
         field.tap()
         field.typeText("12,50")
         XCTAssertEqual(field.value as? String, "12,50")
@@ -78,7 +78,7 @@ final class AiteUITests: XCTestCase {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        XCTAssertEqual(field.value as? String, "12,50 monedas")
+        XCTAssertEqual(field.value as? String, "12,50\u{00A0}€")
         field.tap()
         XCTAssertEqual(field.value as? String, "12,5")
         app.buttons["Cancelar"].tap()
@@ -107,7 +107,7 @@ final class AiteUITests: XCTestCase {
         app.segmentedControls.buttons["Timeframe"].tap()
         XCTAssertTrue(follows.waitForNonExistence(timeout: 3))
         XCTAssertFalse(help.exists)
-        app.segmentedControls.buttons["Coins"].tap()
+        app.segmentedControls.buttons["Money"].tap()
         XCTAssertTrue(follows.waitForExistence(timeout: 3))
         app.buttons["Cancel"].tap()
     }
@@ -201,7 +201,7 @@ final class AiteUITests: XCTestCase {
         XCTAssertTrue(garden.waitForExistence(timeout: 5))
         let amount = app.staticTexts["Available Savings"]
         XCTAssertEqual(app.staticTexts.matching(identifier: "Available Savings").count, 1)
-        XCTAssertTrue((amount.value as? String)?.contains("coins") == true)
+        XCTAssertTrue((amount.value as? String)?.contains("$") == true)
         let device = XCUIDevice.shared
         let original = device.orientation
         defer { device.orientation = original }
@@ -288,7 +288,7 @@ final class AiteUITests: XCTestCase {
         app.launchArguments = ["-isolatedUI", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Planning coins"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Savings"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add Goal"].exists)
         app.buttons["Settings"].tap()
         let bar = app.navigationBars["Settings"]
@@ -311,7 +311,7 @@ final class AiteUITests: XCTestCase {
         XCTAssertGreaterThan(add.frame.minX, items.frame.maxX)
         XCTAssertEqual(add.frame.midY, items.frame.midY, accuracy: 4)
         XCTAssertTrue(app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Monthly plan' AND label ENDSWITH 'coins'")
+            NSPredicate(format: "label BEGINSWITH 'You’re saving ' AND label ENDSWITH ' every month.'")
         ).firstMatch.exists)
         add.tap()
         XCTAssertTrue(app.textFields["Description"].waitForExistence(timeout: 3))
@@ -437,38 +437,6 @@ extension AiteUITests {
             add(shot)
             week.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
             XCTAssertTrue(app.textFields[spanish ? "Nombre de la meta" : "Goal Name"].waitForExistence(timeout: 5))
-        }
-    }
-}
-
-extension AiteUITests {
-    @MainActor
-    func testPlanningCoins() {
-        continueAfterFailure = false
-        for language in ["en", "es"] {
-            let spanish = language == "es"
-            let app = XCUIApplication()
-            app.launchArguments = ["-isolatedUI", "-testGardenPlacement", "-AppleLanguages",
-                                   "(\(language))", "-AppleLocale", spanish ? "es_ES" : "en_US"]
-            app.launch()
-            defer { app.terminate() }
-            func capture(_ screen: String) {
-                let shot = XCTAttachment(screenshot: app.screenshot())
-                shot.name = "\(language)-\(screen)"
-                shot.lifetime = .keepAlways
-                add(shot)
-            }
-            let balance = app.staticTexts[spanish ? "Ahorros disponibles" : "Available Savings"]
-            XCTAssertTrue(balance.waitForExistence(timeout: 8))
-            let unit = spanish ? "monedas" : "coins"
-            XCTAssertTrue((balance.value as? String)?.contains(unit) == true)
-            let bike = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bike'")).firstMatch
-            XCTAssertTrue(bike.waitForExistence(timeout: 4))
-            XCTAssertTrue(bike.label.contains(unit), bike.label)
-            capture("garden")
-            app.buttons[spanish ? "Ajustes" : "Settings"].tap()
-            XCTAssertTrue(app.staticTexts["savingsExplanation"].waitForExistence(timeout: 5))
-            capture("settings")
         }
     }
 }

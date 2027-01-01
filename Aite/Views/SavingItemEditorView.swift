@@ -45,10 +45,7 @@ struct SavingItemEditorView: View {
 
                     MoneyField(label: "Monthly Amount", amount: $monthlyAmount)
                 } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Up to 18 characters")
-                        CoinExplanation()
-                    }
+                    Text("Up to 18 characters")
                 }
             }
             .navigationTitle(item == nil

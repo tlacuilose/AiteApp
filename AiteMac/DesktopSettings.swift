@@ -18,7 +18,7 @@ struct DesktopSettings: View {
                     Button("Retry") { Task { await workspace.resolve() } }
                 } else { ProgressView() }
             }
-            .tabItem { Label("Savings", systemImage: "leaf") }
+            .tabItem { Label("Savings", systemImage: "banknote") }
 
             Form {
                 CloudControls(confirmSync: $confirmSync)

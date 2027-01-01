@@ -26,7 +26,7 @@ import XCTest
             cancel.tap()
             XCTAssertEqual(toggle.value as? String, "0")
             let policy = app.buttons["privacyPolicy"]
-            if !policy.isHittable || policy.frame.maxY > app.frame.maxY - 44 { app.swipeUp() }
+            if !policy.isHittable { app.swipeUp() }
             policy.tap()
             XCTAssertTrue(app.navigationBars[spanish ? "Política de privacidad" : "Privacy Policy"].waitForExistence(timeout: 4))
             app.swipeUp()

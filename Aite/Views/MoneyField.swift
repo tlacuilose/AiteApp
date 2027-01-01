@@ -13,29 +13,19 @@ struct MoneyField: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        HStack {
-            PlanningCoin()
-            AmountField(label: label, amount: $amount, format: MoneyInputFormat(locale: locale))
-                .accessibilityHint("Enter planning coins")
-        }
+        AmountField(label: label, amount: $amount, format: MoneyInputFormat(locale: locale))
     }
 }
 
 struct MoneyInputFormat {
-    private let displayNumber: NumberFormatter
+    private let currency: NumberFormatter
     private let decimal: NumberFormatter
 
     init(locale: Locale) {
         let currency = NumberFormatter()
         currency.locale = locale
         currency.numberStyle = .currency
-        // Preserve the workspace’s original precision without displaying a currency.
-        let display = NumberFormatter()
-        display.locale = locale
-        display.numberStyle = .decimal
-        display.minimumFractionDigits = currency.maximumFractionDigits
-        display.maximumFractionDigits = currency.maximumFractionDigits
-        displayNumber = display
+        self.currency = currency
 
         let decimal = NumberFormatter()
         decimal.locale = locale
@@ -46,12 +36,7 @@ struct MoneyInputFormat {
     }
 
     func display(_ amount: Double) -> String {
-        let number = digits(amount)
-        return number == digits(1) ? String(localized: "\(number) coin") : String(localized: "\(number) coins")
-    }
-
-    func digits(_ amount: Double) -> String {
-        displayNumber.string(from: NSNumber(value: amount)) ?? ""
+        currency.string(from: NSNumber(value: amount)) ?? ""
     }
 
     func editing(_ amount: Double) -> String {
@@ -97,11 +82,11 @@ private struct AmountField: UIViewRepresentable {
         context.coordinator.parent = self
         field.accessibilityLabel = String(localized: label)
         if !field.isEditing {
-            showAmount(in: field)
+            showCurrency(in: field)
         }
     }
 
-    private func showAmount(in field: UITextField) {
+    private func showCurrency(in field: UITextField) {
         field.placeholder = format.display(0)
         field.text = amount > 0 ? format.display(amount) : ""
     }
@@ -117,7 +102,7 @@ private struct AmountField: UIViewRepresentable {
         }
 
         func textFieldDidEndEditing(_ field: UITextField) {
-            parent.showAmount(in: field)
+            parent.showCurrency(in: field)
         }
 
         func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange,
