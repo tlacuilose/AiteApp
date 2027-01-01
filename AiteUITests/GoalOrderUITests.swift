@@ -27,6 +27,39 @@ final class GoalOrderUITests: XCTestCase {
     }
 
     @MainActor
+    func testSequenceRanking() {
+        continueAfterFailure = false
+        for language in ["en", "es"] {
+            let app = XCUIApplication()
+            let spanish = language == "es"
+            app.launchArguments = ["-isolatedUI", "-testSequenceRanking", "-AppleLanguages", "(\(language))",
+                                   "-AppleLocale", spanish ? "es_ES" : "en_US"]
+            app.launch()
+            XCTAssertTrue(app.buttons["goalOrder"].waitForExistence(timeout: 10))
+            let head = row("Boots", in: app)
+            let tail = row("Pack", in: app)
+            let trip = row("Trip", in: app)
+            func check(_ stage: String, sequenceFirst: Bool) {
+                XCTAssertLessThan(head.frame.minY, tail.frame.minY)
+                if sequenceFirst { XCTAssertLessThan(tail.frame.minY, trip.frame.minY) }
+                else { XCTAssertLessThan(trip.frame.minY, head.frame.minY) }
+                capture(language + "-" + stage)
+            }
+            check("ready", sequenceFirst: true)
+            app.buttons[spanish ? "Reclamar" : "Claim"].tap()
+            check("claimed", sequenceFirst: false)
+            select(spanish ? "Después" : "Latest", in: app)
+            check("latest", sequenceFirst: true)
+            app.buttons[spanish ? "Deshacer reclamo" : "Undo Claim"].tap()
+            check("undo", sequenceFirst: true)
+            select(spanish ? "Manual" : "Custom", in: app)
+            check("custom", sequenceFirst: false)
+            select(spanish ? "Antes" : "Earliest", in: app)
+            check("restored", sequenceFirst: true)
+        }
+    }
+
+    @MainActor
     func testMenuGuidance() {
         continueAfterFailure = false
         for language in ["en", "es"] {

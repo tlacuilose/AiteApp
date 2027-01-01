@@ -82,6 +82,15 @@ struct AiteApp: App {
                     savingsStartDate: Date().addingTimeInterval(-86_400),
                     savingItems: [SavingItem(description: "Work", monthlyAmount: 100)]))
                     .defaultAppStorage(UserDefaults(suiteName: "Aite.GoalSequenceTests")!)
+            } else if ProcessInfo.processInfo.arguments.contains("-testSequenceRanking") {
+                let head = Goal(name: "Boots", target: .money(10))
+                FixtureView(goalsService: FakeGoalsServiceForUI(goals: [
+                    Goal(name: "Trip", target: .timeframe(days: 10)),
+                    head, Goal(name: "Pack", target: .money(180), follows: head.id)
+                ]), savingsService: FakeSavingsServiceForUI(
+                    savingsStartDate: Date().addingTimeInterval(-86_400),
+                    savingItems: [SavingItem(description: "Work", monthlyAmount: Utils.secondsInMonth * 10 / 86_400)]))
+                    .defaultAppStorage(UserDefaults(suiteName: "Aite.SequenceRankingTests")!)
             } else if ProcessInfo.processInfo.arguments.contains("-testGoalOrder") {
                 FixtureView(goalsService: FakeGoalsServiceForUI(goals: [
                     Goal(name: "Tent", target: .money(100)),
