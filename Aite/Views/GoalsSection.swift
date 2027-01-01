@@ -6,6 +6,7 @@ struct GoalsSection: View {
     @Environment(\.colorScheme) private var scheme
 
     let goalRows: [GoalRowModel]
+    let listHeight: CGFloat
     let allowsDrag: Bool
     let onEditGoal: (Goal) -> Void
 
@@ -34,7 +35,11 @@ struct GoalsSection: View {
         Section {
             if goalRows.isEmpty {
                 (vm.goals.isEmpty ? Text("No goals yet") : Text("No goals in progress. Turn off In Progress Only to see all goals."))
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(.primary)
+                    .padding()
+                    .frame(maxWidth: .infinity, minHeight: listHeight)
+                    .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }

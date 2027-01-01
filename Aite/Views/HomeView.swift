@@ -200,18 +200,21 @@ struct HomeView: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            List {
-                GoalsSection(
-                    goalRows: order.ordered(goalRows, now: savings.balanceDate).filter(visibility.includes),
-                    allowsDrag: order == .custom && !visibility.inProgressOnly,
-                    onEditGoal: { editor = .edit($0) },
-                    lift: $lift
-                )
+            GeometryReader { list in
+                List {
+                    GoalsSection(
+                        goalRows: order.ordered(goalRows, now: savings.balanceDate).filter(visibility.includes),
+                        listHeight: list.size.height,
+                        allowsDrag: order == .custom && !visibility.inProgressOnly,
+                        onEditGoal: { editor = .edit($0) },
+                        lift: $lift
+                    )
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollDisabled(lift != nil)
+                .modifier(GoalRefresh(workspace: workspace, dragging: lift != nil))
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollDisabled(lift != nil)
-            .modifier(GoalRefresh(workspace: workspace, dragging: lift != nil))
         }
         .clipShape(panel)
         .background {
