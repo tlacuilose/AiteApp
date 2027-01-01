@@ -49,7 +49,8 @@ struct FixtureView: View {
             guard session == nil else { return }
             let store = try! AiteStore()
             var state = AiteData(goals: goalsService.getAllGoals(), items: savingsService.getSavingItems(),
-                                 start: savingsService.getSavingsStartDate())
+                                 start: savingsService.getSavingsStartDate(),
+                                 currencyCode: Locale.current.currency?.identifier)
             if ProcessInfo.processInfo.arguments.contains("-testPond") {
                 let balance = SavingsViewModel(state, at: Date())
                 let rows = GoalRowModel.rows(state.goals, savings: balance, now: balance.balanceDate)

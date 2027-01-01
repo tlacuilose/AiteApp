@@ -107,7 +107,7 @@ struct GoalsSection: View {
                         perform { try vm.removeGoal(goal) }
                     }
                     if goal.isClaimed {
-                        Button("Undo Claim") {
+                        Button("Undo allocation") {
                             perform { try vm.undoClaimGoal(goal) }
                         }
                         .tint(.blue)

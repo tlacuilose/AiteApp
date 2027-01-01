@@ -4,7 +4,7 @@
 
 Open Aite.xcodeproj. Use scheme Aite on iPhone or AiteMac on My Mac (macOS 26 or later). Both targets build the Aite module and use the same signed identifier and private container. The shared source files keep SwiftData model identities, validation, calculations, claim handling, sequences and sync consistent. AppKit and UIKit differences stay in the app. CanopyKit owns plant assignment, growth, rendering and the guide.
 
-On Mac, use Command-N for a goal, Command-I for the garden guide, and Command-comma for Settings. Edit a goal from the row or press Return on a selection. Claim after sets a sequence. Drag to reorder in Custom with the filter off. Use the contextual menu to delete a goal or Saving Item. Settings contains Savings, sync and effects, and the privacy policy. Water motion uses device sensors only on supported mobile hardware.
+On Mac, use Command-N for a goal, Command-I for the garden guide, and Command-comma for Settings. Edit a goal from the row or press Return on a selection. Allocate after sets a sequence. Drag to reorder in Custom with the filter off. Use the contextual menu to delete a goal or Saving Item. Settings contains Savings, sync and effects, and the privacy policy. Water motion uses device sensors only on supported mobile hardware.
 
 ## Sync behavior
 
@@ -24,7 +24,7 @@ With iCloud enabled, Aite queues each committed change and requests a prompt sen
 - On Mac, choose View → Refresh or press Command-R from the main window or Settings.
 - In Settings, Sync Now runs the same operation. The time shown is the latest verified sync during this connection. Queued local work takes precedence over that time. An offline or paused device cannot retrieve changes the other device has yet to upload.
 
-The Savings Start Date picker persists a local draft immediately in the account's SwiftData journal. It applies the date after one second without edits, on dismissal, on backgrounding, on manual refresh, or with a concurrent committed change. Reopening an interrupted session recovers the draft. A newer accepted remote date takes precedence over an uncommitted local draft. Until the draft is applied the picker can show a different date from the committed balance. A pause beyond one second counts as a committed selection and can trigger Credit claims.
+The Savings Start Date picker persists a local draft immediately in the account's SwiftData journal. It applies the date after one second without edits, on dismissal, on backgrounding, on manual refresh, or with a concurrent committed change. Reopening an interrupted session recovers the draft. A newer accepted remote date takes precedence over an uncommitted local draft. Until the draft is applied the picker can show a different date from the committed balance. A pause beyond one second counts as a committed selection and can allocate reserved amounts automatically.
 
 A development test with two independent stores on the Mac measured 2.29 seconds from the first of two rapid picker changes to server acknowledgment, including the one-second delay, and 0.20 seconds for the other session to read that date on demand. These single-run measurements do not predict background push latency.
 

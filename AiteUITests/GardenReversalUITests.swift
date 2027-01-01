@@ -9,8 +9,8 @@ final class GardenReversalUITests: XCTestCase {
             let language = spanish ? "es" : "en"
             app.launchArguments = ["-testPond", "-AppleLanguages", "(\(language))",
                                    "-AppleLocale", spanish ? "es_MX" : "en_US"]
-            let claim = app.buttons.matching(identifier: spanish ? "Reclamar" : "Claim")
-            let undo = app.buttons.matching(identifier: spanish ? "Deshacer reclamo" : "Undo Claim")
+            let claim = app.buttons.matching(identifier: spanish ? "Asignar" : "Allocate")
+            let undo = app.buttons.matching(identifier: spanish ? "Deshacer asignación" : "Undo allocation")
             let guide = app.buttons[spanish ? "Guía del jardín" : "Garden guide"]
 
             func capture(_ name: String) {
@@ -79,7 +79,7 @@ final class GardenReversalUITests: XCTestCase {
         wait(for: [second], timeout: 6)
         app.buttons["Done"].tap()
         for _ in 0..<4 {
-            app.buttons.matching(identifier: "Undo Claim").firstMatch.tap()
+            app.buttons.matching(identifier: "Undo allocation").firstMatch.tap()
         }
         XCTAssertFalse(app.pageIndicators.firstMatch.exists)
         guide.tap()

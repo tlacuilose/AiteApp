@@ -12,16 +12,35 @@ struct MoneyField: View {
     @Binding var amount: Double
     @Environment(\.locale) private var locale
 
+    @Environment(AiteSession.self) private var session
+
     var body: some View {
-        AmountField(label: label, amount: $amount, format: MoneyInputFormat(locale: locale))
+        let plan = PlanAmounts(session.data, locale: locale)
+        let format = MoneyInputFormat(locale: locale, untagged: plan.code == nil)
+        #if os(iOS)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(label)
+                Spacer()
+                if let code = plan.code { Text(verbatim: code) }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            AmountField(label: label, amount: $amount, format: format)
+        }
+        #else
+        AmountField(label: label, amount: $amount, format: format)
+        #endif
     }
 }
 
 struct MoneyInputFormat {
     private let currency: NumberFormatter
     private let decimal: NumberFormatter
+    private let untagged: Bool
 
-    init(locale: Locale) {
+    init(locale: Locale, untagged: Bool = false) {
+        self.untagged = untagged
         let currency = NumberFormatter()
         currency.locale = locale
         currency.numberStyle = .currency
@@ -36,7 +55,8 @@ struct MoneyInputFormat {
     }
 
     func display(_ amount: Double) -> String {
-        currency.string(from: NSNumber(value: amount)) ?? ""
+        if untagged { return amount.formatted(.number.locale(decimal.locale).precision(.fractionLength(0...6))) }
+        return currency.string(from: NSNumber(value: amount)) ?? ""
     }
 
     func editing(_ amount: Double) -> String {

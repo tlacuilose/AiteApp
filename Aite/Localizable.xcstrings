@@ -51,12 +51,12 @@
         }
       }
     },
-    "If you turn on sync, Aite stores your goals, savings, claims and garden in your private iCloud database. Apple provides this service. The developer has no access to that database. Your preferences stay on this device." : {
+    "If you turn on sync, Aite stores your goals, savings, allocations and garden in your private iCloud database. Apple provides this service. The developer has no access to that database. Your preferences stay on this device." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si activas la sincronización, Aite guarda tus metas, ahorros, reclamos y jardín en tu base de datos privada de iCloud. Apple proporciona este servicio. El desarrollador no tiene acceso a esa base de datos. Tus preferencias se quedan en este dispositivo."
+            "value" : "Si activas la sincronización, Aite guarda tus metas, ahorros, asignaciones y jardín en tu base de datos privada de iCloud. Apple proporciona este servicio. El desarrollador no tiene acceso a esa base de datos. Tus preferencias se quedan en este dispositivo."
           }
         }
       }
@@ -71,12 +71,12 @@
         }
       }
     },
-    "Aite saves your goals, savings, claims, garden and preferences on this device. On iPhone and iPad, motion data animates the water effect on your device. Aite has no ads, analytics or tracking." : {
+    "Aite saves your goals, savings, allocations, garden and preferences on this device. On iPhone and iPad, motion data animates the water effect on your device. Aite has no ads, analytics or tracking." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aite guarda tus metas, ahorros, reclamos, jardín y preferencias en este dispositivo. En el iPhone y el iPad, los datos de movimiento animan el efecto de agua en tu dispositivo. Aite no incluye anuncios, análisis de uso ni rastreo."
+            "value" : "Aite guarda tus metas, ahorros, asignaciones, jardín y preferencias en este dispositivo. En el iPhone y el iPad, los datos de movimiento animan el efecto de agua en tu dispositivo. Aite no incluye anuncios, análisis de uso ni rastreo."
           }
         }
       }
@@ -181,12 +181,12 @@
         }
       }
     },
-    "Combine local data with iCloud? If the start dates differ, the account’s date wins and claims based on the replaced date may be undone." : {
+    "Combine local data with iCloud? If the start dates differ, the iCloud date takes priority. Some local allocations may be undone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Quieres combinar los datos locales con iCloud? Si las fechas de inicio difieren, se usará la de la cuenta y podrían deshacerse los reclamos basados en la fecha reemplazada."
+            "value" : "¿Combinar los datos locales con iCloud? Si las fechas de inicio son distintas, se usará la de iCloud. Podrían deshacerse algunas asignaciones locales."
           }
         }
       }
@@ -221,12 +221,12 @@
         }
       }
     },
-    "" : {
+    "Estimated amount left" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "Disponible estimado"
           }
         }
       }
@@ -501,12 +501,12 @@
         }
       }
     },
-    "Available Savings" : {
+    "Estimated amount left in your plan" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ahorros disponibles"
+            "value" : "Disponible estimado en tu plan"
           }
         }
       }
@@ -521,22 +521,22 @@
         }
       }
     },
-    "Claim" : {
+    "Allocate" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reclamar"
+            "value" : "Asignar"
           }
         }
       }
     },
-    "Claimed" : {
+    "Allocated" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reclamada"
+            "value" : "Asignada"
           }
         }
       }
@@ -551,42 +551,42 @@
         }
       }
     },
-    "Credit" : {
+    "Reserve early" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crédito"
+            "value" : "Apartar desde ahora"
           }
         }
       }
     },
-    "Credit goals are claimed automatically" : {
+    "Reserved amounts are allocated automatically" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las metas de crédito se reclaman automáticamente"
+            "value" : "Los montos apartados se asignan automáticamente"
           }
         }
       }
     },
-    "Credit is only available for money goals" : {
+    "Only amounts can be reserved early" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El crédito solo está disponible para metas de dinero"
+            "value" : "Solo puedes apartar dinero para metas con monto"
           }
         }
       }
     },
-    "Credit reduces available savings immediately. The goal is claimed automatically when available savings reach zero or more." : {
+    "Subtract this amount now, even if the plan falls short. When the estimate reaches zero or more, pending reservations are allocated automatically. Each amount counts once." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El crédito reduce tus ahorros disponibles de inmediato. La meta se reclama automáticamente cuando tus ahorros disponibles llegan a cero o más."
+            "value" : "El monto se resta desde ahora, aunque te falte para cubrirlo. Cuando el disponible estimado llegue a cero o más, los apartados pendientes se asignarán automáticamente. Cada monto se descuenta una sola vez."
           }
         }
       }
@@ -671,12 +671,12 @@
         }
       }
     },
-    "Estimated %@" : {
+    "Estimated date · %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fecha estimada: %@"
+            "value" : "Fecha estimada · %@"
           }
         }
       }
@@ -721,7 +721,7 @@
         }
       }
     },
-    "In Progress" : {
+    "In progress" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -751,32 +751,32 @@
         }
       }
     },
-    "Money" : {
+    "Amount" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dinero"
+            "value" : "Monto"
           }
         }
       }
     },
-    "Monthly Amount" : {
+    "Planned per month" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cantidad mensual"
+            "value" : "Ahorro mensual previsto"
           }
         }
       }
     },
-    "You’re saving %@ every month." : {
+    "Monthly plan · %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estás ahorrando %@ al mes."
+            "value" : "Ahorro previsto al mes · %@"
           }
         }
       }
@@ -811,32 +811,32 @@
         }
       }
     },
-    "Only money goals can be claimed" : {
+    "Only goals with an amount can receive an allocation" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo se pueden reclamar metas de dinero"
+            "value" : "Solo puedes asignar dinero a metas con monto"
           }
         }
       }
     },
-    "Reach the target amount before claiming this goal" : {
+    "Reach the goal amount before allocating it" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alcanza la cantidad objetivo antes de reclamar esta meta"
+            "value" : "Alcanza el monto de la meta antes de asignarlo"
           }
         }
       }
     },
-    "Ready" : {
+    "Ready to allocate" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lista"
+            "value" : "Lista para asignar"
           }
         }
       }
@@ -931,12 +931,12 @@
         }
       }
     },
-    "Target Amount" : {
+    "Goal amount" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cantidad objetivo"
+            "value" : "Monto de la meta"
           }
         }
       }
@@ -1011,12 +1011,12 @@
         }
       }
     },
-    "Undo Claim" : {
+    "Undo allocation" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deshacer reclamo"
+            "value" : "Deshacer asignación"
           }
         }
       }
@@ -1031,12 +1031,12 @@
         }
       }
     },
-    "Uses available savings and monthly savings to estimate when you’ll reach this goal." : {
+    "The estimate uses the amount left in your plan and your monthly savings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa los ahorros disponibles y el ahorro mensual para estimar cuándo alcanzarás esta meta."
+            "value" : "El cálculo usa el disponible estimado de tu plan y tu ahorro mensual previsto."
           }
         }
       }
@@ -1051,32 +1051,32 @@
         }
       }
     },
-    "Up to 18 characters" : {
+    "Description limit · 18 characters" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hasta 18 caracteres"
+            "value" : "Descripción de hasta 18 caracteres"
           }
         }
       }
     },
-    "Only money goals can follow another money goal." : {
+    "Only goals with amounts can be linked." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo las metas de dinero pueden seguir a otra meta de dinero."
+            "value" : "Solo puedes vincular metas con monto."
           }
         }
       }
     },
-    "A claimed or Credit goal can only follow a claimed goal. Remove the link first." : {
+    "A reserved or allocated goal must follow an allocated goal. Remove the link first." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una meta reclamada o a crédito solo puede seguir a una meta reclamada. Primero quita el vínculo."
+            "value" : "Una meta apartada o asignada solo puede seguir a una meta asignada. Primero quita el vínculo."
           }
         }
       }
@@ -1091,12 +1091,12 @@
         }
       }
     },
-    "Waiting for %@" : {
+    "First allocate to %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En espera de %@"
+            "value" : "Primero asigna el monto a %@"
           }
         }
       }
@@ -1111,12 +1111,12 @@
         }
       }
     },
-    "Claim after" : {
+    "Allocate after" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reclamar después de"
+            "value" : "Asignar después de"
           }
         }
       }
@@ -1131,12 +1131,12 @@
         }
       }
     },
-    "In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a money goal and drag it onto another to link them." : {
+    "Allocate in order. In Custom with all goals visible, hold a goal with an amount and drag it onto another to link them." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En una secuencia, ahorras para cada meta y las reclamas en orden. En Manual, con todas las metas visibles, mantén presionada una meta de dinero y arrástrala sobre otra para vincularlas."
+            "value" : "Asigna los montos en orden. En Manual, con todas las metas visibles, mantén presionada una meta con monto y arrástrala sobre otra para vincularlas."
           }
         }
       }
@@ -1261,12 +1261,12 @@
         }
       }
     },
-    "Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. An existing iCloud start date takes priority and may undo local claims. Aite doesn’t convert amounts. You can turn sync off in Settings." : {
+    "Sync goals, savings and garden with your private iCloud account. Edits and deletions sync across devices. The iCloud start date takes priority and may undo local allocations. Aite doesn’t convert amounts. Turn sync off in Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. La fecha de inicio de iCloud tiene prioridad y puede deshacer reclamos locales. Aite no convierte los importes. Puedes desactivar la sincronización en Ajustes."
+            "value" : "Sincroniza tus metas, ahorros y jardín con tu cuenta privada de iCloud. Los cambios y las eliminaciones se sincronizan entre dispositivos. La fecha de inicio de iCloud tiene prioridad y puede deshacer asignaciones locales. Aite no convierte montos. Puedes desactivar la sincronización en Ajustes."
           }
         }
       }
@@ -1291,12 +1291,12 @@
         }
       }
     },
-    "Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans." : {
+    "We apply the current monthly amount from the start date using 30.44 days per month. Each reserved or allocated goal counts once." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los ahorros son estimaciones. Si cambias el importe mensual, se recalcula todo desde la fecha de inicio con meses de 30,44 días. Cada meta reclamada o a crédito se descuenta una sola vez. Aite no transfiere dinero ni ofrece préstamos."
+            "value" : "Aplicamos el monto mensual actual desde la fecha de inicio. Cada mes equivale a 30.44 días. Cada meta apartada o asignada se descuenta una sola vez."
           }
         }
       }
@@ -1351,12 +1351,12 @@
         }
       }
     },
-    "Support email is optional. Only what you send and your email address reach support. We use them to answer your request. Don’t include personal savings details. To request deletion of your correspondence, email us." : {
+    "Support email is optional. We use your address and what you send to reply. Use sample amounts. Leave out account details and screenshots of your plan. Email us to request deletion of your correspondence." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El correo de soporte es opcional. Solo recibimos tu dirección y lo que envías. Usamos esos datos para responder a tu solicitud. No incluyas datos personales de tus ahorros. Puedes solicitar por correo que eliminemos tu correspondencia."
+            "value" : "El correo de soporte es opcional. Usamos tu dirección y lo que envías para responderte. Usa cantidades de ejemplo. Evita incluir datos de tu cuenta o capturas de tu plan. Puedes pedirnos por correo que eliminemos tus mensajes."
           }
         }
       }
@@ -1371,22 +1371,22 @@
         }
       }
     },
-    "In a sequence, you save for and claim goals in order. Use Claim after to link money goals." : {
+    "Allocate in order. Use Allocate after to link goals with amounts." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En una secuencia, ahorras y reclamas las metas en orden. Usa Reclamar después de para vincular metas de dinero."
+            "value" : "Asigna los montos en orden. Usa Asignar después de para vincular metas con monto."
           }
         }
       }
     },
-    "Different currencies. Sync is paused to protect your amounts. Keep this copy and contact support." : {
+    "The currencies differ or one is unknown. Sync paused. Keep both copies and contact support." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las monedas son distintas. La sincronización está en pausa para proteger tus cantidades. Conserva esta copia y contacta a soporte."
+            "value" : "Las monedas no coinciden o falta identificar una. Se pausó la sincronización. Conserva ambas copias y contacta a soporte."
           }
         }
       }
@@ -1401,12 +1401,12 @@
         }
       }
     },
-    "Currency changed. Reopen the editor to check the amount." : {
+    "The plan’s currency changed. Reopen the editor and check the amount." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambió la moneda. Vuelve a abrir el editor para revisar la cantidad."
+            "value" : "Cambió la moneda del plan. Vuelve a abrir el editor y revisa el monto."
           }
         }
       }
@@ -1477,6 +1477,286 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En espera de sincronización."
+          }
+        }
+      }
+    },
+    "" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "Based on your entries. Aite doesn’t connect to your bank, move money or make loans." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cálculo se basa en lo que anotas. Aite no se conecta a tu banco, no mueve dinero ni da préstamos."
+          }
+        }
+      }
+    },
+    "Currency unknown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moneda sin identificar"
+          }
+        }
+      }
+    },
+    "This plan has no saved currency. Check the original unit before editing or syncing. Aite doesn’t convert amounts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este plan no tiene una moneda guardada. Verifica la moneda original antes de editar o sincronizar. Aite no convierte montos."
+          }
+        }
+      }
+    },
+    "Shortfall in your plan" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltante estimado"
+          }
+        }
+      }
+    },
+    "You don’t owe Aite anything." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No le debes nada a Aite."
+          }
+        }
+      }
+    },
+    "Less than %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos de %@"
+          }
+        }
+      }
+    },
+    "%@ short" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltan %@"
+          }
+        }
+      }
+    },
+    "%@ left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan %@"
+          }
+        }
+      }
+    },
+    "Reserved · waiting for coverage" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apartada · falta cubrirla"
+          }
+        }
+      }
+    },
+    "Allocated automatically" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asignada automáticamente"
+          }
+        }
+      }
+    },
+    "Undo also removes the reservation." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al deshacer la asignación también se cancela el apartado."
+          }
+        }
+      }
+    },
+    "These goals share one estimate. Allocating to one leaves less for the others." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas metas comparten el mismo monto. Si asignas dinero a una, queda menos para las demás."
+          }
+        }
+      }
+    },
+    "%@ allocated to %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asignaste %@ a %@"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer"
+          }
+        }
+      }
+    },
+    "Reservations allocated automatically. The amounts were already counted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los apartados se asignaron automáticamente. Los montos ya se habían descontado."
+          }
+        }
+      }
+    },
+    "%@ allocated automatically. The amount was already counted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se asignó automáticamente el monto de %@. Ya se había descontado."
+          }
+        }
+      }
+    },
+    "Change to your plan" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio en tu plan"
+          }
+        }
+      }
+    },
+    "Before" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes"
+          }
+        }
+      }
+    },
+    "After" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después"
+          }
+        }
+      }
+    },
+    "Recalculated from %@. Existing allocations stay in place." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se recalcula desde el %@. Se conservan las asignaciones."
+          }
+        }
+      }
+    },
+    "Monthly total" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total mensual"
+          }
+        }
+      }
+    },
+    "Pending reservations will be allocated automatically." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los apartados pendientes se asignarán automáticamente."
+          }
+        }
+      }
+    },
+    "Add a monthly amount to estimate a date." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega un monto mensual para estimar la fecha."
+          }
+        }
+      }
+    },
+    "Undo allocation to %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer asignación a %@"
+          }
+        }
+      }
+    },
+    "Allocate %@ to %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asignar %@ a %@"
+          }
+        }
+      }
+    },
+    "Changing the amount or reservation resets this allocation." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el monto o el apartado reinicia esta asignación."
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar"
           }
         }
       }

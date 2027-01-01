@@ -10,9 +10,7 @@ struct SavingsConfigurationView: View {
     @State private var deletion: SavingItem?
     @State private var showingError = false
 
-    private var currencyCode: String {
-        locale.currency?.identifier ?? "USD"
-    }
+    private var format: PlanAmounts { PlanAmounts(vm.data, locale: locale) }
 
     private func startDate(at now: Date) -> Binding<Date> {
         Binding(
@@ -65,7 +63,7 @@ struct SavingsConfigurationView: View {
                     let name = Text(item.description.isEmpty
                         ? String(localized: "Untitled saving item")
                         : item.description)
-                    let amount = Text(item.monthlyAmount, format: .currency(code: currencyCode))
+                    let amount = Text(verbatim: format.amount(item.monthlyAmount))
                         .foregroundStyle(.secondary)
                     HStack(spacing: 12) {
                         ViewThatFits(in: .horizontal) {
@@ -111,11 +109,10 @@ struct SavingsConfigurationView: View {
             Text("Savings")
                 .textCase(nil)
         } footer: {
-            let amount = vm.monthlySavings.formatted(.currency(code: currencyCode))
+            let amount = format.amount(vm.monthlySavings)
             VStack(alignment: .leading, spacing: 5) {
-                Text("You’re saving \(amount) every month.")
-                Text("Savings are estimates. Changing your monthly amount recalculates everything from the start date using 30.44 days per month. Claimed and Credit goals each count once. Aite doesn’t move money or offer loans.")
-                    .accessibilityIdentifier("savingsExplanation")
+                Text("Monthly plan · \(amount)")
+                PlanExplanation(data: vm.data)
             }
         }
         #if os(macOS)

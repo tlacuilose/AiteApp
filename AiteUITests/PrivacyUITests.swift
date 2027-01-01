@@ -14,7 +14,7 @@ import XCTest
             settings.tap()
             let explanation = app.staticTexts["savingsExplanation"].firstMatch
             XCTAssertTrue(explanation.waitForExistence(timeout: 4))
-            XCTAssertTrue(explanation.label.contains(spanish ? "30,44" : "30.44"))
+            XCTAssertTrue(explanation.label.contains("30.44"))
             XCTAssertTrue(explanation.isHittable)
             let toggle = app.switches["cloudSync"].firstMatch
             if !toggle.waitForExistence(timeout: 2) || !toggle.isHittable { app.swipeUp() }
@@ -26,7 +26,7 @@ import XCTest
             cancel.tap()
             XCTAssertEqual(toggle.value as? String, "0")
             let policy = app.buttons["privacyPolicy"]
-            if !policy.isHittable { app.swipeUp() }
+            if !policy.isHittable || policy.frame.maxY > app.frame.maxY - 44 { app.swipeUp() }
             policy.tap()
             XCTAssertTrue(app.navigationBars[spanish ? "Política de privacidad" : "Privacy Policy"].waitForExistence(timeout: 4))
             app.swipeUp()

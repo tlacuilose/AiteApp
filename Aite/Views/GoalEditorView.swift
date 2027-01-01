@@ -82,7 +82,7 @@ struct GoalEditorView: View {
             Form {
                 Section {
                     Picker("Target Type", selection: $targetType) {
-                        Text("Money").tag(GoalTargetType.money)
+                        Text("Amount").tag(GoalTargetType.money)
                         Text("Timeframe").tag(GoalTargetType.timeframe)
                     }
                     .pickerStyle(.segmented)
@@ -96,9 +96,9 @@ struct GoalEditorView: View {
                 Section {
                     switch targetType {
                     case .money:
-                        MoneyField(label: "Target Amount", amount: $amount)
+                        MoneyField(label: "Goal amount", amount: $amount)
 
-                        Toggle("Credit", isOn: $isCredit)
+                        Toggle("Reserve early", isOn: $isCredit)
                     case .timeframe:
                         Stepper("\(days) Day", value: $days, in: GoalTarget.timeframeComponentRange)
                         Stepper("\(weeks) Week", value: $weeks, in: GoalTarget.timeframeComponentRange)
@@ -107,7 +107,20 @@ struct GoalEditorView: View {
                     }
                 } footer: {
                     if targetType == .money {
-                        Text("Credit reduces available savings immediately. The goal is claimed automatically when available savings reach zero or more.")
+                        VStack(alignment: .leading, spacing: 6) {
+                            if !session.data.hasMoney || session.data.currencyCode == nil {
+                                PlanExplanation(data: session.data)
+                            }
+                            Text("Subtract this amount now, even if the plan falls short. When the estimate reaches zero or more, pending reservations are allocated automatically. Each amount counts once.")
+                            if isCredit {
+                                Text("Undo also removes the reservation.")
+                            } else if goals.contains(where: { $0.isMoney && !$0.isClaimed && $0.id != goal?.id }) {
+                                Text("These goals share one estimate. Allocating to one leaves less for the others.")
+                            }
+                            if goal?.isClaimed == true && !draft.isClaimed {
+                                Text("Changing the amount or reservation resets this allocation.")
+                            }
+                        }
                     }
                 }
 
@@ -119,7 +132,7 @@ struct GoalEditorView: View {
                     Toggle("Show estimated completion date", isOn: $showsEstimatedCompletionDate)
                 } footer: {
                     if targetType == .money {
-                        Text("Uses available savings and monthly savings to estimate when you’ll reach this goal.")
+                        Text("The estimate uses the amount left in your plan and your monthly savings.")
                     } else {
                         Text("Adds the timeframe to your savings start date.")
                     }
@@ -173,7 +186,7 @@ struct GoalEditorView: View {
                 (other.id == follows || (try? goals.placing(edited, at: .follows(other.id))) != nil)
         }
         return Section {
-            Picker("Claim after", selection: $follows) {
+            Picker("Allocate after", selection: $follows) {
                 Text("None").tag(UUID?.none)
                 ForEach(candidates) { other in
                     Text(other.name).tag(Optional(other.id))
@@ -191,9 +204,9 @@ struct GoalEditorView: View {
         } footer: {
             VStack(alignment: .leading, spacing: 5) {
                 #if os(iOS)
-                Text("In a sequence, you save for and claim goals in order. In Custom with all goals visible, hold a money goal and drag it onto another to link them.")
+                Text("Allocate in order. In Custom with all goals visible, hold a goal with an amount and drag it onto another to link them.")
                 #else
-                Text("In a sequence, you save for and claim goals in order. Use Claim after to link money goals.")
+                Text("Allocate in order. Use Allocate after to link goals with amounts.")
                 #endif
                 if let result = try? goals.editing(edited, detachHead: detachHead),
                    let index = result.firstIndex(where: { $0.id == edited.id }) {
@@ -203,7 +216,7 @@ struct GoalEditorView: View {
                             .fontWeight(.medium)
                     }
                 } else {
-                    Text("A claimed or Credit goal can only follow a claimed goal. Remove the link first.")
+                    Text("A reserved or allocated goal must follow an allocated goal. Remove the link first.")
                 }
             }
         }

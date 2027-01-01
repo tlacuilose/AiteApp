@@ -41,7 +41,7 @@ struct WorkspaceView: View {
             Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
             Button("Sync with iCloud") { Task { await workspace.enable() } }
         } message: {
-            Text("Sync goals, savings and garden with your private iCloud account. Changes and deletions sync across devices. An existing iCloud start date takes priority and may undo local claims. Aite doesn’t convert amounts. You can turn sync off in Settings.")
+            Text("Sync goals, savings and garden with your private iCloud account. Edits and deletions sync across devices. The iCloud start date takes priority and may undo local allocations. Aite doesn’t convert amounts. Turn sync off in Settings.")
         }
         .alert("iCloud unavailable", isPresented: Binding(
             get: { workspace.unavailable && !workspace.settingsPresented },
@@ -64,7 +64,7 @@ struct WorkspaceView: View {
             Button("Keep on This Device", role: .cancel) { workspace.stayLocal() }
             Button("Sync with iCloud") { Task { await workspace.combine() } }
         } message: {
-            Text("Combine local data with iCloud? If the start dates differ, the account’s date wins and claims based on the replaced date may be undone.")
+            Text("Combine local data with iCloud? If the start dates differ, the iCloud date takes priority. Some local allocations may be undone.")
         }
     }
 }

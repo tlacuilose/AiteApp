@@ -55,9 +55,11 @@ struct GoalRow: View {
     @ViewBuilder
     private var completionEstimate: some View {
         if let date = item.estimatedCompletionDate {
-            Text("Estimated \(date.formatted(date: .abbreviated, time: .omitted))")
-        } else if progressContext == nil {
+            Text("Estimated date · \(date.formatted(date: .abbreviated, time: .omitted))")
+        } else if vm.savingsStartDate == nil {
             Text("Set a savings start date")
+        } else if goal.isMoney && vm.monthlySavings == 0 {
+            Text("Add a monthly amount to estimate a date.")
         } else {
             Text("Estimate unavailable")
         }
@@ -65,10 +67,10 @@ struct GoalRow: View {
 
     private func statusLabel(_ status: GoalStatus) -> Text {
         switch status {
-        case .inProgress: Text("In Progress")
+        case .inProgress: Text("In progress")
         case .waiting: Text("Waiting")
-        case .ready: Text("Ready")
-        case .claimed: Text("Claimed")
+        case .ready: Text("Ready to allocate")
+        case .claimed: Text("Allocated")
         case .completed: Text("Completed")
         }
     }
@@ -103,21 +105,20 @@ struct GoalRow: View {
 
                         switch goal.target {
                         case .money(let amount):
-                            HStack(spacing: 8) {
-                                Text(amount, format: .currency(
-                                    code: locale.currency?.identifier ?? "USD"))
-                                if goal.isCredit {
-                                    Text("Credit")
-                                        .fontWeight(.semibold)
-                                }
+                            Text(verbatim: PlanAmounts(vm.data, locale: locale).amount(amount))
+                                .font(.subheadline)
+                            if goal.isCredit {
+                                (goal.isClaimed ? Text("Allocated automatically") : Text("Reserved · waiting for coverage"))
+                                    .font(.caption.weight(.semibold))
+                            } else if let progressContext, goal.canClaim(context: progressContext) {
+                                Text("Ready to allocate").font(.caption).accessibilityHidden(true)
                             }
-                            .font(.subheadline)
                             if let name = separatedParent {
                                 Label("Follows \(name)", systemImage: "link")
                                     .font(.caption)
                             } else if let name = item.waitingFor, let progressContext,
                                goal.status(context: progressContext) == .waiting {
-                                Label("Waiting for \(name)", systemImage: "lock.fill")
+                                Label("First allocate to \(name)", systemImage: "lock.fill")
                                     .font(.caption)
                             }
                             if goal.showsEstimatedCompletionDate, let progressContext,
@@ -155,7 +156,7 @@ struct GoalRow: View {
             .accessibilityHint(item.waitingFor.map { Text("Follows \($0)") } ?? Text("Edit Goal"))
 
             if let progressContext, goal.isClaimed || goal.canClaim(context: progressContext) {
-                GoalClaimControl(isClaimed: goal.isClaimed) {
+                GoalClaimControl(goal: goal, format: PlanAmounts(vm.data, locale: locale)) {
                     do {
                         if goal.isClaimed {
                             try vm.undoClaimGoal(goal)
@@ -179,8 +180,18 @@ struct GoalRow: View {
 
 private struct GoalClaimControl: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let isClaimed: Bool
+    private var isClaimed: Bool { goal.isClaimed }
+    let goal: Goal
+    let format: PlanAmounts
     let toggleClaim: () -> Void
+
+    private var hint: Text {
+        if isClaimed {
+            return goal.isCredit ? Text("Undo also removes the reservation.") : Text("Undo allocation to \(goal.name)")
+        }
+        guard case .money(let amount) = goal.target else { return Text("") }
+        return Text("Allocate \(format.amount(amount)) to \(goal.name)")
+    }
 
     private var green: Color { Color(red: 0.03, green: 0.48, blue: 0.27) }
 
@@ -204,9 +215,9 @@ private struct GoalClaimControl: View {
                 if isClaimed {
                     Image(systemName: "arrow.uturn.backward")
                         .accessibilityHidden(true)
-                    Text("Claimed")
+                    Text("Allocated")
                 } else {
-                    Text("Claim")
+                    Text("Allocate")
                 }
             }
             .foregroundStyle(isClaimed ? Color.white : Color.primary)
@@ -216,7 +227,8 @@ private struct GoalClaimControl: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isClaimed ? Text("Undo Claim") : Text("Claim"))
+        .accessibilityLabel(isClaimed ? Text("Undo allocation") : Text("Allocate"))
+        .accessibilityHint(hint)
         .font(.subheadline.weight(.semibold))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: isClaimed)
         .keyframeAnimator(initialValue: 1.0, trigger: isClaimed) { content, scale in
